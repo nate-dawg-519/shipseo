@@ -1,0 +1,23 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "shipseo",
+  "owner": {
+    "name": "nate-dawg-519"
+  },
+  "metadata": {
+    "description": "ShipSEO: every SEO tool produces a report, ShipSEO produces a pull request."
+  },
+  "plugins": [
+    {
+      "name": "shipseo",
+      "source": "./",
+      "description": "Fix-first technical SEO. Crawl, fix in the repo, rebuild, re-crawl to prove it, open one PR with a before/after table. Node only.",
+      "author": {
+        "name": "nate-dawg-519",
+        "url": "https://github.com/nate-dawg-519"
+      },
+      "category": "marketing",
+      "keywords": ["seo", "technical-seo", "pull-request", "geo", "ai-search"]
+    }
+  ]
+}

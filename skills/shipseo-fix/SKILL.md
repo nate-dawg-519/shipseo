@@ -1,0 +1,62 @@
+---
+name: shipseo-fix
+description: "Apply ShipSEO findings to a site's source code: locate where each title, meta description, canonical, robots.txt, sitemap, JSON-LD or link is generated for the framework in use (Next.js, Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML, custom generators) and edit it. Use when the user has findings and wants them fixed in the repo. Step 2 of the shipseo loop."
+license: MIT
+metadata:
+  author: nate-dawg-519
+  version: "0.1.0"
+---
+
+# ShipSEO fix
+
+Locate the source, apply the recipe, keep the diff minimal. Read `references/frameworks.md` for where each thing lives per framework and `references/writing-metadata.md` before writing any title or description.
+
+## Before touching anything
+
+1. Confirm the repo builds clean: run the project's build command once on the current branch. If it fails, stop. You cannot verify fixes on a broken build.
+2. Detect the framework: `package.json` dependencies, `astro.config.*`, `svelte.config.*`, `next.config.*`, `hugo.toml`/`config.toml`, `_config.yml`, `.eleventy.js`, or none of these (plain HTML or a custom generator). If a custom generator, find the script that emits `<head>` by grepping for `<title>` and `og:title`.
+3. Create the branch: `git checkout -b shipseo/$(date +%F)`.
+
+## Locating the source for a finding
+
+Work from the finding's URL to the file:
+
+- **Prefer the template over the page.** If 20 pages lack a canonical, the fix is one line in the layout, not 20 edits. Check whether the finding fires across a whole page type before editing individual pages.
+- **Grep for the current value.** For `title.length`, grep the exact current title text. For `links.broken-internal`, grep the broken href. For `schema.invalid-json`, grep a distinctive key from the `data.snippet`.
+- **Map the URL to the route.** `/pricing/` is `app/pricing/page.tsx`, `src/pages/pricing.astro`, `content/pricing.md`, `pricing/index.html`, or a row in a CMS export. See the adapters.
+- **Stop at one source.** If the grep finds the value in two places (a template and an override), edit the most specific one that the route actually uses. If you cannot tell which, defer the finding with "source ambiguous" rather than editing both.
+
+## Applying recipes by kind
+
+**metadata** (titles, descriptions, canonicals, Open Graph): use the framework's metadata API. Never inject raw `<meta>` tags into a React component when `export const metadata` exists. Reuse: `og:title` mirrors the title, `og:description` mirrors the description, canonical is the page's own absolute URL from `before.json`.
+
+**html** (`h1`, `lang`, viewport, alt): `lang` and viewport belong in the root layout. For alt text, describe what is in the image using the surrounding caption or filename; if the image is decorative (spacers, backgrounds), use `alt=""`. Do not change an `<h2>` to `<h1>` if the page has an obvious visual heading that should be the `h1` instead.
+
+**robots**: edit `robots.txt` (or `app/robots.ts`, `static/robots.txt`). Append `Sitemap:` lines at the end. Never remove a `Disallow` for an AI bot unless the user said to.
+
+**sitemap**: if the site generates its sitemap, fix the generator's filter so orphan pages are included and non-200 pages are excluded. If the sitemap is a static file, edit it. Do not hand-write a sitemap for a site that generates one.
+
+**redirect**: collapse chains at the first hop. Redirects live in `next.config.*`, `vercel.json`, `netlify.toml`, `_redirects`, `.htaccess`, or the server config. If none exists in the repo, defer with "redirects configured outside the repo".
+
+**schema**: fix JSON so it parses. Add `@context`. For `schema.home-missing-org`, add Organization + WebSite with only values present on the site: `name` from the brand, `url` from the origin, `logo` if a logo file is linked in the header, `sameAs` from footer social links. No `aggregateRating`, no invented `foundingDate`.
+
+**links**: update the href to the live URL if the target obviously moved (same slug under a new path, a trailing-slash change), otherwise remove the link and keep the anchor text. Cloudflare `cdn-cgi` and other edge URLs are already excluded by the crawler.
+
+**content** (`html.thin-server-html`, `ai.llms-txt-missing`): `llms.txt` is generated from the sitemap: H1 with the site name, one paragraph from the home page description, then H2 sections (by top-level path) with `- [Title](url): description` lines from `context.pages[]`. Thin server HTML is a rendering decision, defer it with the recipe unless the user asked.
+
+## Record as you go
+
+Append one line per applied fix to `shipseo/changes.md`:
+
+```
+- meta.description.missing https://example.com/pricing -> src/app/pricing/page.tsx (metadata.description)
+```
+
+This is what `shipseo-verify` and the PR body use. If a finding was dropped, record why with the same key.
+
+## Do not
+
+- Add dependencies, reformat files, or run a formatter over files you did not change.
+- Touch body copy, headings other than a missing `h1`, navigation or layout.
+- Change slugs or URLs.
+- Edit generated output (`dist/`, `.next/`, `public/` files produced by a build). Fix the source.

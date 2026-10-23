@@ -1,0 +1,55 @@
+{
+  "name": "shipseo",
+  "version": "0.1.0",
+  "description": "Every SEO tool produces a report. ShipSEO produces a pull request. Crawl, check, fix, verify, ship.",
+  "type": "module",
+  "bin": {
+    "shipseo": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "skills",
+    "agents",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/cli.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run build && npm test",
+    "prepare": "npm run build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "seo",
+    "claude-code",
+    "agent-skills",
+    "crawler",
+    "technical-seo",
+    "geo",
+    "ai-search"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "cheerio": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^5.0.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nate-dawg-519/shipseo.git"
+  },
+  "homepage": "https://github.com/nate-dawg-519/shipseo#readme",
+  "author": "Nath (nate-dawg-519)"
+}

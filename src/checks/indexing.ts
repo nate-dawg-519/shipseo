@@ -1,0 +1,118 @@
+import { isAllowed } from "../robots.js";
+import type { Check } from "../types.js";
+import { finding, hasNoindex, htmlPages, trimUrl } from "./helpers.js";
+
+export const indexingChecks: Check[] = [
+  {
+    id: "robots.noindex-in-sitemap",
+    run(ctx) {
+      return htmlPages(ctx)
+        .filter((p) => p.inSitemap && hasNoindex(p))
+        .map((p) =>
+          finding(
+            "robots.noindex-in-sitemap",
+            "critical",
+            p.url,
+            `Listed in the sitemap but carries noindex (${p.robotsMeta ?? p.xRobotsTag})`,
+            {
+              kind: "robots",
+              recipe: "If the page should rank, remove the noindex. If it should not, remove it from the sitemap. Never both.",
+              safe: false,
+            },
+            "Re-crawl: page is either indexable or absent from the sitemap",
+            { robotsMeta: p.robotsMeta, xRobotsTag: p.xRobotsTag },
+          ),
+        );
+    },
+  },
+  {
+    id: "robots.blocked-in-sitemap",
+    run(ctx) {
+      if (!ctx.robots.found) return [];
+      return ctx.sitemap.urls
+        .filter((u) => !isAllowed(ctx.robots, u, "googlebot"))
+        .map((u) =>
+          finding(
+            "robots.blocked-in-sitemap",
+            "critical",
+            u,
+            "Listed in the sitemap but disallowed for Googlebot in robots.txt",
+            { kind: "robots", recipe: "Remove the Disallow rule covering this path, or drop the URL from the sitemap.", safe: false },
+            "Re-crawl: URL is allowed by robots.txt or absent from the sitemap",
+          ),
+        );
+    },
+  },
+  {
+    id: "robots.no-sitemap-directive",
+    run(ctx) {
+      if (!ctx.robots.found || ctx.robots.sitemaps.length) return [];
+      const sm = ctx.sitemap.source ?? new URL("/sitemap.xml", ctx.origin).toString();
+      return [
+        finding(
+          "robots.no-sitemap-directive",
+          "low",
+          new URL("/robots.txt", ctx.origin).toString(),
+          "robots.txt has no Sitemap: line",
+          { kind: "robots", recipe: `Append "Sitemap: ${sm}" to robots.txt.`, safe: true },
+          "Re-crawl: robots.txt contains a Sitemap: line pointing at a valid sitemap",
+        ),
+      ];
+    },
+  },
+  {
+    id: "sitemap.missing",
+    run(ctx) {
+      if (ctx.sitemap.found) return [];
+      return [
+        finding(
+          "sitemap.missing",
+          "high",
+          new URL("/sitemap.xml", ctx.origin).toString(),
+          `No sitemap found. Tried: ${ctx.sitemap.urlsTried.join(", ")}`,
+          {
+            kind: "sitemap",
+            recipe: "Generate an XML sitemap listing every indexable 200 URL with its canonical form, serve it at /sitemap.xml and reference it from robots.txt.",
+            safe: true,
+          },
+          "Re-crawl: sitemap found, valid XML, lists the crawled pages",
+        ),
+      ];
+    },
+  },
+  {
+    id: "sitemap.invalid",
+    run(ctx) {
+      if (!ctx.sitemap.found || ctx.sitemap.valid) return [];
+      return [
+        finding(
+          "sitemap.invalid",
+          "high",
+          ctx.sitemap.source!,
+          `Sitemap is not valid: ${ctx.sitemap.error}`,
+          { kind: "sitemap", recipe: "Serve well-formed XML with a <urlset> or <sitemapindex> root and one <loc> per URL.", safe: true },
+          "Re-crawl: sitemap parses and yields URLs",
+        ),
+      ];
+    },
+  },
+  {
+    id: "sitemap.orphan",
+    run(ctx) {
+      if (!ctx.sitemap.valid) return [];
+      const set = new Set(ctx.sitemap.urls.map(trimUrl));
+      return htmlPages(ctx)
+        .filter((p) => !set.has(trimUrl(p.url)) && !hasNoindex(p) && (!p.canonical || trimUrl(p.canonical) === trimUrl(p.url)))
+        .map((p) =>
+          finding(
+            "sitemap.orphan",
+            "low",
+            p.url,
+            "Indexable page reachable by crawl but not listed in the sitemap",
+            { kind: "sitemap", recipe: "Add the URL to the sitemap, or noindex it if it should not rank.", safe: true },
+            "Re-crawl: URL appears in the sitemap",
+          ),
+        );
+    },
+  },
+];

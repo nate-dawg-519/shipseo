@@ -1,0 +1,97 @@
+import { page, type Site } from "../helpers/server.js";
+
+const ORG = JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Brand", url: "https://example.com" });
+
+export function goodSite(origin: string): Site {
+  const urls = ["/", "/about/", "/pricing/"];
+  return {
+    "/robots.txt": { body: `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n` },
+    "/llms.txt": { body: "# Brand\n\n> A test site.\n" },
+    "/sitemap.xml": {
+      body: `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${origin}${u}</loc></url>`).join("")}</urlset>`,
+    },
+    "/": {
+      body: page({
+        title: "Brand: a test site that does everything right",
+        description: "The home page of a test fixture that should produce no findings at all when crawled by ShipSEO.",
+        canonical: `${origin}/`,
+        jsonLd: [ORG],
+        links: ["/about/", "/pricing/"],
+        images: ['<img src="/a.png" alt="A described image">'],
+      }),
+    },
+    "/about/": {
+      body: page({
+        title: "About the Brand test fixture | Brand",
+        description: "Who is behind the test fixture and why it exists, written to be unique and long enough for the check.",
+        canonical: `${origin}/about/`,
+        links: ["/", "/pricing/"],
+      }),
+    },
+    "/pricing/": {
+      body: page({
+        title: "Pricing for the Brand test fixture | Brand",
+        description: "Plans and prices for the fixture, with a description that is distinct from every other page on the site.",
+        canonical: `${origin}/pricing/`,
+        links: ["/", "/about/"],
+      }),
+    },
+  };
+}
+
+export function badSite(origin: string): Site {
+  const sitemapUrls = ["/", "/dup-a/", "/dup-b/", "/noindex/", "/blocked/page/", "/missing/", "/canon-loop-a/", "/short/", "/generic/"];
+  return {
+    "/robots.txt": {
+      body: `User-agent: *\nDisallow: /blocked/\n\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: PerplexityBot\nDisallow: /\n`,
+    },
+    "/sitemap.xml": {
+      body: `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemapUrls.map((u) => `<url><loc>${origin}${u}</loc></url>`).join("")}</urlset>`,
+    },
+    "/": {
+      body: page({
+        title: null,
+        description: null,
+        h1: null,
+        canonical: null,
+        lang: null,
+        viewport: false,
+        og: false,
+        words: 20,
+        jsonLd: ['{"@type": "Thing", "name": "x",}', '{"@type": "Thing", "name": "no context"}'],
+        links: ["/dup-a/", "/dup-b/", "/noindex/", "/canon-loop-a/", "/orphan/", "/chain/", "/broken/", "/short/", "/generic/", "/long-title/", "/short-desc/"],
+        images: ['<img src="/no-alt.png">', '<img src="/has-alt.png" alt="ok">'],
+      }),
+    },
+    "/dup-a/": {
+      body: page({
+        title: "Same Title Here For Two Pages",
+        description: "This exact description is shared by two different pages on purpose for testing.",
+        h1: ["One", "Two"],
+        canonical: "/dup-a/",
+      }),
+    },
+    "/dup-b/": {
+      body: page({
+        title: "Same Title Here For Two Pages",
+        description: "This exact description is shared by two different pages on purpose for testing.",
+        canonical: `${origin}/dup-b/`,
+      }),
+    },
+    "/noindex/": { body: page({ title: "A noindexed page that is in the sitemap", robots: "noindex, follow", canonical: `${origin}/noindex/` }) },
+    "/blocked/page/": { body: page({ title: "Blocked by robots but in the sitemap", canonical: `${origin}/blocked/page/` }) },
+    "/missing/": { status: 404, body: "<html><head><title>gone</title></head><body>404</body></html>" },
+    "/canon-loop-a/": { body: page({ title: "Canonical loop page A for testing", canonical: `${origin}/canon-loop-b/`, links: ["/canon-loop-b/"] }) },
+    "/canon-loop-b/": { body: page({ title: "Canonical loop page B for testing", canonical: `${origin}/canon-loop-a/` }) },
+    "/orphan/": { body: page({ title: "An orphan page not in the sitemap", canonical: `${origin}/orphan/` }) },
+    "/chain/": { status: 301, headers: { location: "/chain2/" } },
+    "/chain2/": { status: 301, headers: { location: "/chain-final/" } },
+    "/chain-final/": { body: page({ title: "The final page of a redirect chain", canonical: `${origin}/chain-final/` }) },
+    "/short/": { body: page({ title: "Hi", canonical: `${origin}/short/` }) },
+    "/generic/": { body: page({ title: "Home", canonical: `${origin}/generic/` }) },
+    "/long-title/": {
+      body: page({ title: "This title is deliberately far too long for a search result and will certainly be truncated by Google", canonical: `${origin}/long-title/` }),
+    },
+    "/short-desc/": { body: page({ title: "A page with a very short description", description: "Too short.", canonical: `${origin}/short-desc/` }) },
+  };
+}

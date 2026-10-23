@@ -1,0 +1,5 @@
+node_modules/
+dist/
+shipseo/
+*.log
+.DS_Store
