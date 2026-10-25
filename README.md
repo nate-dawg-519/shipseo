@@ -4,6 +4,8 @@
 
 Built and tested on a 600-page production site. The first real run found 61 dead internal links, 17 wrong path prefixes and 333 leaked tracking tags in the article sources, and the fix was four lines in the generator.
 
+Website: [nate-dawg-519.github.io/shipseo](https://nate-dawg-519.github.io/shipseo/) (source in [`site/`](site/index.html))
+
 ShipSEO is a crawler and a set of agent skills for Claude Code, Cursor and Codex. It crawls a live site, finds technical SEO problems with evidence, fixes them in the site's repository, rebuilds, re-crawls to prove each fix, and opens one pull request whose body is a before/after table.
 
 ```
