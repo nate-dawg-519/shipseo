@@ -4,524 +4,532 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShipSEO: SEO fixes as pull requests</title>
-<meta name="description" content="ShipSEO crawls your site, fixes technical SEO in your repo, rebuilds, re-crawls to prove every fix, and opens one pull request. Free, open source, Node only.">
-<meta property="og:title" content="ShipSEO: every SEO tool produces a report. ShipSEO produces a pull request.">
-<meta property="og:description" content="Crawl, fix in the repo, verify, ship. 39 tested checks, no Python, no browser, no API keys.">
+<meta name="description" content="ShipSEO crawls your site, fixes technical SEO in your repository, rebuilds it, re-crawls to prove every fix, and opens one pull request. Free and open source.">
+<meta property="og:title" content="ShipSEO produces a pull request.">
+<meta property="og:description" content="Crawl, fix in the repo, verify, ship. 39 tested checks. Node only, no API keys.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..700&family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..600&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #fbfaf7;
-  --bg-2: #f2f0ea;
-  --card: #ffffff;
-  --ink: #16161a;
-  --ink-2: #4a4a55;
-  --ink-3: #7b7b88;
-  --line: #e3e0d8;
-  --accent: #0f7b5f;
-  --accent-ink: #ffffff;
-  --accent-soft: #e2f3ec;
-  --warn: #b45309;
-  --bad: #b42318;
-  --term-bg: #121317;
-  --term-ink: #e6e6ea;
-  --term-dim: #8b8d98;
-  --term-green: #5fd3a5;
-  --term-red: #ff7b72;
-  --term-yellow: #e3b341;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(20,20,30,.04), 0 8px 30px rgba(20,20,30,.06);
+  --paper: #edf0f3;
+  --sheet: #f7f8fa;
+  --ink: #18202b;
+  --ink-2: #4b5563;
+  --ink-3: #7a8494;
+  --rule: #d3d9e0;
+  --del-ink: #b3261e;
+  --del-bg: #fbe4e2;
+  --del-gutter: #f5cfcb;
+  --add-ink: #1c7440;
+  --add-bg: #dcf2e2;
+  --add-gutter: #c3e8cd;
+  --link: #2747d8;
+  --focus: #2747d8;
+  --code-bg: #18202b;
+  --code-ink: #e7ebf0;
+  --code-dim: #8d98a8;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e0f12; --bg-2: #15171b; --card: #181a1f; --ink: #f1f1f4; --ink-2: #b4b5bf; --ink-3: #868896;
-    --line: #2a2d34; --accent: #3ccf9a; --accent-ink: #06231a; --accent-soft: #12302a;
-    --warn: #e3b341; --bad: #ff7b72; --term-bg: #0a0b0d; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 30px rgba(0,0,0,.35);
+    --paper: #161b22; --sheet: #1c222b; --ink: #e6eaf0; --ink-2: #aab3c0; --ink-3: #7d8796; --rule: #2d3540;
+    --del-ink: #ff9a92; --del-bg: #3a1d1d; --del-gutter: #4d2424; --add-ink: #7ee2a0; --add-bg: #15301f; --add-gutter: #1b3f28;
+    --link: #8aa4ff; --focus: #8aa4ff; --code-bg: #0f1318; --code-ink: #e7ebf0; --code-dim: #7d8796;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0e0f12; --bg-2: #15171b; --card: #181a1f; --ink: #f1f1f4; --ink-2: #b4b5bf; --ink-3: #868896;
-  --line: #2a2d34; --accent: #3ccf9a; --accent-ink: #06231a; --accent-soft: #12302a;
-  --warn: #e3b341; --bad: #ff7b72; --term-bg: #0a0b0d; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 30px rgba(0,0,0,.35);
+  --paper: #161b22; --sheet: #1c222b; --ink: #e6eaf0; --ink-2: #aab3c0; --ink-3: #7d8796; --rule: #2d3540;
+  --del-ink: #ff9a92; --del-bg: #3a1d1d; --del-gutter: #4d2424; --add-ink: #7ee2a0; --add-bg: #15301f; --add-gutter: #1b3f28;
+  --link: #8aa4ff; --focus: #8aa4ff; --code-bg: #0f1318; --code-ink: #e7ebf0; --code-dim: #7d8796;
 }
+
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
-@media (min-width: 720px) { .wrap { padding: 0 32px; } }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 17px/1.6 "Schibsted Grotesk", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+code, pre, .mono { font-family: "Martian Mono", ui-monospace, monospace; font-variation-settings: "wdth" 87.5; }
+p code, li code, dd code, td code, summary code { font-size: .82em; background: var(--sheet); border: 1px solid var(--rule); padding: .08em .35em; border-radius: 4px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+@media (min-width: 760px) { .wrap { padding: 0 40px; } }
 
-/* nav */
-nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-nav .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
-.logo { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); font-size: 18px; }
-.logo:hover { text-decoration: none; }
-.logo-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; color: var(--accent-ink); }
-nav .links { display: none; gap: 22px; margin-left: auto; font-size: 14px; }
-nav .links a { color: var(--ink-2); }
-@media (min-width: 820px) { nav .links { display: flex; } }
-.nav-cta { margin-left: auto; }
-@media (min-width: 820px) { .nav-cta { margin-left: 8px; } }
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
-.btn:hover { text-decoration: none; border-color: var(--ink-3); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn.primary:hover { filter: brightness(1.05); }
-.theme { background: none; border: 1px solid var(--line); border-radius: 8px; width: 36px; height: 36px; color: var(--ink-2); cursor: pointer; display: grid; place-items: center; }
+.split > *, .hero-foot > *, .get > *, .line > * { min-width: 0; }
+.line .t { overflow-wrap: anywhere; }
 
-/* hero */
-.hero { padding: 72px 0 40px; }
-.eyebrow { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 6px 12px; border-radius: 99px; }
-h1 { font-size: clamp(36px, 6.4vw, 68px); line-height: 1.04; letter-spacing: -.035em; margin: 20px 0 18px; font-weight: 800; max-width: 15ch; }
-h1 .strike { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: var(--bad); }
-.lede { font-size: clamp(17px, 2vw, 20px); color: var(--ink-2); max-width: 60ch; margin: 0 0 28px; }
-.hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
-.install { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 12px 16px; max-width: 560px; box-shadow: var(--shadow); }
-.install code { flex: 1; font-size: 14px; overflow-x: auto; white-space: nowrap; color: var(--ink); }
-.install code::before { content: "$ "; color: var(--ink-3); }
-.copy { flex: none; border: 1px solid var(--line); background: var(--bg-2); color: var(--ink-2); border-radius: 8px; padding: 6px 10px; font: 600 12px Inter, sans-serif; cursor: pointer; }
-.copy.done { color: var(--accent); border-color: var(--accent); }
-.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 22px; font-size: 14px; color: var(--ink-3); }
-.facts span::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+/* header */
+.top { display: flex; align-items: center; gap: 28px; padding: 22px 0; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 750; font-size: 19px; letter-spacing: -.01em; }
+.brand svg { color: var(--add-ink); }
+.top nav { display: none; gap: 24px; margin-left: auto; font-size: 15px; }
+.top nav a { color: var(--ink-2); text-decoration: none; }
+.top nav a:hover { color: var(--ink); }
+@media (min-width: 860px) { .top nav { display: flex; } }
+.top .gh { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--ink); text-decoration: none; display: inline-flex; gap: 8px; align-items: center; }
+@media (min-width: 860px) { .top .gh { margin-left: 0; } }
+.theme { background: none; border: 0; color: var(--ink-2); cursor: pointer; padding: 6px; display: grid; place-items: center; }
 
-/* terminal */
-.term { margin-top: 48px; background: var(--term-bg); border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow: hidden; border: 1px solid #23252b; }
-.term-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #23252b; }
-.dot { width: 11px; height: 11px; border-radius: 50%; background: #3a3c44; }
-.term-bar .t { margin-left: 10px; font: 500 12px "JetBrains Mono", monospace; color: var(--term-dim); }
-.caption { font-size: 13px; color: var(--ink-3); margin: 10px 2px 0; }
-.term pre { margin: 0; padding: 20px; color: var(--term-ink); font-size: 13px; line-height: 1.65; overflow-x: auto; min-height: 380px; }
-.term .d { color: var(--term-dim); } .term .g { color: var(--term-green); } .term .r { color: var(--term-red); } .term .y { color: var(--term-yellow); } .term .b { font-weight: 600; color: #fff; }
-.cursor { display: inline-block; width: 8px; height: 15px; background: var(--term-green); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+/* hero diff */
+.hero { padding: 48px 0 64px; }
+@media (min-width: 760px) { .hero { padding: 72px 0 88px; } }
+.diff {
+  background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden;
+  box-shadow: 0 1px 0 var(--rule);
+}
+.diff-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 16px; border-bottom: 1px solid var(--rule);
+  font: 500 13px "Martian Mono", monospace; font-variation-settings: "wdth" 87.5; color: var(--ink-2);
+}
+.diff-head .counts { margin-left: auto; display: flex; gap: 10px; }
+.diff-head .plus { color: var(--add-ink); }
+.diff-head .minus { color: var(--del-ink); }
+.diff-head .bar { display: inline-flex; gap: 2px; vertical-align: -1px; }
+.diff-head .bar i { width: 9px; height: 9px; border-radius: 1px; display: block; }
+.line { display: grid; grid-template-columns: 3.2em 1.6em 1fr; align-items: baseline; }
+.line .n, .line .m {
+  font-family: "Martian Mono", monospace; font-variation-settings: "wdth" 75; color: var(--ink-3);
+  font-size: clamp(11px, 1.1vw, 13px); text-align: right; padding-right: .7em; user-select: none; align-self: stretch; padding-top: .9em;
+}
+.line .m { text-align: center; padding-right: 0; font-weight: 600; font-size: clamp(14px, 2vw, 22px); padding-top: .25em; }
+.line .t {
+  font-family: "Martian Mono", monospace; font-variation-settings: "wdth" 75;
+  font-size: clamp(21px, 4.1vw, 45px); line-height: 1.12; letter-spacing: -.035em; font-weight: 600;
+  padding: .28em .5em .32em 0; margin: 0;
+}
+.line.del { background: var(--del-bg); }
+.line.del .n, .line.del .m { background: var(--del-gutter); color: var(--del-ink); }
+.line.del .t { color: var(--del-ink); font-weight: 450; }
+.line.del .t s { text-decoration-thickness: .06em; text-decoration-color: currentColor; }
+.line.add { background: var(--add-bg); }
+.line.add .n, .line.add .m { background: var(--add-gutter); color: var(--add-ink); }
+.line.add .t { color: var(--ink); }
+.line.ctx .t { font-size: clamp(14px, 1.7vw, 18px); font-weight: 400; letter-spacing: 0; color: var(--ink-2); padding: .9em .5em .9em 0; line-height: 1.5; font-variation-settings: "wdth" 87.5; }
+.line.ctx .n { padding-top: 1.35em; }
+.caret { display: inline-block; width: .5em; height: .9em; background: var(--add-ink); vertical-align: -.08em; margin-left: .06em; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 
+.hero-foot { display: grid; gap: 28px; margin-top: 36px; }
+@media (min-width: 900px) { .hero-foot { grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: start; } }
+.lede { margin: 0; font-size: clamp(18px, 2vw, 21px); line-height: 1.55; color: var(--ink-2); max-width: 34em; }
+.lede strong { color: var(--ink); font-weight: 650; }
+.get { display: grid; gap: 12px; }
+.cmd {
+  display: flex; align-items: center; gap: 10px; background: var(--code-bg); color: var(--code-ink);
+  border-radius: 8px; padding: 12px 12px 12px 16px;
+}
+.cmd code { flex: 1; font-size: clamp(12px, 3.3vw, 14px); white-space: nowrap; overflow-x: auto; }
+.cmd code::before { content: "$ "; color: var(--code-dim); }
+.copy {
+  flex: none; background: transparent; color: var(--code-ink); border: 1px solid #3a4452; border-radius: 6px;
+  font: 600 13px "Schibsted Grotesk", sans-serif; padding: 5px 11px; cursor: pointer;
+}
+.copy:hover { border-color: #64708a; }
+.copy[data-done] { color: #7ee2a0; border-color: #2f6b45; }
+.get .alt { font-size: 15px; color: var(--ink-3); margin: 0; }
+
 /* sections */
-section { padding: 72px 0; }
-section.alt { background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.kicker { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
-h2 { font-size: clamp(28px, 4vw, 42px); letter-spacing: -.03em; line-height: 1.1; margin: 0 0 14px; font-weight: 800; max-width: 22ch; }
-.sub { color: var(--ink-2); max-width: 62ch; margin: 0 0 36px; font-size: 17px; }
+.sec { padding: 72px 0; border-top: 1px solid var(--rule); }
+@media (min-width: 760px) { .sec { padding: 96px 0; } }
+.sec h2 { font-size: clamp(30px, 4.2vw, 46px); line-height: 1.08; letter-spacing: -.028em; font-weight: 760; margin: 0 0 18px; max-width: 18em; }
+.sec .intro { color: var(--ink-2); max-width: 36em; margin: 0 0 48px; font-size: 18px; }
+.split { display: grid; gap: 40px; }
+@media (min-width: 900px) { .split { grid-template-columns: 22em 1fr; gap: 72px; } .split .intro { margin-bottom: 0; } }
 
-/* versus */
-.versus { display: grid; gap: 16px; grid-template-columns: 1fr; }
-@media (min-width: 820px) { .versus { grid-template-columns: 1fr 1fr; } }
-.vcard { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
-.vcard h3 { margin: 0 0 4px; font-size: 18px; }
-.vcard .tag { font-size: 13px; color: var(--ink-3); margin-bottom: 16px; }
-.vcard.them { opacity: .92; }
-.vcard ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.vcard li { display: flex; gap: 10px; font-size: 15px; color: var(--ink-2); }
-.vcard li::before { flex: none; font-weight: 700; }
-.vcard.them li::before { content: "✕"; color: var(--bad); }
-.vcard.us { border-color: var(--accent); }
-.vcard.us li::before { content: "✓"; color: var(--accent); }
+/* the gap: two columns of prose */
+.contrast { display: grid; gap: 0; border-top: 1px solid var(--rule); }
+.contrast .row { display: grid; gap: 4px 32px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+@media (min-width: 700px) { .contrast .row { grid-template-columns: 1fr 1fr; } }
+.contrast .row span { font-size: 16px; }
+.contrast .them { color: var(--ink-3); }
+.contrast .us { color: var(--ink); font-weight: 550; }
+.contrast .head span { font-size: 14px; font-weight: 650; color: var(--ink-2); }
+.contrast .head .us { color: var(--add-ink); }
 
-/* loop */
-.loop { display: grid; gap: 16px; grid-template-columns: 1fr; counter-reset: step; }
-@media (min-width: 720px) { .loop { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1020px) { .loop { grid-template-columns: repeat(4, 1fr); } }
-.loop > *, .checks > *, .proof > * { min-width: 0; }
-.step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; position: relative; }
-.step::before { counter-increment: step; content: "0" counter(step); font: 700 13px "JetBrains Mono", monospace; color: var(--accent); }
-.step h3 { margin: 8px 0 6px; font-size: 18px; }
-.step p { margin: 0 0 14px; color: var(--ink-2); font-size: 15px; }
-.step code { display: block; font-size: 12px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+/* timeline */
+.timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 11px; top: 14px; bottom: 14px; width: 2px; background: var(--rule); }
+.timeline li { position: relative; padding: 0 0 40px 52px; }
+.timeline li:last-child { padding-bottom: 0; }
+.timeline li::before {
+  content: ""; position: absolute; left: 4px; top: 6px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--paper); border: 2px solid var(--ink-3);
+}
+.timeline li.done::before { background: var(--add-ink); border-color: var(--add-ink); }
+.timeline h3 { margin: 0 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.timeline p { margin: 0 0 12px; color: var(--ink-2); max-width: 36em; }
+.timeline pre { margin: 0; display: inline-block; max-width: 100%; overflow-x: auto; background: var(--code-bg); color: var(--code-ink); padding: 9px 14px; border-radius: 6px; font-size: 13px; }
+.timeline pre .d { color: var(--code-dim); }
 
 /* proof */
-.proof { display: grid; gap: 24px; grid-template-columns: 1fr; align-items: start; }
-@media (min-width: 900px) { .proof { grid-template-columns: 1fr 1.2fr; } }
-.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
-.stat .n { font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-.stat .l { font-size: 13px; color: var(--ink-3); margin-top: 6px; }
-.stat.hl { background: var(--accent-soft); border-color: transparent; }
-.stat.hl .n { color: var(--accent); }
-.pr { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
-.pr-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.pill { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); }
-.pr-head b { font-size: 15px; }
-.pr-body { padding: 18px; font-size: 14px; }
-.pr-body h4 { margin: 0 0 10px; font-size: 15px; }
-.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
-.tbl th, .tbl td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.tbl th { font-weight: 600; color: var(--ink-3); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-.tbl td code { font-size: 12px; background: var(--bg-2); padding: 1px 6px; border-radius: 5px; }
-.tbl-scroll { overflow-x: auto; }
+.proofdiff { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.proofdiff .diff-head { border-bottom: 1px solid var(--rule); }
+.pl { display: grid; grid-template-columns: 2.6em 1.4em 1fr auto; align-items: baseline; font-family: "Martian Mono", monospace; font-variation-settings: "wdth" 87.5; font-size: 14px; }
+.pl > * { padding: 10px 0; }
+.pl .n { color: var(--ink-3); text-align: right; padding-right: 10px; font-size: 12px; font-variation-settings: "wdth" 75; }
+.pl .m { text-align: center; font-weight: 600; }
+.pl .v { padding-right: 16px; font-weight: 600; text-align: right; font-size: 18px; letter-spacing: -.02em; }
+.pl.del { background: var(--del-bg); color: var(--del-ink); }
+.pl.add { background: var(--add-bg); color: var(--add-ink); }
+.pl.del .n, .pl.del .m { background: var(--del-gutter); }
+.pl.add .n, .pl.add .m { background: var(--add-gutter); }
+.pl .t { padding-left: 4px; padding-right: 12px; }
+.proofnote { margin: 22px 0 0; color: var(--ink-2); max-width: 40em; font-size: 16px; }
 
 /* checks */
-.checks { display: grid; gap: 14px; grid-template-columns: 1fr; }
-@media (min-width: 640px) { .checks { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 980px) { .checks { grid-template-columns: repeat(3, 1fr); } }
-.chk { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
-.chk h3 { margin: 0 0 4px; font-size: 16px; display: flex; justify-content: space-between; gap: 8px; }
-.chk h3 span { font: 600 12px "JetBrains Mono", monospace; color: var(--ink-3); }
-.chk p { margin: 0; color: var(--ink-2); font-size: 14px; }
-.finding { margin-top: 28px; }
-.finding pre { background: var(--term-bg); color: var(--term-ink); border-radius: var(--radius); padding: 20px; font-size: 13px; overflow-x: auto; margin: 0; }
-.finding .k { color: #9ecbff; } .finding .s { color: var(--term-green); } .finding .bo { color: var(--term-yellow); }
+.checks { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--rule); }
+.checks > div { display: grid; gap: 4px 32px; padding: 20px 0; border-bottom: 1px solid var(--rule); }
+@media (min-width: 700px) { .checks > div { grid-template-columns: 13em 1fr; } }
+.checks dt { font-weight: 700; font-size: 17px; }
+.checks dt small { font-weight: 450; color: var(--ink-3); font-size: 15px; margin-left: 6px; }
+.checks dd { margin: 0; color: var(--ink-2); font-size: 16px; }
+.finding { margin: 40px 0 0; }
+.finding pre { margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 20px 22px; font-size: 13px; line-height: 1.7; overflow-x: auto; }
+.finding .k { color: #9fb6ff; } .finding .s { color: #a9e5be; } .finding .b { color: #f5c97a; }
+.finding figcaption { font-size: 14px; color: var(--ink-3); margin-top: 10px; }
 
-/* install tabs */
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-.tab { border: 1px solid var(--line); background: var(--card); color: var(--ink-2); padding: 8px 14px; border-radius: 99px; font: 600 14px Inter, sans-serif; cursor: pointer; }
-.tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.panel { display: none; }
-.panel.on { display: block; }
-.codeblock { position: relative; background: var(--term-bg); border-radius: var(--radius); }
-.codeblock pre { margin: 0; color: var(--term-ink); padding: 20px 20px; font-size: 14px; line-height: 1.7; overflow-x: auto; }
-.codeblock .d { color: var(--term-dim); }
-.codeblock .copy { position: absolute; top: 12px; right: 12px; background: #23252b; border-color: #33363e; color: #c9cad2; }
-.panel p { color: var(--ink-2); font-size: 15px; margin: 14px 0 0; }
+/* install */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--rule); margin-bottom: 20px; }
+.tab {
+  background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  padding: 10px 14px; font: 600 15px "Schibsted Grotesk", sans-serif; color: var(--ink-3); cursor: pointer;
+}
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.panel[hidden] { display: none; }
+.panel .block { position: relative; background: var(--code-bg); border-radius: 10px; }
+.panel pre { margin: 0; padding: 18px 20px; padding-right: 88px; color: var(--code-ink); font-size: 14px; line-height: 1.8; overflow-x: auto; }
+.panel .copy { position: absolute; top: 12px; right: 12px; }
+.panel p { color: var(--ink-2); margin: 16px 0 0; max-width: 40em; font-size: 16px; }
 
 /* compare */
-.cmp td:first-child, .cmp th:first-child { font-weight: 600; color: var(--ink); }
-.cmp td.us { background: var(--accent-soft); font-weight: 600; }
-.cmp th.us { color: var(--accent); }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 15px; }
+th, td { text-align: left; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font-weight: 650; color: var(--ink-2); font-size: 14px; }
+tbody th { font-weight: 600; color: var(--ink); width: 22%; }
+td { color: var(--ink-2); }
+td.us { color: var(--ink); font-weight: 600; }
+thead th.us { color: var(--add-ink); }
 
 /* faq */
-.faq { max-width: 780px; }
-details { border-bottom: 1px solid var(--line); padding: 18px 0; }
-summary { cursor: pointer; font-weight: 600; font-size: 17px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+.faq { max-width: 46em; border-top: 1px solid var(--rule); }
+details { border-bottom: 1px solid var(--rule); }
+summary { cursor: pointer; padding: 20px 0; font-weight: 650; font-size: 18px; list-style: none; display: flex; gap: 16px; justify-content: space-between; align-items: baseline; }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: "+"; color: var(--ink-3); font-weight: 400; font-size: 22px; line-height: 1; }
-details[open] summary::after { content: "−"; }
-details p { color: var(--ink-2); margin: 10px 0 0; }
+summary::after { content: "+"; font-family: "Martian Mono", monospace; color: var(--ink-3); font-weight: 400; }
+details[open] summary::after { content: "\2212"; }
+details p { margin: -6px 0 22px; color: var(--ink-2); }
 
-/* cta */
-.cta { text-align: center; padding: 88px 0; }
-.cta h2 { margin: 0 auto 14px; }
-.cta .sub { margin: 0 auto 28px; }
-.cta .install { margin: 0 auto; text-align: left; }
-
-footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--ink-3); font-size: 14px; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+/* end */
+.end { padding: 96px 0 104px; border-top: 1px solid var(--rule); }
+.end .line .t { font-size: clamp(20px, 3.4vw, 38px); }
+.end .cmd { max-width: 34em; margin-top: 28px; }
+footer { border-top: 1px solid var(--rule); padding: 28px 0 40px; font-size: 15px; color: var(--ink-3); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 28px; }
 footer a { color: var(--ink-2); }
+footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
 
-@media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
 </style>
 </head>
 <body>
 
-<nav>
-  <div class="wrap">
-    <a class="logo" href="#"><span class="logo-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V10a4 4 0 0 0-4-4h-4"/><path d="M12 3.5 9.5 6 12 8.5"/></svg></span>ShipSEO</a>
-    <div class="links">
-      <a href="#how">How it works</a>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#" aria-label="ShipSEO home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M6 8v8"/><path d="M18 16V11a4 4 0 0 0-4-4h-3.5"/><path d="m12.5 4.5-2.5 2.5 2.5 2.5"/></svg>
+      ShipSEO
+    </a>
+    <nav aria-label="Sections">
+      <a href="#run">How a run goes</a>
       <a href="#proof">Proof</a>
       <a href="#checks">Checks</a>
       <a href="#install">Install</a>
-      <a href="#faq">FAQ</a>
-    </div>
-    <a class="btn nav-cta" href="https://github.com/nate-dawg-519/shipseo">GitHub</a>
-    <button class="theme" id="theme" aria-label="Toggle dark mode"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
-  </div>
-</nav>
+      <a href="#faq">Questions</a>
+    </nav>
+    <a class="gh" href="https://github.com/nate-dawg-519/shipseo">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
+    <button class="theme" id="theme" aria-label="Switch light or dark">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg>
+    </button>
+  </header>
 
-<header class="hero">
-  <div class="wrap">
-    <span class="eyebrow">Free and open source · MIT · v0.2.0</span>
-    <h1>Every SEO tool produces a <span class="strike">report</span> pull request.</h1>
-    <p class="lede">ShipSEO crawls your site, fixes technical SEO in your repository, rebuilds it, re-crawls to prove every fix, and opens one pull request with the before and after. Audit tools tell you what's wrong. This one ships the fix.</p>
-    <div class="hero-ctas">
-      <a class="btn primary" href="#install">Install in 30 seconds</a>
-      <a class="btn" href="#proof">See a real result</a>
-    </div>
-    <div class="install">
-      <code id="cmd-hero">npx skills add nate-dawg-519/shipseo</code>
-      <button class="copy" data-copy="cmd-hero">Copy</button>
-    </div>
-    <div class="facts">
-      <span>39 tested checks</span>
-      <span>600 pages in 26 seconds</span>
-      <span>No Python, no browser, no API keys</span>
-      <span>Claude Code, Cursor, Codex</span>
-    </div>
-
-    <div class="term" aria-label="Example ShipSEO run">
-      <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="t">~/futuretechnology · claude</span></div>
-      <pre id="term"></pre>
-    </div>
-    <p class="caption">Illustrative run, condensed. Finding counts are from a real crawl of futuretechnologyhq.com on 25 October 2026.</p>
-  </div>
-</header>
-
-<section class="alt">
-  <div class="wrap">
-    <p class="kicker">The gap</p>
-    <h2>The audit is the easy half.</h2>
-    <p class="sub">Finding where each title lives in the codebase, changing it, deploying, and checking it worked: that's the actual work, and it's where most SEO recommendations go to die.</p>
-    <div class="versus">
-      <div class="vcard them">
-        <h3>A typical SEO audit</h3>
-        <div class="tag">A score out of 100 and a PDF</div>
-        <ul>
-          <li>Lists 400 URLs with the same missing tag</li>
-          <li>Says "fix broken links" and leaves you to find them</li>
-          <li>Can't tell a template problem from a page problem</li>
-          <li>Never checks the fix actually worked</li>
-          <li>Treats a partial crawl as the whole site</li>
-        </ul>
+  <main>
+  <section class="hero" aria-labelledby="h">
+    <div class="diff" role="img" aria-label="A diff: 'Every SEO tool produces a report.' deleted, 'ShipSEO produces a pull request.' added">
+      <div class="diff-head">
+        <span>your-site/seo</span>
+        <span class="counts"><span class="plus">+1</span><span class="minus">&minus;1</span>
+          <span class="bar" aria-hidden="true"><i style="background:var(--add-ink)"></i><i style="background:var(--del-ink)"></i><i style="background:var(--rule)"></i><i style="background:var(--rule)"></i><i style="background:var(--rule)"></i></span>
+        </span>
       </div>
-      <div class="vcard us">
-        <h3>ShipSEO</h3>
-        <div class="tag">A branch, a diff and a proof table</div>
-        <ul>
-          <li>"Template: /article/ (430 of 430 pages)", fixed once</li>
-          <li>Names the dead link, the cause and the live replacement</li>
-          <li>Separates safe fixes from decisions that are yours</li>
-          <li>Rebuilds and re-crawls; no PR until the finding is gone</li>
-          <li>Says exactly what it didn't crawl and didn't change</li>
-        </ul>
+      <div class="line ctx" aria-hidden="true"><span class="n">11</span><span class="m"></span><p class="t">You ran the audit. You got the PDF. Then nothing happened.</p></div>
+      <div class="line del" id="ldel"><span class="n">12</span><span class="m">&minus;</span><p class="t"><s>Every SEO tool produces a report.</s></p></div>
+      <div class="line add" id="ladd"><span class="n">12</span><span class="m">+</span><h1 class="t" id="h"><span id="typed">ShipSEO produces a pull request.</span></h1></div>
+    </div>
+
+    <div class="hero-foot">
+      <p class="lede">ShipSEO crawls your live site, finds where each problem lives in your code, fixes it, rebuilds, and <strong>crawls the build again to prove the fix worked</strong>. Then it opens one pull request with the before and after. You review it like any other change.</p>
+      <div class="get">
+        <div class="cmd"><code id="c1">npx skills add nate-dawg-519/shipseo</code><button class="copy" data-copy="c1">Copy</button></div>
+        <p class="alt">Works in Claude Code, Cursor and Codex. Node 20, nothing else. Free, MIT licence.</p>
       </div>
+    </div>
+  </section>
+  </main>
+</div>
+
+<section class="sec" aria-labelledby="gap-h">
+  <div class="wrap split">
+    <div>
+      <h2 id="gap-h">The audit was never the hard part</h2>
+      <p class="intro">Finding which template sets the title, changing it, deploying, and checking it worked: that is the work. It is also where most SEO advice stops.</p>
+    </div>
+    <div class="contrast">
+      <div class="row head"><span class="them">What you usually get</span><span class="us">What ShipSEO hands back</span></div>
+      <div class="row"><span class="them">A score out of 100</span><span class="us">Counts, evidence and a branch</span></div>
+      <div class="row"><span class="them">400 URLs listed with the same missing tag</span><span class="us">One template named, fixed once</span></div>
+      <div class="row"><span class="them">"Fix your broken links"</span><span class="us">The dead URL, why it's dead and the live one to use</span></div>
+      <div class="row"><span class="them">Every suggestion treated as equal</span><span class="us">Safe fixes applied, judgement calls left to you</span></div>
+      <div class="row"><span class="them">No idea if the change worked</span><span class="us">No pull request until a re-crawl shows the problem gone</span></div>
     </div>
   </div>
 </section>
 
-<section id="how">
-  <div class="wrap">
-    <p class="kicker">How it works</p>
-    <h2>One command, four steps, one PR.</h2>
-    <p class="sub">Run <code>/shipseo &lt;url&gt;</code> inside your site's repository. The crawler finds facts; the agent supplies judgement; nothing ships without proof.</p>
-    <div class="loop">
-      <div class="step">
-        <h3>Audit</h3>
-        <p>Crawls from the sitemap and home page, status-checks every internal link, probes AI crawler access. Every finding carries evidence, a recipe and a test.</p>
-        <code>shipseo crawl https://site</code>
+<section class="sec" id="run" aria-labelledby="run-h">
+  <div class="wrap split">
+    <div>
+      <h2 id="run-h">How a run goes</h2>
+      <p class="intro">Open your site's repository in your agent and type <code>/shipseo</code> with your URL. It works through these in order and tells you its plan before changing anything.</p>
+    </div>
+    <ol class="timeline">
+      <li class="done">
+        <h3>Crawl the live site</h3>
+        <p>Starts from your sitemap and home page, follows internal links, and checks every link target it finds. Also asks your server for the home page as GPTBot and ClaudeBot to see whether AI search can read you.</p>
+        <pre><span class="d">$</span> shipseo crawl https://your-site.com</pre>
+      </li>
+      <li class="done">
+        <h3>Fix the source, not the symptom</h3>
+        <p>Finds the file that generates each value, whether that's a Next.js layout, an Astro component or your own build script, and changes it there. Body copy is never touched.</p>
+        <pre><span class="d">$</span> git switch -c shipseo/2026-10-25</pre>
+      </li>
+      <li class="done">
+        <h3>Build it and crawl it again</h3>
+        <p>Serves the build on your machine and re-checks every URL from the first crawl. Anything still failing is dropped from the change; anything newly broken blocks it.</p>
+        <pre><span class="d">$</span> shipseo recheck your-site.com --base http://localhost:3100</pre>
+      </li>
+      <li class="done">
+        <h3>Open one pull request</h3>
+        <p>The description is the comparison: what's fixed, what's still open and why, what needs your decision, and what to check after you deploy.</p>
+        <pre><span class="d">$</span> shipseo diff before.json after.json</pre>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec" id="proof" aria-labelledby="proof-h">
+  <div class="wrap split">
+    <div>
+      <h2 id="proof-h">Tested on a real news site first</h2>
+      <p class="intro">The first full run was on <a href="https://futuretechnologyhq.com">futuretechnologyhq.com</a>, a 600-page site that publishes every day. Two other SEO tools had already been over it.</p>
+    </div>
+    <div>
+      <div class="proofdiff" role="table" aria-label="Before and after the first run">
+        <div class="diff-head"><span>futuretechnologyhq.com, 25 October 2026</span></div>
+        <div class="pl del" role="row"><span class="n">1</span><span class="m">&minus;</span><span class="t" role="cell">pages with broken internal links</span><span class="v" role="cell">16</span></div>
+        <div class="pl add" role="row"><span class="n">1</span><span class="m">+</span><span class="t" role="cell">pages with broken internal links</span><span class="v" role="cell">0</span></div>
+        <div class="pl del" role="row"><span class="n">2</span><span class="m">&minus;</span><span class="t" role="cell">links carrying a leaked tracking tag</span><span class="v" role="cell">333</span></div>
+        <div class="pl add" role="row"><span class="n">2</span><span class="m">+</span><span class="t" role="cell">links carrying a leaked tracking tag</span><span class="v" role="cell">0</span></div>
+        <div class="pl del" role="row"><span class="n">3</span><span class="m">&minus;</span><span class="t" role="cell">dead links in article sources</span><span class="v" role="cell">61</span></div>
+        <div class="pl add" role="row"><span class="n">3</span><span class="m">+</span><span class="t" role="cell">dead links in article sources</span><span class="v" role="cell">0</span></div>
+        <div class="pl del" role="row"><span class="n">4</span><span class="m">&minus;</span><span class="t" role="cell">total findings</span><span class="v" role="cell">79</span></div>
+        <div class="pl add" role="row"><span class="n">4</span><span class="m">+</span><span class="t" role="cell">total findings</span><span class="v" role="cell">64</span></div>
       </div>
-      <div class="step">
-        <h3>Fix</h3>
-        <p>Finds where each value is generated (Next.js, Astro, SvelteKit, Hugo, custom builds) and fixes the template, not 400 pages.</p>
-        <code>git checkout -b shipseo/2026-10-25</code>
-      </div>
-      <div class="step">
-        <h3>Verify</h3>
-        <p>Builds and serves the site locally, re-crawls every URL from the baseline, and diffs. Regressions block the PR.</p>
-        <code>shipseo recheck --base :3100</code>
-      </div>
-      <div class="step">
-        <h3>Ship</h3>
-        <p>One pull request. The body is the diff table: fixed, still open, needs a decision, verify in production.</p>
-        <code>shipseo diff before after</code>
-      </div>
+      <p class="proofnote">The broken links all traced back to the site's own build script: a tracking suffix that should have been stripped, and a path prefix that was wrong. The fix was four lines. Neither of the other tools checked whether link targets actually loaded.</p>
     </div>
   </div>
 </section>
 
-<section id="proof" class="alt">
-  <div class="wrap">
-    <p class="kicker">Proof</p>
-    <h2>Built against a real 600-page news site.</h2>
-    <p class="sub">The first full run on <a href="https://futuretechnologyhq.com">futuretechnologyhq.com</a> found what two other SEO tools missed, traced it to the generator, and fixed it in four lines.</p>
-    <div class="proof">
-      <div class="stats">
-        <div class="stat hl"><div class="n">61</div><div class="l">dead internal links in article sources</div></div>
-        <div class="stat hl"><div class="n">333</div><div class="l">leaked tracking tags in links</div></div>
-        <div class="stat"><div class="n">17</div><div class="l">links with the wrong path prefix</div></div>
-        <div class="stat"><div class="n">4</div><div class="l">lines changed in the build script</div></div>
-        <div class="stat"><div class="n">16 → 0</div><div class="l">pages with broken links after the fix</div></div>
-        <div class="stat"><div class="n">26s</div><div class="l">to crawl 600 pages and 1,000 links</div></div>
-      </div>
-      <div class="pr">
-        <div class="pr-head"><span class="pill">Open</span><b>seo: 9 fixes across 31 pages (shipseo)</b></div>
-        <div class="pr-body">
-          <h4>ShipSEO: 9 fixed, 2 still open, 0 new</h4>
-          <div class="tbl-scroll">
-          <table class="tbl">
-            <thead><tr><th>Check</th><th>Scope</th><th>Result</th></tr></thead>
-            <tbody>
-              <tr><td><code>links.broken-internal</code></td><td>8 pages, 10 targets</td><td>Fixed: repointed 4, removed 6, logged</td></tr>
-              <tr><td><code>og.image-unreachable</code></td><td>5 pages</td><td>Fixed: missing /static/og images</td></tr>
-              <tr><td><code>links.redirected-internal</code></td><td>16 pages</td><td>Fixed: links point at final URLs</td></tr>
-              <tr><td><code>sitemap.orphan</code></td><td>3 pages</td><td>Fixed: added to sitemap</td></tr>
-              <tr><td><code>http.origin-redirect</code></td><td>http://www</td><td>Still open: Cloudflare rule, verify in production</td></tr>
-              <tr><td><code>html.thin-server-html</code></td><td>8 pages</td><td>Needs a decision: utility pages</td></tr>
-            </tbody>
-          </table>
-          </div>
-        </div>
-      </div>
+<section class="sec" id="checks" aria-labelledby="checks-h">
+  <div class="wrap split">
+    <div>
+      <h2 id="checks-h">39 checks, each one tested</h2>
+      <p class="intro">Every check has a test site that makes it fire and a clean one that keeps it quiet. Each finding says what was seen, how to fix it, and how the re-crawl will confirm it.</p>
     </div>
-    <p class="caption">Stats are from the first real run. The PR card shows the shape of a ShipSEO pull request, built from that run's findings.</p>
-  </div>
-</section>
-
-<section id="checks">
-  <div class="wrap">
-    <p class="kicker">39 checks</p>
-    <h2>Deterministic, evidenced, tested.</h2>
-    <p class="sub">Each check has a fixture that makes it fire and a clean fixture that keeps it silent. No scores, no vibes, no "overall grade".</p>
-    <div class="checks">
-      <div class="chk"><h3>Links <span>2</span></h3><p>Broken internal links with the cause (tracking suffix, wrong path, deleted) and a live replacement when one exists. Links that go through redirects.</p></div>
-      <div class="chk"><h3>Indexing <span>8</span></h3><p>Noindex or robots-blocked pages in the sitemap, missing or invalid sitemaps, declared sitemaps that 404, no lastmod, orphans (pagination excluded).</p></div>
-      <div class="chk"><h3>Titles and descriptions <span>7</span></h3><p>Missing, duplicate, too long, too short, generic. Noindex pages skipped, threshold flips reported as borderline, not regressions.</p></div>
-      <div class="chk"><h3>Canonicals <span>3</span></h3><p>Missing, relative, and real conflicts: loops, non-200 targets, sitemap URLs that canonical elsewhere.</p></div>
-      <div class="chk"><h3>HTTP <span>4</span></h3><p>Non-200 pages, redirect chains, mixed host or scheme, and http or www variants that take more than one hop.</p></div>
-      <div class="chk"><h3>AI search <span>4</span></h3><p>Citation bots blocked in robots.txt and blocked at the edge (fetched as GPTBot, ClaudeBot and PerplexityBot and compared). llms.txt missing or thin.</p></div>
-      <div class="chk"><h3>Structured data <span>3</span></h3><p>JSON-LD that doesn't parse, missing @context, no Organization or WebSite on the home page.</p></div>
-      <div class="chk"><h3>Open Graph <span>2</span></h3><p>Missing og tags and og:image URLs that 404, so shares stop showing blank previews.</p></div>
-      <div class="chk"><h3>HTML <span>6</span></h3><p>h1 missing or doubled, lang, viewport, thin server HTML (client-rendered pages), images without alt.</p></div>
-    </div>
-    <div class="finding">
+    <div>
+      <dl class="checks">
+        <div><dt>Links <small>2</small></dt><dd>Broken internal links, with the reason and the live URL to use when there is one. Links that go through a redirect.</dd></div>
+        <div><dt>Indexing <small>8</small></dt><dd>Pages in your sitemap that Google is told not to index or can't reach. Missing, invalid or out-of-date sitemaps. Pages left out of the sitemap.</dd></div>
+        <div><dt>Titles and descriptions <small>7</small></dt><dd>Missing, duplicated, too long, too short or generic. Pages you've marked noindex are left alone.</dd></div>
+        <div><dt>Canonicals <small>3</small></dt><dd>Missing or relative canonicals, and the ones that matter: loops, broken targets, and sitemap pages that point elsewhere.</dd></div>
+        <div><dt>Redirects <small>4</small></dt><dd>Dead pages, redirect chains, mixed http and https, and www or http addresses that take more than one hop to reach you.</dd></div>
+        <div><dt>AI search <small>4</small></dt><dd>AI crawlers blocked in robots.txt, or blocked by your CDN while robots.txt says yes. A missing or empty llms.txt.</dd></div>
+        <div><dt>Structured data <small>3</small></dt><dd>JSON-LD that doesn't parse or has no context. No Organization or WebSite markup on the home page.</dd></div>
+        <div><dt>Sharing <small>2</small></dt><dd>Missing Open Graph tags, and share images that return 404 so links show up blank.</dd></div>
+        <div><dt>Page basics <small>6</small></dt><dd>Missing or doubled h1, language, mobile viewport, pages that render their content in the browser only, images without alt text.</dd></div>
+      </dl>
+      <figure class="finding">
 <pre>{
   <span class="k">"id"</span>: <span class="s">"links.broken-internal"</span>,
-  <span class="k">"url"</span>: <span class="s">"https://site.com/article/risc-v-explained/"</span>,
+  <span class="k">"url"</span>: <span class="s">"https://futuretechnologyhq.com/article/risc-v-vs-arm-vs-x86/"</span>,
   <span class="k">"evidence"</span>: <span class="s">"3 internal links return 4xx/5xx, e.g. /news/quantum-computers-got-reliable/ (404) (exists at /quantum-computers-got-reliable/)"</span>,
-  <span class="k">"fix"</span>: { <span class="k">"kind"</span>: <span class="s">"links"</span>, <span class="k">"safe"</span>: <span class="bo">true</span>, <span class="k">"recipe"</span>: <span class="s">"Repoint links where suggest is set..."</span> },
+  <span class="k">"fix"</span>: { <span class="k">"kind"</span>: <span class="s">"links"</span>, <span class="k">"safe"</span>: <span class="b">true</span> },
   <span class="k">"verify"</span>: <span class="s">"Re-crawl: every internal link on the page returns 200"</span>
 }</pre>
+        <figcaption>One finding, as the agent sees it.</figcaption>
+      </figure>
     </div>
   </div>
 </section>
 
-<section id="install" class="alt">
-  <div class="wrap">
-    <p class="kicker">Install</p>
-    <h2>Pick your agent.</h2>
-    <p class="sub">Node 20 or newer. That's the only requirement.</p>
-    <div class="tabs" role="tablist">
-      <button class="tab" role="tab" aria-selected="true" data-tab="p-skills">Any agent</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="p-plugin">Claude Code plugin</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="p-cli">CLI only</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="p-source">From source</button>
+<section class="sec" id="install" aria-labelledby="install-h">
+  <div class="wrap split">
+    <div>
+      <h2 id="install-h">Install</h2>
+      <p class="intro">Pick the line for your setup. Then open your site's repository and run <code>/shipseo https://your-site.com</code>.</p>
     </div>
-    <div class="panel on" id="p-skills">
-      <div class="codeblock"><button class="copy" data-copy="c-skills">Copy</button><pre id="c-skills">npx skills add nate-dawg-519/shipseo</pre></div>
-      <p>Installs the four skills for Claude Code, Cursor, Codex or anything that reads <code>SKILL.md</code>. Then, inside your site's repo: <code>/shipseo https://yoursite.com</code></p>
-    </div>
-    <div class="panel" id="p-plugin">
-      <div class="codeblock"><button class="copy" data-copy="c-plugin">Copy</button><pre id="c-plugin">/plugin marketplace add nate-dawg-519/shipseo
-/plugin install shipseo@shipseo</pre></div>
-      <p>Adds the skills plus the <code>shipseo-fixer</code> subagent, which parallelises fixes on large sites.</p>
-    </div>
-    <div class="panel" id="p-cli">
-      <div class="codeblock"><button class="copy" data-copy="c-cli">Copy</button><pre id="c-cli">npx shipseo crawl https://yoursite.com</pre></div>
-      <p>Just the crawler. Writes <code>shipseo/before.json</code> and a report that leads with what to ship today, what needs a decision, and what passed.</p>
-    </div>
-    <div class="panel" id="p-source">
-      <div class="codeblock"><button class="copy" data-copy="c-source">Copy</button><pre id="c-source">git clone https://github.com/nate-dawg-519/shipseo.git
+    <div>
+      <div class="tabs" role="tablist" aria-label="Install options">
+        <button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">Any agent</button>
+        <button class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Claude Code plugin</button>
+        <button class="tab" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Crawler only</button>
+        <button class="tab" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">From source</button>
+      </div>
+      <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1">
+        <div class="block"><pre id="i1">npx skills add nate-dawg-519/shipseo</pre><button class="copy" data-copy="i1">Copy</button></div>
+        <p>Adds the four skills to Claude Code, Cursor, Codex or any agent that reads <code>SKILL.md</code> files.</p>
+      </div>
+      <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+        <div class="block"><pre id="i2">/plugin marketplace add nate-dawg-519/shipseo
+/plugin install shipseo@shipseo</pre><button class="copy" data-copy="i2">Copy</button></div>
+        <p>The same skills plus a helper agent that splits fixes across files on large sites.</p>
+      </div>
+      <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
+        <div class="block"><pre id="i3">npx shipseo crawl https://your-site.com</pre><button class="copy" data-copy="i3">Copy</button></div>
+        <p>Just the crawl and the report, no changes to anything. The report opens with what you can fix today, what needs a decision, and what passed.</p>
+      </div>
+      <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4" hidden>
+        <div class="block"><pre id="i4">git clone https://github.com/nate-dawg-519/shipseo.git
 cd shipseo && npm install && npm link
-cp -r skills/* ~/.claude/skills/</pre></div>
-      <p>For hacking on checks. <code>npm test</code> runs 78 tests against fixture sites served on localhost.</p>
+cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</button></div>
+        <p>For adding your own checks. <code>npm test</code> runs 78 tests against small sites served on your machine.</p>
+      </div>
     </div>
   </div>
 </section>
 
-<section>
+<section class="sec" aria-labelledby="cmp-h">
   <div class="wrap">
-    <p class="kicker">Compared</p>
-    <h2>Use the right tool for the job.</h2>
-    <p class="sub">ShipSEO does one thing: technical SEO, fixed and proven. For breadth, pair it with an audit suite.</p>
-    <div class="tbl-scroll">
-    <table class="tbl cmp">
-      <thead><tr><th></th><th class="us">ShipSEO</th><th>claude-seo</th><th>Prompt-only skill packs</th></tr></thead>
-      <tbody>
-        <tr><td>Output</td><td class="us">A verified pull request</td><td>Audit reports, scores, PDFs</td><td>Advice and rewritten copy</td></tr>
-        <tr><td>Proves fixes worked</td><td class="us">Yes, rebuild and re-crawl</td><td>No</td><td>No</td></tr>
-        <tr><td>Runtime</td><td class="us">Node only</td><td>Python, Playwright, Chromium</td><td>None</td></tr>
-        <tr><td>Works outside Claude Code</td><td class="us">Yes</td><td>No</td><td>Yes</td></tr>
-        <tr><td>Breadth</td><td class="us">Technical SEO and AI crawler access</td><td>Everything, incl. CWV, local, e-commerce</td><td>Content and copywriting</td></tr>
-        <tr><td>Cost</td><td class="us">Free</td><td>Free</td><td>Free, some upsells</td></tr>
-      </tbody>
-    </table>
+    <h2 id="cmp-h">Where it fits</h2>
+    <p class="intro">ShipSEO does technical SEO and nothing else. If you want keyword research, Core Web Vitals or local listings, use it alongside a broader audit.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col" class="us">ShipSEO</th><th scope="col">claude-seo</th><th scope="col">Prompt-only skill packs</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">You get</th><td class="us">A pull request you can merge</td><td>Reports, scores and PDFs</td><td>Advice and rewritten copy</td></tr>
+          <tr><th scope="row">Checks its own work</th><td class="us">Yes, rebuilds and re-crawls</td><td>No</td><td>No</td></tr>
+          <tr><th scope="row">Needs</th><td class="us">Node</td><td>Python, Playwright, Chromium</td><td>Nothing</td></tr>
+          <tr><th scope="row">Runs in Cursor and Codex</th><td class="us">Yes</td><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Covers</th><td class="us">Technical SEO and AI crawler access</td><td>Almost everything, including speed and local</td><td>Content and copy</td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </section>
 
-<section id="faq" class="alt">
-  <div class="wrap">
-    <p class="kicker">FAQ</p>
-    <h2>Questions.</h2>
+<section class="sec" id="faq" aria-labelledby="faq-h">
+  <div class="wrap split">
+    <div><h2 id="faq-h">Questions</h2></div>
     <div class="faq">
-      <details><summary>Will it rewrite my content?</summary><p>No. It changes titles, descriptions, canonicals, robots directives, sitemaps, redirects, structured data, alt text, Open Graph and llms.txt. Body copy is out of scope unless you ask for it in the conversation.</p></details>
-      <details><summary>What stops it making things worse?</summary><p>Every finding is marked safe or not. Safe means it can't hurt rankings: adding a missing tag, fixing a broken link. In the default review mode only safe fixes are applied; everything else goes in the PR under "Needs a decision" with a recommendation. And no PR opens until a re-crawl of your local build shows the finding gone and nothing new.</p></details>
-      <details><summary>Which frameworks does it know?</summary><p>Next.js (app and pages router), Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom generators. WordPress sites get a report with recipes, since the fixes live in the database rather than a repo.</p></details>
-      <details><summary>Does it need API keys or a paid tool?</summary><p>No. It fetches your site and nothing else. No Search Console, no Ahrefs, no headless browser. That's deliberate: it runs anywhere Node runs, including a Raspberry Pi.</p></details>
-      <details><summary>What if the crawl is cut short?</summary><p>It says so. When the crawl hits <code>--max</code> or samples the sitemap, the report and the JSON say how many URLs were left, so a partial crawl is never presented as the whole site. An unreachable origin exits with code 2 and writes nothing.</p></details>
-      <details><summary>Can I just use the crawler in CI?</summary><p>Yes. <code>shipseo crawl --json</code> prints the full result, and <code>shipseo diff</code> compares two runs. Fail the build on new critical findings.</p></details>
+      <details><summary>Will it rewrite my content?</summary><p>No. It changes titles, descriptions, canonicals, robots rules, sitemaps, redirects, structured data, alt text, share tags and llms.txt. Your articles and page copy stay as they are unless you ask.</p></details>
+      <details><summary>What stops it making things worse?</summary><p>Each finding is marked safe or not. Safe means adding something missing or repointing something broken. By default only safe fixes are made; anything that changes an existing value goes in the pull request as a recommendation for you to decide. And nothing is opened until a fresh crawl of your build shows the problem gone and nothing new broken.</p></details>
+      <details><summary>Which frameworks does it understand?</summary><p>Next.js, Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom build scripts. WordPress sites get a report with the exact fixes, since the settings live in the database rather than a repository.</p></details>
+      <details><summary>Do I need API keys or a paid SEO tool?</summary><p>No. It only talks to your own site. No Search Console, no Ahrefs, no headless browser, so it runs anywhere Node does, including a Raspberry Pi.</p></details>
+      <details><summary>What if my site is too big to crawl in one go?</summary><p>It tells you. If the crawl stops at its page limit, the report says how many pages were left, so a partial crawl is never presented as the whole site. Raise the limit with <code>--max</code>.</p></details>
+      <details><summary>Can I run the crawler in CI?</summary><p>Yes. <code>shipseo crawl --json</code> prints the full result and <code>shipseo diff</code> compares two runs, so you can fail a build when a deploy introduces a new critical finding.</p></details>
     </div>
   </div>
 </section>
 
-<section class="cta">
+<section class="end" aria-labelledby="end-h">
   <div class="wrap">
-    <h2>Stop reading SEO reports.</h2>
-    <p class="sub">Install it, point it at your site, merge the PR.</p>
-    <div class="install">
-      <code id="cmd-cta">npx skills add nate-dawg-519/shipseo</code>
-      <button class="copy" data-copy="cmd-cta">Copy</button>
+    <div class="diff">
+      <div class="line del"><span class="n">1</span><span class="m">&minus;</span><p class="t"><s>Read the SEO report.</s></p></div>
+      <div class="line add"><span class="n">1</span><span class="m">+</span><h2 class="t" id="end-h">Merge the SEO pull request.</h2></div>
     </div>
+    <div class="cmd"><code id="c2">npx skills add nate-dawg-519/shipseo</code><button class="copy" data-copy="c2">Copy</button></div>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>ShipSEO · MIT licence · Built in Leeds</span>
-    <span><a href="https://github.com/nate-dawg-519/shipseo">GitHub</a> · <a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/SPEC.md">Spec</a></span>
+    <span>ShipSEO, MIT licence. Made in Leeds.</span>
+    <span class="right"><a href="https://github.com/nate-dawg-519/shipseo">Source</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/SPEC.md">Spec</a></span>
   </div>
 </footer>
 
 <script>
 (function () {
-  // theme
   var root = document.documentElement;
-  try { var saved = localStorage.getItem("shipseo-theme"); if (saved) root.dataset.theme = saved; } catch (e) {}
+  try { var t = localStorage.getItem("shipseo-theme"); if (t) root.dataset.theme = t; } catch (e) {}
   document.getElementById("theme").addEventListener("click", function () {
     var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
     root.dataset.theme = dark ? "light" : "dark";
     try { localStorage.setItem("shipseo-theme", root.dataset.theme); } catch (e) {}
   });
 
-  // copy buttons
   document.querySelectorAll(".copy").forEach(function (b) {
     b.addEventListener("click", function () {
       var text = document.getElementById(b.dataset.copy).textContent;
-      var done = function () { b.textContent = "Copied"; b.classList.add("done"); setTimeout(function () { b.textContent = "Copy"; b.classList.remove("done"); }, 1600); };
+      var done = function () { b.textContent = "Copied"; b.setAttribute("data-done", ""); setTimeout(function () { b.textContent = "Copy"; b.removeAttribute("data-done"); }, 1600); };
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done); else done();
     });
   });
 
-  // tabs
-  document.querySelectorAll(".tab").forEach(function (t) {
-    t.addEventListener("click", function () {
-      document.querySelectorAll(".tab").forEach(function (x) { x.setAttribute("aria-selected", x === t ? "true" : "false"); });
-      document.querySelectorAll(".panel").forEach(function (p) { p.classList.toggle("on", p.id === t.dataset.tab); });
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  function select(tab) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { select(t); });
+    t.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      var n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      select(n); n.focus();
     });
   });
 
-  // terminal replay
-  var lines = [
-    ['<span class="g">❯</span> <span class="b">/shipseo https://futuretechnologyhq.com --max 1000</span>', 700],
-    ['<span class="d">crawling https://futuretechnologyhq.com</span>', 250],
-    ['<span class="d">sitemap: 571 urls · 990 pages fetched · checking 1,000 linked urls</span>', 600],
-    ['<span class="d">probing AI user agents and origin variants</span>', 450],
-    ['', 120],
-    ['990 pages, 33 findings <span class="d">(high 0, medium 16, low 17)</span>, <span class="g">9 safe fixes</span>', 500],
-    ['', 120],
-    ['<span class="b">Plan</span>', 200],
-    ['  <span class="g">✓</span> og.image-unreachable   <span class="d">5 pages     → add /static/og images in build.py</span>', 260],
-    ['  <span class="g">✓</span> links.redirected       <span class="d">16 pages    → repoint to final URLs</span>', 260],
-    ['  <span class="g">✓</span> sitemap.orphan         <span class="d">3 pages     → include in sitemap generator</span>', 260],
-    ['  <span class="y">?</span> html.thin-server-html  <span class="d">8 pages     → needs a decision</span>', 260],
-    ['', 120],
-    ['<span class="d">branch shipseo/2026-10-25 · 3 files changed · building dist/ · serving :3100</span>', 700],
-    ['<span class="d">re-checking all 990 urls against http://localhost:3100</span>', 700],
-    ['', 120],
-    ['<span class="b">ShipSEO: 9 fixed, 2 still open, 0 new</span>', 300],
-    ['  still open: http.origin-redirect <span class="d">(Cloudflare rule, verify in production)</span>', 300],
-    ['', 120],
-    ['<span class="g">✓ Opened PR #42</span>  seo: 9 fixes across 31 pages (shipseo)', 0]
-  ];
-  var el = document.getElementById("term");
-  var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function render(n) { el.innerHTML = lines.slice(0, n).map(function (l) { return l[0]; }).join("\n") + (n < lines.length ? "\n" : " ") + '<span class="cursor"></span>'; }
-  if (reduced) { render(lines.length); return; }
-  var i = 0;
-  function tick() { i++; render(i); if (i < lines.length) setTimeout(tick, lines[i - 1][1]); else setTimeout(function () { i = 0; tick(); }, 6000); }
-  var started = false;
-  var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting && !started) { started = true; tick(); } });
-  render(0); io.observe(el);
+  // The one orchestrated moment: the old line is struck, then the new line is typed in.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var typed = document.getElementById("typed");
+  var del = document.querySelector("#ldel s");
+  var full = typed.textContent;
+  typed.style.minHeight = typed.offsetHeight + "px";
+  del.style.textDecorationColor = "transparent";
+  typed.textContent = "";
+  var caret = document.createElement("span"); caret.className = "caret"; caret.setAttribute("aria-hidden", "true");
+  typed.parentNode.appendChild(caret);
+  setTimeout(function () {
+    del.style.transition = "text-decoration-color .35s ease";
+    del.style.textDecorationColor = "currentColor";
+    var i = 0;
+    setTimeout(function step() {
+      typed.textContent = full.slice(0, ++i);
+      if (i < full.length) setTimeout(step, 38 + Math.random() * 40);
+      else setTimeout(function () { caret.remove(); }, 2400);
+    }, 500);
+  }, 450);
 })();
 </script>
 </body>
