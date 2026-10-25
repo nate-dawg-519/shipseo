@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Crawler: one retry on 429 and 502 to 504 honouring Retry-After, one retry on connection errors, 5 MB body cap, `--delay` for rate-limited sites
+
 ## 0.1.0
 
 First release. One site, one PR.

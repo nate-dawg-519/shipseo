@@ -123,6 +123,8 @@ export interface CrawlOptions {
   urls?: string[];
   userAgent?: string;
   timeoutMs?: number;
+  /** Pause between requests in ms. Forces concurrency 1. For sites that rate-limit. */
+  delayMs?: number;
   log?: (msg: string) => void;
 }
 

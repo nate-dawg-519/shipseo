@@ -18,6 +18,7 @@ Options:
   --out <dir>        Output directory (default: shipseo)
   --max <n>          Maximum pages to crawl (default: 500)
   --concurrency <n>  Parallel requests (default: 8)
+  --delay <ms>       Pause between requests, one at a time (for sites that rate-limit)
   --base <url>       Fetch from this origin instead (e.g. http://localhost:3000) but report URLs as the live site
   --from <file>      For recheck: findings.json to take URLs from (default: <out>/before.json)
   --attempted <file> For diff: JSON array of "id url" keys the agent tried to fix
@@ -71,6 +72,7 @@ async function main() {
       max: flags.max ? Number(flags.max) : undefined,
       concurrency: flags.concurrency ? Number(flags.concurrency) : undefined,
       base: typeof flags.base === "string" ? flags.base : undefined,
+      delayMs: flags.delay ? Number(flags.delay) : undefined,
       urls: undefined as string[] | undefined,
       log,
     };

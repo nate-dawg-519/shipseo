@@ -75,7 +75,7 @@ For a report with no repo changes: `/shipseo-audit https://example.com`.
 | `shipseo diff before.json after.json --attempted attempted.json` | Markdown table: fixed, fixed elsewhere, still open, new |
 | `shipseo checks` | List every check id |
 
-Options: `--max 500`, `--concurrency 8`, `--out shipseo`, `--json`, `--quiet`.
+Options: `--max 500`, `--concurrency 8`, `--delay 500`, `--out shipseo`, `--json`, `--quiet`.
 
 A 60-page site crawls in about 15 seconds. The crawler starts from the sitemap and the home page, follows internal links breadth-first, and status-checks every internal link target it finds.
 

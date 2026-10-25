@@ -11,7 +11,7 @@ export { parsePage } from "./page.js";
 export { parseRobots, isAllowed, isFullyBlocked } from "./robots.js";
 export * from "./types.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 
 export async function audit(opts: CrawlOptions): Promise<CrawlResult> {
   const started = Date.now();
