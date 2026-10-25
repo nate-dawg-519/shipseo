@@ -56,6 +56,26 @@ function patternToRegex(pattern: string): RegExp {
   return new RegExp("^" + re);
 }
 
+/** The rule that decides access for this URL, or null when nothing matches. */
+export function decidingRule(robots: RobotsTxt, url: string, ua = "googlebot"): { allow: boolean; rule: string } | null {
+  if (!robots.found) return null;
+  const g = groupFor(robots, ua);
+  if (!g) return null;
+  const path = (() => {
+    try {
+      const u = new URL(url);
+      return u.pathname + u.search;
+    } catch {
+      return url;
+    }
+  })();
+  let best: { allow: boolean; rule: string } | null = null;
+  for (const p of g.allow) if (p && patternToRegex(p).test(path) && (!best || p.length > best.rule.length)) best = { allow: true, rule: p };
+  for (const p of g.disallow)
+    if (p && patternToRegex(p).test(path) && (!best || p.length > best.rule.length || (p.length === best.rule.length && !best.allow))) best = { allow: false, rule: p };
+  return best;
+}
+
 /** Google style longest-match rule. Returns true when the path may be fetched. */
 export function isAllowed(robots: RobotsTxt, url: string, ua = "googlebot"): boolean {
   if (!robots.found) return true;

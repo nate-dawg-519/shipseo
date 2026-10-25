@@ -5,27 +5,36 @@ export const httpChecks: Check[] = [
   {
     id: "http.origin-redirect",
     run(ctx) {
-      const origin = ctx.origin.replace(/\/$/, "");
+      const trim = (u: string) => u.replace(/\/$/, "");
+      const origin = trim(ctx.origin);
+      // Where the home page itself ends up (a locale redirect to /en-US/, say) is the target, and its own hops are not the variant's fault.
+      const homePage = ctx.pages.find((p) => trim(p.requestedUrl) === origin);
+      const target = homePage && homePage.status === 200 ? trim(homePage.url) : origin;
+      const homeHops = homePage?.redirectChain.length ?? 0;
       return ctx.originVariants
         .filter((v) => {
-          const landsHome = v.finalUrl.replace(/\/$/, "") === origin && v.status === 200;
-          return !landsHome || v.hops > 1;
+          const landsHome = trim(v.finalUrl) === target && v.status === 200;
+          return !landsHome || v.hops - homeHops > 1;
         })
         .map((v) => {
+          const extra = v.hops - homeHops;
           const problem = v.status === 0
             ? `does not respond (${v.error})`
-            : v.finalUrl.replace(/\/$/, "") !== origin
-              ? `lands on ${v.finalUrl} (${v.status}) instead of ${ctx.origin}/`
-              : `takes ${v.hops} hops to reach ${ctx.origin}/`;
+            : trim(v.finalUrl) !== target
+              ? `lands on ${v.finalUrl} (${v.status}) instead of ${target}/`
+              : `takes ${v.hops} hops to reach ${target}/`;
+          // http://www -> https://www -> https://apex is two hops on most of the web and costs almost nothing.
+          const benign = v.status === 200 && trim(v.finalUrl) === target && extra === 2;
           return finding(
             "http.origin-redirect",
-            v.status === 0 ? "high" : "medium",
+            v.status === 0 ? "high" : benign ? "low" : "medium",
             v.url,
             `${v.url} ${problem}`,
             {
               kind: "redirect",
               recipe: `Redirect ${v.url} straight to ${ctx.origin}/ with a single 301 (host and scheme in one rule). On Cloudflare: one redirect rule or Always Use HTTPS plus a www rule that targets https directly.`,
-              safe: true,
+              // Usually a CDN or host setting, not a repo change; leave it to the owner.
+              safe: false,
             },
             "Re-crawl: each origin variant reaches the canonical origin in at most one hop",
             { status: v.status, hops: v.hops, finalUrl: v.finalUrl },

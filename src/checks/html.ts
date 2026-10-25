@@ -1,7 +1,10 @@
 import type { Check } from "../types.js";
 import { htmlPages, indexablePages, pageFinding, trimUrl } from "./helpers.js";
 
-export const THIN_WORDS = 200;
+export const THIN_WORDS = 100;
+/** Below this many words in a page this heavy, the content is almost certainly rendered in the browser. */
+const CSR_WORDS = 50;
+const CSR_BYTES = 100_000;
 
 export const htmlChecks: Check[] = [
   {
@@ -88,24 +91,26 @@ export const htmlChecks: Check[] = [
     run(ctx) {
       return indexablePages(ctx)
         .filter((p) => p.wordCount < THIN_WORDS)
-        .map((p) =>
-          pageFinding(
+        .map((p) => {
+          const csr = p.wordCount < CSR_WORDS && p.htmlBytes > CSR_BYTES;
+          return pageFinding(
             p,
             "html.thin-server-html",
-            "medium",
-            `Only ${p.wordCount} words in server HTML${p.htmlBytes > 50000 ? ", but the page is large: likely client-rendered" : ""}`,
+            csr ? "medium" : "low",
+            csr
+              ? `Only ${p.wordCount} words in ${Math.round(p.htmlBytes / 1024)} KB of server HTML: the content is probably rendered in the browser`
+              : `Only ${p.wordCount} words of text in server HTML`,
             {
               kind: "content",
-              recipe:
-                p.htmlBytes > 50000
-                  ? "Render the main content on the server (SSR or static export) so crawlers and AI agents see it without executing JavaScript."
-                  : "Either add substantive content or noindex the page if it is a utility page (contact, search, archive).",
+              recipe: csr
+                ? "Render the main content on the server (SSR or static export) so crawlers and AI agents see it without running JavaScript."
+                : "Fine for a utility or reference page. If it is meant to rank, add substance; if not, consider noindex.",
               safe: false,
             },
             `Re-crawl: at least ${THIN_WORDS} words in server HTML, or page is noindexed`,
-            { wordCount: p.wordCount, htmlBytes: p.htmlBytes, threshold: THIN_WORDS },
-          ),
-        );
+            { wordCount: p.wordCount, htmlBytes: p.htmlBytes, threshold: THIN_WORDS, clientRendered: csr },
+          );
+        });
     },
   },
   {

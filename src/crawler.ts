@@ -255,6 +255,11 @@ function originVariants(origin: string): string[] {
   if (u.port || /^(\d+\.){3}\d+$|^localhost$/.test(u.hostname)) return [];
   const bare = bareHost(u.hostname);
   const isWww = u.hostname.startsWith("www.");
+  // Only apex domains (example.com, example.co.uk) have a meaningful www twin. docs.example.com does not.
+  const labels = bare.split(".");
+  const twoPartSuffix = /\.(co|org|ac|gov|ltd|plc|me|net|sch|nhs|police|com)\.(uk|au|nz|za|in|jp|br)$/.test(bare);
+  const isApex = labels.length === 2 || (labels.length === 3 && twoPartSuffix);
+  if (!isApex) return [`http://${u.hostname}/`];
   const other = isWww ? bare : `www.${bare}`;
   return [`http://${u.hostname}/`, `http://${other}/`, `https://${other}/`].filter((v) => v !== origin + "/");
 }

@@ -1,4 +1,4 @@
-import { isAllowed } from "../robots.js";
+import { decidingRule } from "../robots.js";
 import type { Check } from "../types.js";
 import { finding, hasNoindex, htmlPages, isPagination, pageFinding, trimUrl } from "./helpers.js";
 
@@ -29,18 +29,27 @@ export const indexingChecks: Check[] = [
     id: "robots.blocked-in-sitemap",
     run(ctx) {
       if (!ctx.robots.found) return [];
-      return ctx.sitemap.urls
-        .filter((u) => !isAllowed(ctx.robots, u, "googlebot"))
-        .map((u) =>
-          finding(
-            "robots.blocked-in-sitemap",
-            "critical",
-            u,
-            "Listed in the sitemap but disallowed for Googlebot in robots.txt",
-            { kind: "robots", recipe: "Remove the Disallow rule covering this path, or drop the URL from the sitemap.", safe: false },
-            "Re-crawl: URL is allowed by robots.txt or absent from the sitemap",
-          ),
+      // One finding per Disallow rule, not per URL: a single rule can cover thousands of sitemap entries.
+      const byRule = new Map<string, string[]>();
+      for (const u of ctx.sitemap.urls) {
+        const d = decidingRule(ctx.robots, u, "googlebot");
+        if (!d || d.allow) continue;
+        const arr = byRule.get(d.rule) ?? [];
+        arr.push(u);
+        byRule.set(d.rule, arr);
+      }
+      return [...byRule.entries()].map(([rule, urls]) => {
+        const sorted = [...urls].sort();
+        return finding(
+          "robots.blocked-in-sitemap",
+          "critical",
+          sorted[0],
+          `${urls.length} sitemap URL${urls.length === 1 ? " is" : "s are"} disallowed for Googlebot by "Disallow: ${rule}", e.g. ${sorted.slice(0, 3).join(", ")}`,
+          { kind: "robots", recipe: `Either remove or narrow "Disallow: ${rule}" in robots.txt, or stop listing those URLs in the sitemap. Google cannot index pages it may not crawl.`, safe: false },
+          "Re-crawl: no sitemap URL is disallowed by robots.txt",
+          { rule, count: urls.length, urls: sorted.slice(0, 50) },
         );
+      });
     },
   },
   {

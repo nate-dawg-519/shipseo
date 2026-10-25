@@ -314,6 +314,8 @@ describe("edge cases", () => {
       "http://example.com/ does not respond (ECONNREFUSED)",
     ]);
     expect(bad[2].severity).toBe("high");
+    expect(bad[0].severity).toBe("low");
+    expect(bad[0].fix.safe).toBe(false);
   });
 
   it("throws OriginUnreachableError instead of writing a clean report for a dead origin", async () => {
@@ -336,6 +338,37 @@ describe("edge cases", () => {
       expect(r.context.crawl.sitemapSampled).toBe(5);
       expect(r.context.crawl.sitemapTotal).toBe(12);
       expect(r.summary.partial).toMatch(/sampled 5 of 12 sitemap URLs/);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("robots.blocked-in-sitemap is one finding per rule, not per URL", async () => {
+    const s = await serve((origin) => ({
+      "/robots.txt": { body: "User-agent: *\nDisallow: /offers/\nDisallow: /private\n" },
+      "/sitemap.xml": {
+        body: `<urlset>${[...Array.from({ length: 40 }, (_, i) => `/offers/o${i}`), "/private-a", "/", "/ok/"].map((u) => `<url><loc>${origin}${u}</loc><lastmod>2026-01-01</lastmod></url>`).join("")}</urlset>`,
+      },
+      "/": { body: "<html lang='en'><head><title>Robots aggregation fixture home</title></head><body><h1>x</h1></body></html>" },
+    }));
+    try {
+      const r = await audit({ url: s.origin + "/", max: 3 });
+      const fs = r.findings.filter((f) => f.id === "robots.blocked-in-sitemap");
+      expect(fs.map((f) => [f.data?.rule, f.data?.count]).sort()).toEqual([["/offers/", 40], ["/private", 1]]);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("thin-server-html only claims client rendering for a heavy, nearly empty page", async () => {
+    const pad = "<div>" + "<span class='x'></span>".repeat(6000) + "</div>";
+    const s = await serve({
+      "/": { body: `<html lang='en'><head><title>Client rendered app shell for testing</title></head><body><div id="root"></div>${pad}<p>Loading app</p></body></html>` },
+    });
+    try {
+      const f = (await audit({ url: s.origin + "/", max: 1 })).findings.find((f) => f.id === "html.thin-server-html");
+      expect(f?.severity).toBe("medium");
+      expect(f?.data?.clientRendered).toBe(true);
     } finally {
       await s.close();
     }

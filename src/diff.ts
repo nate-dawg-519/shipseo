@@ -28,7 +28,7 @@ export function normaliseKey(key: string): string {
 const BOUNDARY: Record<string, { field: string; margin: number }> = {
   "title.length": { field: "length", margin: 3 },
   "meta.description.length": { field: "length", margin: 5 },
-  "html.thin-server-html": { field: "wordCount", margin: 20 },
+  "html.thin-server-html": { field: "wordCount", margin: 10 },
 };
 
 function isBorderline(f: Finding): boolean {
