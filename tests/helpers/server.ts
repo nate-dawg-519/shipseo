@@ -55,6 +55,7 @@ export function page(opts: {
   links?: string[];
   images?: string[];
   words?: number;
+  ogImage?: string;
 }): string {
   const head: string[] = [];
   if (opts.title !== null) head.push(`<title>${opts.title ?? "A sensible page title for testing | Brand"}</title>`);
@@ -66,7 +67,7 @@ export function page(opts: {
   if (opts.og !== false) {
     head.push(`<meta property="og:title" content="OG title">`);
     head.push(`<meta property="og:description" content="OG description">`);
-    head.push(`<meta property="og:image" content="https://example.com/og.png">`);
+    head.push(`<meta property="og:image" content="${opts.ogImage ?? "https://example.com/og.png"}">`);
   }
   for (const j of opts.jsonLd ?? []) head.push(`<script type="application/ld+json">${j}</script>`);
   const h1s = opts.h1 === null ? [] : (opts.h1 ?? ["Heading"]);

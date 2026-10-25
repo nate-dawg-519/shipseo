@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { audit, VERSION } from "./index.js";
+import { audit, OriginUnreachableError, VERSION } from "./index.js";
 import { diff, renderDiff } from "./diff.js";
 import { renderReport } from "./report.js";
 import type { CrawlResult } from "./types.js";
@@ -9,21 +9,24 @@ import type { CrawlResult } from "./types.js";
 const HELP = `shipseo ${VERSION}
 
 Usage:
-  shipseo crawl <url> [options]      Crawl a site, run checks, write findings.json and report.md
-  shipseo recheck <url> [options]    Re-check the URLs from an earlier findings.json (use with --base)
-  shipseo diff <before> <after>      Compare two findings.json files, print a Markdown table
-  shipseo checks                     List every check id with severity and whether its fix is safe
+  shipseo crawl <url> [options]      Crawl a site, run checks, write before.json and report.md
+  shipseo recheck <url> [options]    Re-check every URL from an earlier crawl (use with --base for a local build)
+  shipseo diff <before> <after>      Compare two crawls, print a Markdown table for the PR body
+  shipseo checks                     List every check id
 
 Options:
   --out <dir>        Output directory (default: shipseo)
-  --max <n>          Maximum pages to crawl (default: 500)
+  --max <n>          Maximum pages to discover (default: 500). Ignored by recheck, which fetches every URL in --from
   --concurrency <n>  Parallel requests (default: 8)
   --delay <ms>       Pause between requests, one at a time (for sites that rate-limit)
-  --base <url>       Fetch from this origin instead (e.g. http://localhost:3000) but report URLs as the live site
-  --from <file>      For recheck: findings.json to take URLs from (default: <out>/before.json)
+  --base <url>       Fetch from this origin instead (e.g. http://localhost:3100) but report URLs as the live site
+  --from <file>      For recheck: the crawl to take URLs from (default: <out>/before.json)
   --attempted <file> For diff: JSON array of "id url" keys the agent tried to fix
-  --quiet            No progress output
-  --json             Print findings JSON to stdout instead of writing files
+  --full             Report lists every row instead of the first 25 per check
+  --quiet            Phase lines only, no per-URL output
+  --json             Print the result to stdout instead of writing files
+
+Exit codes: 0 ok, 1 usage or internal error, 2 origin unreachable (no report written)
 `;
 
 function parseArgs(argv: string[]) {
@@ -50,7 +53,9 @@ function readResult(path: string): CrawlResult {
 async function main() {
   const { positional, flags } = parseArgs(process.argv.slice(2));
   const [cmd, ...rest] = positional;
-  const log = flags.quiet || flags.json ? () => {} : (m: string) => process.stderr.write(m + "\n");
+  const err = (m: string) => process.stderr.write(m + "\n");
+  const progress = flags.json ? () => {} : err;
+  const log = flags.quiet || flags.json ? () => {} : err;
   const outDir = typeof flags.out === "string" ? flags.out : "shipseo";
 
   if (!cmd || cmd === "help" || flags.help) {
@@ -75,14 +80,15 @@ async function main() {
       delayMs: flags.delay ? Number(flags.delay) : undefined,
       urls: undefined as string[] | undefined,
       log,
+      progress,
     };
     let outName = "before";
     if (cmd === "recheck") {
       const from = typeof flags.from === "string" ? flags.from : join(outDir, "before.json");
       const prev = readResult(from);
-      opts.urls = [...new Set(prev.context.pages.filter((p) => !p.redirectChain.length).map((p) => p.url))];
+      opts.urls = [...new Set(prev.context.pages.flatMap((p) => [p.requestedUrl, p.url]))];
       outName = "after";
-      log(`re-checking ${opts.urls.length} urls from ${from}`);
+      progress(`re-checking all ${opts.urls.length} urls from ${from}`);
     }
     const result = await audit(opts);
     if (flags.json) {
@@ -93,11 +99,12 @@ async function main() {
     const jsonPath = join(outDir, `${outName}.json`);
     writeFileSync(jsonPath, JSON.stringify(result, null, 2));
     const mdPath = join(outDir, `${outName === "before" ? "report" : "report-after"}.md`);
-    writeFileSync(mdPath, renderReport(result));
+    writeFileSync(mdPath, renderReport(result, { full: Boolean(flags.full) }));
     const s = result.summary;
-    log("");
-    log(`${s.pages} pages, ${s.findings} findings (critical ${s.bySeverity.critical}, high ${s.bySeverity.high}, medium ${s.bySeverity.medium}, low ${s.bySeverity.low}), ${s.safeFixes} safe fixes`);
-    log(`wrote ${jsonPath} and ${mdPath}`);
+    progress("");
+    progress(`${s.pages} pages, ${s.findings} findings (critical ${s.bySeverity.critical}, high ${s.bySeverity.high}, medium ${s.bySeverity.medium}, low ${s.bySeverity.low}), ${s.safeFixes} safe fixes`);
+    if (s.partial) progress(`partial: ${s.partial}`);
+    progress(`wrote ${jsonPath} and ${mdPath}`);
     return;
   }
 
@@ -117,6 +124,10 @@ async function main() {
 }
 
 main().catch((e) => {
+  if (e instanceof OriginUnreachableError) {
+    process.stderr.write(`shipseo: ${e.message}\n`);
+    process.exit(2);
+  }
   process.stderr.write(`shipseo: ${(e as Error).message}\n`);
   process.exit(1);
 });

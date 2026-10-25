@@ -116,8 +116,15 @@ If the build fails, the fix is reverted and recorded as deferred. If a finding s
 | `images.alt-missing` | low | Images without alt (count and first three) | yes |
 | `ai.bots-blocked` | medium | robots.txt disallows GPTBot, ClaudeBot, PerplexityBot or Google-Extended | no |
 | `ai.llms-txt-missing` | low | No /llms.txt | yes |
+| `http.origin-redirect` | medium | http, www or non-www variant takes over one hop or lands elsewhere | yes |
+| `robots.sitemap-404` | medium | robots.txt declares a sitemap that is not 200 | yes |
+| `sitemap.no-lastmod` | low | Valid sitemap with no lastmod on any entry | yes |
+| `links.redirected-internal` | low | Internal link goes through a redirect | yes |
+| `og.image-unreachable` | medium | og:image URL is not 200 | yes |
+| `ai.bots-blocked-at-edge` | medium | Home page 200 to a browser UA, not to GPTBot, ClaudeBot or PerplexityBot | no |
+| `ai.llms-txt-thin` | low | llms.txt exists but has no H1 or no links | yes |
 
-Thirty-two checks. Each one has a fixture test that makes it fire and a fixture test that makes it pass.
+Thirty-nine checks (0.2.0). Each one has a fixture test that makes it fire and a fixture test that makes it pass.
 
 ## Framework adapters
 

@@ -1,8 +1,25 @@
 import { parseRobots } from "./robots.js";
 import { looksLikeAsset, normaliseUrl, parsePage, sameSite } from "./page.js";
-import type { CrawlOptions, PageData, RobotsTxt, SiteContext, SitemapInfo } from "./types.js";
+import type { CrawlOptions, CrawlMeta, OriginVariant, PageData, RobotsTxt, SiteContext, SitemapInfo } from "./types.js";
 
-const DEFAULT_UA = "Mozilla/5.0 (compatible; ShipSEO/0.1; +https://github.com/shipseo/shipseo)";
+const DEFAULT_UA = "Mozilla/5.0 (compatible; ShipSEO/0.2; +https://github.com/nate-dawg-519/shipseo)";
+
+/** User agents probed against the home page to detect edge-level AI bot blocking. */
+export const AI_PROBE_AGENTS: Record<string, string> = {
+  GPTBot: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)",
+  ClaudeBot: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)",
+  PerplexityBot: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
+};
+
+export class OriginUnreachableError extends Error {
+  constructor(
+    public readonly url: string,
+    public readonly detail: string,
+  ) {
+    super(`${url} is unreachable (${detail}). No report written.`);
+    this.name = "OriginUnreachableError";
+  }
+}
 
 interface FetchResult {
   finalUrl: string;
@@ -57,6 +74,7 @@ async function fetchFollowing(url: string, ua: string, timeoutMs: number, wantBo
   let retried = false;
   for (let hop = 0; hop < 10; hop++) {
     const ac = new AbortController();
+    // The deadline covers headers AND body. A server that sends headers then stalls must not hold a worker.
     const timer = setTimeout(() => ac.abort(), timeoutMs);
     try {
       const res = await fetch(current, {
@@ -64,9 +82,9 @@ async function fetchFollowing(url: string, ua: string, timeoutMs: number, wantBo
         signal: ac.signal,
         headers: { "user-agent": ua, accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" },
       });
-      clearTimeout(timer);
       // One retry on rate limiting or a transient server error, honouring Retry-After.
       if ((res.status === 429 || res.status === 502 || res.status === 503 || res.status === 504) && !retried) {
+        clearTimeout(timer);
         retried = true;
         const wait = retryAfterMs(res);
         await res.body?.cancel().catch(() => {});
@@ -75,6 +93,7 @@ async function fetchFollowing(url: string, ua: string, timeoutMs: number, wantBo
         continue;
       }
       if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
+        clearTimeout(timer);
         const next = normaliseUrl(res.headers.get("location")!, current);
         if (!next) return { finalUrl: current, status: res.status, chain, headers: res.headers, body: "", ms: Date.now() - started };
         chain.push(current);
@@ -83,10 +102,12 @@ async function fetchFollowing(url: string, ua: string, timeoutMs: number, wantBo
         continue;
       }
       if (!wantBody) {
+        clearTimeout(timer);
         await res.body?.cancel().catch(() => {});
         return { finalUrl: current, status: res.status, chain, headers: res.headers, body: "", ms: Date.now() - started };
       }
       const { text, truncated } = await readCapped(res);
+      clearTimeout(timer);
       return {
         finalUrl: current,
         status: res.status,
@@ -106,22 +127,34 @@ async function fetchFollowing(url: string, ua: string, timeoutMs: number, wantBo
         hop--;
         continue;
       }
-      const msg = err.name === "AbortError" ? `timeout after ${timeoutMs}ms` : err.cause?.code ?? err.message;
+      const cause = err.cause as (Error & { code?: string; errors?: { code?: string }[] }) | undefined;
+      const msg =
+        err.name === "AbortError"
+          ? `timeout after ${timeoutMs}ms`
+          : (cause?.code ?? cause?.errors?.find((x) => x.code)?.code ?? cause?.message ?? err.message);
       return { finalUrl: current, status: 0, chain, headers: null, body: "", ms: Date.now() - started, error: msg };
     }
   }
   return { finalUrl: current, status: 0, chain, headers: null, body: "", ms: Date.now() - started, error: "too many redirects" };
 }
 
-function swapOrigin(url: string, from: string, to: string): string {
+const bareHost = (h: string) => h.replace(/^www\./, "").toLowerCase();
+
+/**
+ * Rewrite a URL from one origin to another. Compares hostnames (www-insensitive, port-insensitive)
+ * and sets protocol, hostname and port separately: the URL `host` setter keeps the old port when
+ * the new value has none, which is how a local build on :8477 once mapped back to the live site on :8477.
+ */
+export function swapOrigin(url: string, from: string, to: string): string {
   if (from === to) return url;
   try {
     const u = new URL(url);
     const f = new URL(from);
-    if (u.host.replace(/^www\./, "") !== f.host.replace(/^www\./, "")) return url;
+    if (bareHost(u.hostname) !== bareHost(f.hostname)) return url;
     const t = new URL(to);
     u.protocol = t.protocol;
-    u.host = t.host;
+    u.hostname = t.hostname;
+    u.port = t.port;
     return u.toString();
   } catch {
     return url;
@@ -136,6 +169,10 @@ function extractLocs(xml: string): string[] {
   return out;
 }
 
+function countTag(xml: string, tag: string): number {
+  return (xml.match(new RegExp(`<${tag}[\\s>]`, "gi")) ?? []).length;
+}
+
 async function loadSitemap(
   robots: RobotsTxt,
   origin: string,
@@ -146,32 +183,49 @@ async function loadSitemap(
 ): Promise<SitemapInfo> {
   const candidates = [...robots.sitemaps, new URL("/sitemap.xml", origin).toString(), new URL("/sitemap_index.xml", origin).toString()];
   const tried: string[] = [];
+  const statuses: Record<string, number> = {};
   const seen = new Set<string>();
+  const empty = (over: Partial<SitemapInfo>): SitemapInfo => ({
+    found: false,
+    urlsTried: tried,
+    statuses,
+    source: null,
+    valid: false,
+    urls: [],
+    urlCount: 0,
+    lastmodCount: 0,
+    ...over,
+  });
   for (const cand of candidates) {
     if (seen.has(cand)) continue;
     seen.add(cand);
     tried.push(cand);
     const res = await fetchFollowing(swapOrigin(cand, origin, fetchOrigin), ua, timeoutMs);
+    statuses[cand] = res.status;
     if (res.status !== 200) continue;
     const body = res.body.trim();
-    if (!body.startsWith("<")) return { found: true, urlsTried: tried, source: cand, valid: false, error: "Not XML", urls: [] };
-    if (!/<(urlset|sitemapindex)[\s>]/i.test(body)) {
-      return { found: true, urlsTried: tried, source: cand, valid: false, error: "No <urlset> or <sitemapindex> root", urls: [] };
-    }
+    if (!body.startsWith("<")) return empty({ found: true, source: cand, error: "Not XML" });
+    if (!/<(urlset|sitemapindex)[\s>]/i.test(body)) return empty({ found: true, source: cand, error: "No <urlset> or <sitemapindex> root" });
     const urls = new Set<string>();
+    let lastmod = 0;
     if (/<sitemapindex/i.test(body)) {
       const children = extractLocs(body).slice(0, 20);
       log(`sitemap index with ${children.length} child sitemaps`);
       for (const child of children) {
         const c = await fetchFollowing(swapOrigin(child, origin, fetchOrigin), ua, timeoutMs);
-        if (c.status === 200) for (const u of extractLocs(c.body)) urls.add(swapOrigin(u, fetchOrigin, origin));
+        statuses[child] = c.status;
+        if (c.status === 200) {
+          for (const u of extractLocs(c.body)) urls.add(swapOrigin(u, fetchOrigin, origin));
+          lastmod += countTag(c.body, "lastmod");
+        }
       }
     } else {
       for (const u of extractLocs(body)) urls.add(swapOrigin(u, fetchOrigin, origin));
+      lastmod = countTag(body, "lastmod");
     }
-    return { found: true, urlsTried: tried, source: cand, valid: true, urls: [...urls] };
+    return empty({ found: true, source: cand, valid: true, urls: [...urls], urlCount: urls.size, lastmodCount: lastmod });
   }
-  return { found: false, urlsTried: tried, source: null, valid: false, urls: [] };
+  return empty({});
 }
 
 function sampleEvenly<T>(arr: T[], n: number): T[] {
@@ -182,23 +236,36 @@ function sampleEvenly<T>(arr: T[], n: number): T[] {
   return out;
 }
 
-async function pool<T>(items: T[], concurrency: number, fn: (item: T) => Promise<void>, delayMs = 0): Promise<void> {
+async function pool<T>(items: T[], concurrency: number, fn: (item: T) => Promise<void | "stop">, delayMs = 0): Promise<void> {
   let i = 0;
+  let stopped = false;
   const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-    while (i < items.length) {
+    while (i < items.length && !stopped) {
       const item = items[i++];
-      await fn(item);
+      if ((await fn(item)) === "stop") stopped = true;
       if (delayMs) await sleep(delayMs);
     }
   });
   await Promise.all(workers);
 }
 
+/** The other spellings of the origin that should all land on it in one hop. */
+function originVariants(origin: string): string[] {
+  const u = new URL(origin);
+  if (u.port || /^(\d+\.){3}\d+$|^localhost$/.test(u.hostname)) return [];
+  const bare = bareHost(u.hostname);
+  const isWww = u.hostname.startsWith("www.");
+  const other = isWww ? bare : `www.${bare}`;
+  return [`http://${u.hostname}/`, `http://${other}/`, `https://${other}/`].filter((v) => v !== origin + "/");
+}
+
 export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const log = opts.log ?? (() => {});
+  const progress = opts.progress ?? log;
   const ua = opts.userAgent ?? DEFAULT_UA;
   const timeoutMs = opts.timeoutMs ?? 15000;
-  const max = opts.max ?? 500;
+  // In recheck mode every supplied URL is fetched; --max only governs discovery.
+  const max = opts.urls ? Math.max(opts.urls.length, 1) : (opts.max ?? 500);
   const concurrency = opts.delayMs ? 1 : (opts.concurrency ?? 8);
   const delayMs = opts.delayMs ?? 0;
 
@@ -207,21 +274,38 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const fetchOrigin = opts.base ? new URL(opts.base).origin : origin;
   const toFetch = (u: string) => swapOrigin(u, origin, fetchOrigin);
   const toIdentity = (u: string) => swapOrigin(u, fetchOrigin, origin);
+  const discoveryMode = !opts.urls;
 
-  log(`crawling ${origin}${fetchOrigin !== origin ? ` via ${fetchOrigin}` : ""}`);
+  progress(`crawling ${origin}${fetchOrigin !== origin ? ` via ${fetchOrigin}` : ""}`);
+
+  // Reachability first. A dead origin must fail loudly, not produce a clean-looking report.
+  const probe = await fetchFollowing(toFetch(start.toString()), ua, timeoutMs, false);
+  if (probe.status === 0) {
+    throw new OriginUnreachableError(
+      toFetch(start.toString()),
+      `${probe.error ?? "no response"}. If this runs inside a sandbox, Node's fetch may not see the proxy; see the skill's Run section`,
+    );
+  }
 
   const robotsRes = await fetchFollowing(toFetch(new URL("/robots.txt", origin).toString()), ua, timeoutMs);
   const robots = parseRobots(robotsRes.status === 200 ? robotsRes.body : "", robotsRes.status);
-  const llmsRes = await fetchFollowing(toFetch(new URL("/llms.txt", origin).toString()), ua, timeoutMs, false);
-  const llmsTxt = { found: llmsRes.status === 200, status: llmsRes.status };
+
+  const llmsRes = await fetchFollowing(toFetch(new URL("/llms.txt", origin).toString()), ua, timeoutMs);
+  const llmsBody = llmsRes.status === 200 ? llmsRes.body : "";
+  const llmsTxt = {
+    found: llmsRes.status === 200 && !/^\s*</.test(llmsBody),
+    status: llmsRes.status,
+    startsWithH1: /^\s*#\s+\S/.test(llmsBody),
+    linkCount: (llmsBody.match(/\]\(https?:\/\//g) ?? []).length,
+    bytes: llmsBody.length,
+  };
 
   const sitemap = await loadSitemap(robots, origin, fetchOrigin, ua, timeoutMs, log);
-  log(sitemap.found ? `sitemap: ${sitemap.urls.length} urls from ${sitemap.source}` : "sitemap: not found");
+  progress(sitemap.found ? `sitemap: ${sitemap.urlCount} urls from ${sitemap.source}` : "sitemap: not found");
 
   const sitemapSet = new Set(sitemap.urls.map((u) => u.replace(/\/$/, "")));
   const inSitemap = (u: string) => sitemapSet.has(u.replace(/\/$/, ""));
 
-  const discoveryMode = !opts.urls;
   const queue: string[] = [];
   const queued = new Set<string>();
   const enqueue = (u: string) => {
@@ -232,15 +316,19 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     return true;
   };
 
+  let sitemapSampled = 0;
   if (opts.urls) {
     for (const u of opts.urls) enqueue(toIdentity(u));
   } else {
     enqueue(start.toString());
-    for (const u of sampleEvenly(sitemap.urls, max)) if (sameSite(u, origin)) enqueue(u);
+    const sample = sampleEvenly(sitemap.urls, max);
+    sitemapSampled = sample.length;
+    for (const u of sample) if (sameSite(u, origin)) enqueue(u);
   }
 
   const pages: PageData[] = [];
   const linkStatus: Record<string, number> = {};
+  const linkFinal: Record<string, string> = {};
   const seenPages = new Set<string>();
 
   const fetchPage = async (url: string) => {
@@ -270,16 +358,20 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
       imagesTotal: 0,
       imagesMissingAlt: [],
       wordCount: 0,
+      generator: null,
+      framework: null,
       htmlBytes: res.body.length,
       inSitemap: inSitemap(url) || inSitemap(finalUrl),
       error: res.error,
     };
     linkStatus[url] = res.status;
     linkStatus[finalUrl] = res.status;
+    if (res.chain.length) linkFinal[url] = finalUrl;
     if (res.status === 200 && /html/i.test(contentType)) {
       const parsed = parsePage(res.body, finalUrl);
       parsed.internalLinks = parsed.internalLinks.map(toIdentity);
       if (parsed.canonical) parsed.canonical = toIdentity(normaliseUrl(parsed.canonical, finalUrl) ?? parsed.canonical);
+      if (parsed.og.image) parsed.og.image = toIdentity(normaliseUrl(parsed.og.image, finalUrl) ?? parsed.og.image);
       Object.assign(base, parsed);
     }
     return base;
@@ -288,39 +380,92 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   // Breadth-first: process the queue in waves so discovery can add to it.
   while (queue.length && pages.length < max) {
     const wave = queue.splice(0, Math.min(queue.length, max - pages.length));
-    await pool(wave, concurrency, async (url) => {
-      const page = await fetchPage(url);
-      const key = page.url.replace(/\/$/, "");
-      if (seenPages.has(key) && page.redirectChain.length) {
-        // A redirect landed on a page we already have. Keep the redirect record for the chain check.
-        pages.push({ ...page, internalLinks: [] });
-        return;
-      }
-      seenPages.add(key);
-      pages.push(page);
-      log(`${page.status} ${page.url} (${page.fetchMs}ms)`);
-      if (discoveryMode) {
-        for (const l of page.internalLinks) {
-          if (!looksLikeAsset(l) && pages.length + queue.length < max) enqueue(l);
+    await pool(
+      wave,
+      concurrency,
+      async (url) => {
+        const page = await fetchPage(url);
+        const key = page.url.replace(/\/$/, "");
+        if (seenPages.has(key) && page.redirectChain.length) {
+          // A redirect landed on a page we already have. Keep the redirect record for the chain check.
+          pages.push({ ...page, internalLinks: [] });
+          return;
         }
-      }
-    }, delayMs);
+        seenPages.add(key);
+        pages.push(page);
+        log(`${page.status} ${page.url} (${page.fetchMs}ms)`);
+        if (discoveryMode) {
+          for (const l of page.internalLinks) {
+            if (!looksLikeAsset(l) && pages.length + queue.length < max) enqueue(l);
+          }
+        }
+      },
+      delayMs,
+    );
   }
+  const hitMax = discoveryMode && pages.length >= max && (queue.length > 0 || sitemap.urlCount > sitemapSampled);
+  progress(`${pages.length} pages fetched${hitMax ? ` (hit --max ${max}, ${queue.length} queued urls not crawled)` : ""}`);
 
-  // Check every internal link target we have not already fetched (status only).
+  // Status-check every internal link target and og:image we have not already fetched.
   const targets = new Set<string>();
-  for (const p of pages) for (const l of p.internalLinks) if (!(l in linkStatus)) targets.add(l);
+  for (const p of pages) {
+    for (const l of p.internalLinks) if (!(l in linkStatus)) targets.add(l);
+    if (p.og.image && sameSite(p.og.image, origin) && !(p.og.image in linkStatus)) targets.add(p.og.image);
+  }
   const targetList = [...targets].slice(0, 1000);
-  if (targetList.length) log(`checking ${targetList.length} linked urls`);
+  let linkCheckAborted: string | undefined;
+  if (targetList.length) progress(`checking ${targetList.length} linked urls`);
+  let consecutiveDead = 0;
+  let checked = 0;
   await pool(
     targetList,
     concurrency,
     async (url) => {
       const res = await fetchFollowing(toFetch(url), ua, timeoutMs, false);
       linkStatus[url] = res.status;
+      if (res.chain.length) linkFinal[url] = toIdentity(res.finalUrl);
+      checked++;
+      if (checked % 100 === 0) progress(`  ${checked}/${targetList.length} linked urls checked`);
+      // Circuit breaker: if the target host stops answering, do not spend hours on timeouts.
+      if (res.status === 0 && /timeout|ECONNREFUSED|ENOTFOUND|EHOSTUNREACH/.test(res.error ?? "")) {
+        if (++consecutiveDead >= 20) {
+          linkCheckAborted = `stopped after ${consecutiveDead} consecutive unreachable targets (${res.error}); ${targetList.length - checked} links not checked`;
+          progress(linkCheckAborted);
+          return "stop";
+        }
+      } else consecutiveDead = 0;
     },
     delayMs,
   );
+
+  // Probes that only make sense against the live site, not a local build.
+  const uaProbe: Record<string, number> = {};
+  const variants: OriginVariant[] = [];
+  if (discoveryMode && fetchOrigin === origin) {
+    uaProbe.default = probe.status;
+    progress("probing AI user agents and origin variants");
+    for (const [name, agent] of Object.entries(AI_PROBE_AGENTS)) {
+      const r = await fetchFollowing(start.toString(), agent, timeoutMs, false);
+      uaProbe[name] = r.status;
+      if (delayMs) await sleep(delayMs);
+    }
+    for (const v of originVariants(origin)) {
+      const r = await fetchFollowing(v, ua, timeoutMs, false);
+      variants.push({ url: v, status: r.status, hops: r.chain.length, finalUrl: r.finalUrl, error: r.error });
+    }
+  }
+
+  const crawlMeta: CrawlMeta = {
+    mode: discoveryMode ? "discover" : "recheck",
+    max,
+    hitMax,
+    queuedNotCrawled: queue.length,
+    sitemapTotal: sitemap.urlCount,
+    sitemapSampled,
+    linkTargets: targetList.length,
+    linkTargetsChecked: checked,
+    linkCheckAborted,
+  };
 
   return {
     origin,
@@ -331,5 +476,9 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     llmsTxt,
     pages,
     linkStatus,
+    linkFinal,
+    uaProbe,
+    originVariants: variants,
+    crawl: crawlMeta,
   };
 }

@@ -19,7 +19,7 @@ describe("resilience", () => {
     let hits = 0;
     const started = Date.now();
     const s = await listen((req, res) => {
-      if (req.url === "/") {
+      if (req.url === "/" && /ShipSEO/.test(req.headers["user-agent"] ?? "")) {
         hits++;
         if (hits === 1) {
           res.writeHead(429, { "retry-after": "1" });
@@ -34,7 +34,8 @@ describe("resilience", () => {
       const r = await audit({ url: s.origin + "/", max: 3 });
       const home = r.context.pages.find((p) => p.url === s.origin + "/");
       expect(home?.status).toBe(200);
-      expect(hits).toBe(2);
+      // reachability probe (429 then 200 on retry) + the page fetch
+      expect(hits).toBe(3);
       expect(Date.now() - started).toBeGreaterThanOrEqual(900);
     } finally {
       await s.close();
@@ -44,13 +45,14 @@ describe("resilience", () => {
   it("retries once on 503 then reports the status if it persists", async () => {
     let hits = 0;
     const s = await listen((req, res) => {
-      if (req.url === "/") hits++;
+      if (req.url === "/" && /ShipSEO/.test(req.headers["user-agent"] ?? "")) hits++;
       res.writeHead(503, { "retry-after": "0" });
       res.end();
     });
     try {
       const r = await audit({ url: s.origin + "/", max: 2 });
-      expect(hits).toBe(2);
+      // probe + retry, page + retry
+      expect(hits).toBe(4);
       expect(r.findings.some((f) => f.id === "http.not-200" && f.data?.status === 503)).toBe(true);
     } finally {
       await s.close();
@@ -99,4 +101,24 @@ describe("resilience", () => {
       await s.close();
     }
   }, 20000);
+
+  it("times out a body that stalls after headers", async () => {
+    const s = await listen((req, res) => {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.write("<html><head><title>Stalling page that never finishes</title></head><body>");
+      // never end
+      void req;
+    });
+    try {
+      const started = Date.now();
+      // Headers arrive, so the origin is reachable; the body deadline must still fire.
+      const r = await audit({ url: s.origin + "/", max: 1, timeoutMs: 1500 });
+      const home = r.context.pages[0];
+      expect(home.status).toBe(0);
+      expect(home.error).toMatch(/timeout/);
+      expect(Date.now() - started).toBeLessThan(10000);
+    } finally {
+      s.close().catch(() => {});
+    }
+  }, 15000);
 });

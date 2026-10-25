@@ -6,7 +6,7 @@ argument-hint: "<url> [--repo path] [--mode review|merge]"
 license: MIT
 metadata:
   author: nate-dawg-519
-  version: "0.1.0"
+  version: "0.2.0"
   source: https://github.com/nate-dawg-519/shipseo
 ---
 
@@ -43,13 +43,17 @@ If that fails because the package is not published yet, use the repository direc
 npx -y github:nate-dawg-519/shipseo crawl <url> --out shipseo
 ```
 
-Commands: `crawl` (baseline), `recheck <url> --base <local-url>` (same URLs against a local build), `diff before.json after.json --attempted attempted.json` (PR body), `checks` (list ids). Node 20+ only, no Python, no browser.
+Commands: `crawl` (baseline), `recheck <url> --base <local-url>` (every URL from the baseline against a local build), `diff before.json after.json --attempted attempted.json` (PR body), `checks` (list ids). Node 20+ only, no Python, no browser.
+
+Exit code 2 means the origin was unreachable and no report was written. Do not treat that as "no findings". Under Claude Code's sandbox, Node's `fetch` does not use the sandbox proxy, so every request fails with `ENOTFOUND`; run the crawl outside the sandbox (`dangerouslyDisableSandbox: true` on the Bash call) or set `HTTPS_PROXY` and `NODE_USE_ENV_PROXY=1` so Node picks it up. If a crawl reports `robots.txt: not found` and `sitemap: not found` on a site you know has both, this is what happened.
+
+Progress lines are printed even with `--quiet` (pages fetched, links checked, probes). If a run is silent for more than a minute, something is wrong: stop it rather than waiting.
 
 ## The loop
 
 Work through these in order. Each step has its own skill with the detail; read it when you reach that step.
 
-1. **Audit** (`shipseo-audit`). Run the crawl. Read `shipseo/before.json`. Decide what this run will fix: all `safe: true` findings, plus unsafe ones only in `merge` mode or when the user approved them. Write the chosen finding keys (`"<id> <url>"`) to `shipseo/attempted.json`. Tell the user the plan in five lines or fewer, then continue without waiting unless something is irreversible.
+1. **Audit** (`shipseo-audit`). Run the crawl. Read `shipseo/before.json`. Check `summary.partial` first: if the crawl hit `--max` or sampled the sitemap, say so and decide whether to widen before fixing. Decide what this run will fix: all `safe: true` findings, plus unsafe ones only in `merge` mode or when the user approved them. Write the chosen finding keys (`"<id> <url>"`, exactly as `finding.id` and `finding.url`; trailing slashes are normalised) to `shipseo/attempted.json`. Tell the user the plan in five lines or fewer, then continue without waiting unless something is irreversible.
 2. **Fix** (`shipseo-fix`). Create branch `shipseo/<yyyy-mm-dd>`. For each chosen finding, locate the source using the framework adapters, apply the recipe, and record what changed. If the source cannot be located for a finding, drop it from `attempted.json` and note "source not located".
 3. **Verify** (`shipseo-verify`). Build the site, serve it locally, run `recheck` against it, run `diff`. Any attempted finding that still fires is removed from the PR scope and reverted if it changed files. Any new finding is a regression: fix it or revert the change that caused it.
 4. **Ship**. Commit with a one-line message per area (`seo: add missing meta descriptions (12 pages)`), push, open the PR using `references/pr-template.md` with the diff output as the body. In `merge` mode, merge when CI is green.

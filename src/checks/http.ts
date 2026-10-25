@@ -1,7 +1,38 @@
 import type { Check } from "../types.js";
-import { finding, htmlPages } from "./helpers.js";
+import { finding, htmlPages, pageFinding } from "./helpers.js";
 
 export const httpChecks: Check[] = [
+  {
+    id: "http.origin-redirect",
+    run(ctx) {
+      const origin = ctx.origin.replace(/\/$/, "");
+      return ctx.originVariants
+        .filter((v) => {
+          const landsHome = v.finalUrl.replace(/\/$/, "") === origin && v.status === 200;
+          return !landsHome || v.hops > 1;
+        })
+        .map((v) => {
+          const problem = v.status === 0
+            ? `does not respond (${v.error})`
+            : v.finalUrl.replace(/\/$/, "") !== origin
+              ? `lands on ${v.finalUrl} (${v.status}) instead of ${ctx.origin}/`
+              : `takes ${v.hops} hops to reach ${ctx.origin}/`;
+          return finding(
+            "http.origin-redirect",
+            v.status === 0 ? "high" : "medium",
+            v.url,
+            `${v.url} ${problem}`,
+            {
+              kind: "redirect",
+              recipe: `Redirect ${v.url} straight to ${ctx.origin}/ with a single 301 (host and scheme in one rule). On Cloudflare: one redirect rule or Always Use HTTPS plus a www rule that targets https directly.`,
+              safe: true,
+            },
+            "Re-crawl: each origin variant reaches the canonical origin in at most one hop",
+            { status: v.status, hops: v.hops, finalUrl: v.finalUrl },
+          );
+        });
+    },
+  },
   {
     id: "http.not-200",
     run(ctx) {

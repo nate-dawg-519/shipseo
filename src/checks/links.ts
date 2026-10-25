@@ -1,30 +1,116 @@
-import type { Check } from "../types.js";
-import { finding, htmlPages } from "./helpers.js";
+import type { Check, Finding, SiteContext } from "../types.js";
+import { htmlPages, pageFinding, slugOf, trimUrl } from "./helpers.js";
+
+export interface BrokenLink {
+  url: string;
+  status: number;
+  /** Why it is broken, when the crawler can tell */
+  cause?: "tracking-suffix" | "wrong-path" | "deleted";
+  /** A live URL that is almost certainly what was meant */
+  suggest?: string;
+}
+
+const TRACKING_SUFFIX = /\/@[^/]*\/?$/;
+
+function liveIndex(ctx: SiteContext): { live: Set<string>; bySlug: Map<string, Set<string>> } {
+  const live = new Set<string>();
+  const bySlug = new Map<string, Set<string>>();
+  const add = (u: string) => {
+    live.add(trimUrl(u));
+    const s = slugOf(u);
+    if (!s) return;
+    const set = bySlug.get(s) ?? new Set<string>();
+    set.add(trimUrl(u));
+    bySlug.set(s, set);
+  };
+  for (const p of ctx.pages) if (p.status === 200) add(p.url);
+  for (const [u, s] of Object.entries(ctx.linkStatus)) if (s === 200) add(u);
+  return { live, bySlug };
+}
+
+/** Classify a broken internal link using what the crawl already knows. */
+export function explainBroken(url: string, status: number, idx: ReturnType<typeof liveIndex>): BrokenLink {
+  const out: BrokenLink = { url, status };
+  if (TRACKING_SUFFIX.test(url)) {
+    const stripped = trimUrl(url.replace(TRACKING_SUFFIX, "/"));
+    out.cause = "tracking-suffix";
+    if (idx.live.has(stripped)) out.suggest = stripped + "/";
+    return out;
+  }
+  const slug = slugOf(url);
+  if (slug) {
+    const matches = [...(idx.bySlug.get(slug) ?? [])].filter((m) => m !== trimUrl(url));
+    if (matches.length === 1) {
+      out.cause = "wrong-path";
+      out.suggest = matches[0] + "/";
+      return out;
+    }
+  }
+  if (status === 404 || status === 410) out.cause = "deleted";
+  return out;
+}
 
 export const linkChecks: Check[] = [
   {
     id: "links.broken-internal",
     run(ctx) {
-      const out = [];
+      const idx = liveIndex(ctx);
+      const out: Finding[] = [];
       for (const p of htmlPages(ctx)) {
-        const broken = p.internalLinks.filter((l) => {
-          const s = ctx.linkStatus[l];
-          return s !== undefined && (s === 0 || s >= 400);
-        });
+        const broken = p.internalLinks
+          .filter((l) => {
+            const s = ctx.linkStatus[l];
+            return s !== undefined && (s === 0 || s >= 400);
+          })
+          .map((l) => explainBroken(l, ctx.linkStatus[l], idx));
         if (!broken.length) continue;
+        const fixable = broken.filter((b) => b.suggest).length;
+        const first = broken[0];
+        const firstNote = first.suggest ? ` (${first.cause === "tracking-suffix" ? "tracking suffix" : "exists at"} ${first.suggest})` : "";
         out.push(
-          finding(
+          pageFinding(
+            p,
             "links.broken-internal",
             "high",
-            p.url,
-            `${broken.length} internal link${broken.length > 1 ? "s" : ""} return 4xx/5xx, e.g. ${broken[0]} (${ctx.linkStatus[broken[0]]})`,
+            `${broken.length} internal link${broken.length > 1 ? "s" : ""} return 4xx/5xx, e.g. ${first.url} (${first.status})${firstNote}${
+              fixable ? `; ${fixable} of ${broken.length} have an obvious replacement` : ""
+            }`,
             {
               kind: "links",
-              recipe: "Update each link to the live URL, or remove it. If the target moved, add a 301 as well so external links keep working.",
+              recipe:
+                "Where `suggest` is set, repoint the link to that URL (tracking suffix or wrong path prefix). Otherwise update to the live URL or remove the link, keep the anchor text, and log the removal where the editor will see it so the cause is addressed.",
               safe: true,
             },
             "Re-crawl: every internal link on the page returns 200 (or a single 301 to a 200)",
-            { broken: broken.slice(0, 20).map((l) => ({ url: l, status: ctx.linkStatus[l] })) },
+            { broken: broken.slice(0, 30), total: broken.length, fixable },
+          ),
+        );
+      }
+      return out;
+    },
+  },
+  {
+    id: "links.redirected-internal",
+    run(ctx) {
+      const out: Finding[] = [];
+      for (const p of htmlPages(ctx)) {
+        const redirected = p.internalLinks
+          .filter((l) => ctx.linkFinal[l] && trimUrl(ctx.linkFinal[l]) !== trimUrl(l) && (ctx.linkStatus[l] ?? 0) === 200)
+          .map((l) => ({ url: l, finalUrl: ctx.linkFinal[l] }));
+        if (!redirected.length) continue;
+        out.push(
+          pageFinding(
+            p,
+            "links.redirected-internal",
+            "low",
+            `${redirected.length} internal link${redirected.length > 1 ? "s" : ""} go through a redirect, e.g. ${redirected[0].url} -> ${redirected[0].finalUrl}`,
+            {
+              kind: "links",
+              recipe: "Repoint each link at its final URL (`data.redirected[].finalUrl`). Keep the redirect itself for external links.",
+              safe: true,
+            },
+            "Re-crawl: internal links on the page resolve with no redirect",
+            { redirected: redirected.slice(0, 30), total: redirected.length },
           ),
         );
       }

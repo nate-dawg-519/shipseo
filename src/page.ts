@@ -82,6 +82,20 @@ export function parsePage(html: string, finalUrl: string): Omit<
     }
   });
 
+  const generator = attr('meta[name="generator" i]', "content");
+  const framework =
+    generator?.split(/\s|\//)[0] ??
+    (html.includes("/_next/") ? "Next.js" : null) ??
+    (/<astro-island|astro-slot|data-astro-/.test(html) ? "Astro" : null) ??
+    (/data-sveltekit|__sveltekit/.test(html) ? "SvelteKit" : null) ??
+    (/__nuxt|_nuxt\//.test(html) ? "Nuxt" : null) ??
+    (/wp-content\/|wp-includes\//.test(html) ? "WordPress" : null) ??
+    (/___gatsby|\/page-data\//.test(html) ? "Gatsby" : null) ??
+    (/cdn\.shopify\.com/.test(html) ? "Shopify" : null) ??
+    (/static\.wixstatic\.com/.test(html) ? "Wix" : null) ??
+    (/squarespace\.com/.test(html) ? "Squarespace" : null) ??
+    (/webflow\.com|data-wf-page/.test(html) ? "Webflow" : null);
+
   $("script, style, noscript, template, svg").remove();
   const bodyText = ($("main").length ? $("main") : $("body")).text().replace(/\s+/g, " ").trim();
   const wordCount = bodyText ? bodyText.split(" ").length : 0;
@@ -108,5 +122,7 @@ export function parsePage(html: string, finalUrl: string): Omit<
     imagesTotal,
     imagesMissingAlt: missingAlt,
     wordCount,
+    generator,
+    framework,
   };
 }

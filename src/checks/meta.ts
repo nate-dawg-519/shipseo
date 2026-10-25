@@ -1,5 +1,5 @@
 import type { Check } from "../types.js";
-import { finding, groupBy, htmlPages } from "./helpers.js";
+import { groupBy, htmlPages, indexablePages, pageFinding } from "./helpers.js";
 
 const GENERIC_TITLES = /^(home|homepage|index|untitled|welcome|new page|document|page title|title)$/i;
 
@@ -7,20 +7,20 @@ export const metaChecks: Check[] = [
   {
     id: "title.missing",
     run(ctx) {
-      return htmlPages(ctx)
+      return indexablePages(ctx)
         .filter((p) => !p.title)
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "title.missing",
             "high",
-            p.url,
             "No <title> element in server HTML",
             {
               kind: "metadata",
               recipe: "Add a <title> of 40 to 60 characters: primary query + benefit + brand. Start from the H1.",
               safe: true,
             },
-            "Re-crawl: <title> present, 10 to 70 characters, unique across the site",
+            "Re-crawl: <title> present, 10 to 70 characters, unique across indexable pages",
             { h1: p.h1s[0] ?? null },
           ),
         );
@@ -29,24 +29,24 @@ export const metaChecks: Check[] = [
   {
     id: "title.duplicate",
     run(ctx) {
-      const groups = groupBy(htmlPages(ctx), (p) => (p.title ? p.title.trim().toLowerCase() : null));
+      const groups = groupBy(indexablePages(ctx), (p) => (p.title ? p.title.trim().toLowerCase() : null));
       const out = [];
       for (const [, pages] of groups) {
         if (pages.length < 2) continue;
         const urls = pages.map((p) => p.url);
         for (const p of pages) {
           out.push(
-            finding(
+            pageFinding(
+              p,
               "title.duplicate",
               "high",
-              p.url,
-              `Title "${p.title}" is shared by ${pages.length} pages`,
+              `Title "${p.title}" is shared by ${pages.length} indexable pages`,
               {
                 kind: "metadata",
                 recipe: "Give each page a title that names what is unique about it. If the pages are true duplicates, canonicalise or redirect instead.",
                 safe: false,
               },
-              "Re-crawl: no other page carries the same title",
+              "Re-crawl: no other indexable page carries the same title",
               { sharedWith: urls.filter((u) => u !== p.url).slice(0, 10), title: p.title },
             ),
           );
@@ -58,21 +58,24 @@ export const metaChecks: Check[] = [
   {
     id: "title.length",
     run(ctx) {
-      return htmlPages(ctx)
+      return indexablePages(ctx)
         .filter((p) => p.title && (p.title.length < 10 || p.title.length > 70))
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "title.length",
             "low",
-            p.url,
             `Title is ${p.title!.length} characters: "${p.title}"`,
             {
               kind: "metadata",
-              recipe: p.title!.length > 70 ? "Trim to 60 characters or fewer, keeping the primary query at the front." : "Expand to at least 40 characters: add the benefit or the brand.",
+              recipe:
+                p.title!.length > 70
+                  ? "Trim to 60 characters or fewer, keeping the primary query at the front. News headlines may be left as written."
+                  : "Expand to at least 40 characters: add the benefit or the brand.",
               safe: false,
             },
             "Re-crawl: title is 10 to 70 characters",
-            { length: p.title!.length },
+            { length: p.title!.length, threshold: p.title!.length > 70 ? 70 : 10 },
           ),
         );
     },
@@ -81,13 +84,13 @@ export const metaChecks: Check[] = [
     id: "title.generic",
     run(ctx) {
       const host = new URL(ctx.origin).hostname.replace(/^www\./, "");
-      return htmlPages(ctx)
+      return indexablePages(ctx)
         .filter((p) => p.title && (GENERIC_TITLES.test(p.title.trim()) || p.title.trim().toLowerCase() === host))
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "title.generic",
             "medium",
-            p.url,
             `Title is generic: "${p.title}"`,
             { kind: "metadata", recipe: "Replace with primary query + benefit + brand, 40 to 60 characters.", safe: false },
             "Re-crawl: title is not a generic label or the bare domain",
@@ -98,20 +101,20 @@ export const metaChecks: Check[] = [
   {
     id: "meta.description.missing",
     run(ctx) {
-      return htmlPages(ctx)
+      return indexablePages(ctx)
         .filter((p) => !p.description)
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "meta.description.missing",
             "medium",
-            p.url,
             "No meta description",
             {
               kind: "metadata",
               recipe: "Add a meta description of 120 to 155 characters that states what the page offers and who it is for. Summarise the first paragraph, do not stuff keywords.",
               safe: true,
             },
-            "Re-crawl: meta description present, 50 to 160 characters, unique across the site",
+            "Re-crawl: meta description present, 50 to 160 characters, unique across indexable pages",
           ),
         );
     },
@@ -119,19 +122,19 @@ export const metaChecks: Check[] = [
   {
     id: "meta.description.duplicate",
     run(ctx) {
-      const groups = groupBy(htmlPages(ctx), (p) => (p.description ? p.description.trim().toLowerCase() : null));
+      const groups = groupBy(indexablePages(ctx), (p) => (p.description ? p.description.trim().toLowerCase() : null));
       const out = [];
       for (const [, pages] of groups) {
         if (pages.length < 2) continue;
         for (const p of pages) {
           out.push(
-            finding(
+            pageFinding(
+              p,
               "meta.description.duplicate",
               "medium",
-              p.url,
-              `Meta description is shared by ${pages.length} pages`,
+              `Meta description is shared by ${pages.length} indexable pages`,
               { kind: "metadata", recipe: "Write a description specific to this page's content.", safe: false },
-              "Re-crawl: no other page carries the same description",
+              "Re-crawl: no other indexable page carries the same description",
               { sharedWith: pages.map((x) => x.url).filter((u) => u !== p.url).slice(0, 10) },
             ),
           );
@@ -143,13 +146,13 @@ export const metaChecks: Check[] = [
   {
     id: "meta.description.length",
     run(ctx) {
-      return htmlPages(ctx)
+      return indexablePages(ctx)
         .filter((p) => p.description && (p.description.length < 50 || p.description.length > 160))
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "meta.description.length",
             "low",
-            p.url,
             `Meta description is ${p.description!.length} characters`,
             {
               kind: "metadata",
@@ -157,7 +160,7 @@ export const metaChecks: Check[] = [
               safe: false,
             },
             "Re-crawl: description is 50 to 160 characters",
-            { length: p.description!.length },
+            { length: p.description!.length, threshold: p.description!.length > 160 ? 160 : 50 },
           ),
         );
     },
@@ -168,10 +171,10 @@ export const metaChecks: Check[] = [
       return htmlPages(ctx)
         .filter((p) => p.h1s.length === 0)
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "h1.missing",
             "medium",
-            p.url,
             "No <h1> in server HTML",
             { kind: "html", recipe: "Add one <h1> that states the page topic. Usually the visible page heading should become the h1.", safe: true },
             "Re-crawl: exactly one <h1>",
@@ -186,10 +189,10 @@ export const metaChecks: Check[] = [
       return htmlPages(ctx)
         .filter((p) => p.h1s.length > 1)
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "h1.multiple",
             "low",
-            p.url,
             `${p.h1s.length} <h1> elements: ${p.h1s.slice(0, 3).map((h) => `"${h}"`).join(", ")}`,
             { kind: "html", recipe: "Keep one <h1> for the page topic, demote the rest to <h2>.", safe: false },
             "Re-crawl: exactly one <h1>",

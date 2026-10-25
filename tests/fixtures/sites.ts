@@ -6,9 +6,9 @@ export function goodSite(origin: string): Site {
   const urls = ["/", "/about/", "/pricing/"];
   return {
     "/robots.txt": { body: `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n` },
-    "/llms.txt": { body: "# Brand\n\n> A test site.\n" },
+    "/llms.txt": { body: `# Brand\n\n> A test site.\n\n## Pages\n\n- [About](${origin}/about/): who we are\n` },
     "/sitemap.xml": {
-      body: `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${origin}${u}</loc></url>`).join("")}</urlset>`,
+      body: `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${origin}${u}</loc><lastmod>2026-10-01</lastmod></url>`).join("")}</urlset>`,
     },
     "/": {
       body: page({
@@ -59,7 +59,7 @@ export function badSite(origin: string): Site {
         og: false,
         words: 20,
         jsonLd: ['{"@type": "Thing", "name": "x",}', '{"@type": "Thing", "name": "no context"}'],
-        links: ["/dup-a/", "/dup-b/", "/noindex/", "/canon-loop-a/", "/orphan/", "/chain/", "/broken/", "/short/", "/generic/", "/long-title/", "/short-desc/"],
+        links: ["/dup-a/", "/dup-b/", "/noindex/", "/canon-loop-a/", "/orphan/", "/chain/", "/broken/", "/short/", "/generic/", "/long-title/", "/short-desc/", "/news/page/2/", "/article/orphan/", "/orphan/@TrackLink"],
         images: ['<img src="/no-alt.png">', '<img src="/has-alt.png" alt="ok">'],
       }),
     },
@@ -76,9 +76,19 @@ export function badSite(origin: string): Site {
         title: "Same Title Here For Two Pages",
         description: "This exact description is shared by two different pages on purpose for testing.",
         canonical: `${origin}/dup-b/`,
+        ogImage: `${origin}/missing-og.png`,
       }),
     },
-    "/noindex/": { body: page({ title: "A noindexed page that is in the sitemap", robots: "noindex, follow", canonical: `${origin}/noindex/` }) },
+    "/noindex/": {
+      body: page({
+        title: "A noindexed page that is in the sitemap, with a deliberately very long title that would otherwise fire title.length",
+        robots: "noindex, follow",
+        canonical: `${origin}/noindex/`,
+        h1: null,
+        words: 30,
+      }),
+    },
+    "/news/page/2/": { body: page({ title: "News archive page two, pagination", canonical: `${origin}/news/page/2/` }) },
     "/blocked/page/": { body: page({ title: "Blocked by robots but in the sitemap", canonical: `${origin}/blocked/page/` }) },
     "/missing/": { status: 404, body: "<html><head><title>gone</title></head><body>404</body></html>" },
     "/canon-loop-a/": { body: page({ title: "Canonical loop page A for testing", canonical: `${origin}/canon-loop-b/`, links: ["/canon-loop-b/"] }) },

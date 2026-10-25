@@ -26,6 +26,8 @@ export interface Finding {
   data?: Record<string, unknown>;
   fix: Fix;
   verify: string;
+  /** True when the page carries noindex. Set on page-level findings so the agent can drop them in one filter. */
+  noindex?: boolean;
 }
 
 export interface JsonLdBlock {
@@ -60,6 +62,10 @@ export interface PageData {
   imagesTotal: number;
   imagesMissingAlt: string[];
   wordCount: number;
+  /** <meta name="generator"> as written */
+  generator: string | null;
+  /** Framework or platform guess from the generator tag or HTML markers */
+  framework: string | null;
   htmlBytes: number;
   inSitemap: boolean;
   error?: string;
@@ -82,10 +88,36 @@ export interface RobotsTxt {
 export interface SitemapInfo {
   found: boolean;
   urlsTried: string[];
+  /** HTTP status of every sitemap URL fetched, including robots.txt declarations and index children */
+  statuses: Record<string, number>;
   source: string | null;
   valid: boolean;
   error?: string;
   urls: string[];
+  urlCount: number;
+  /** Number of <lastmod> elements across the sitemap(s) */
+  lastmodCount: number;
+}
+
+export interface OriginVariant {
+  url: string;
+  status: number;
+  hops: number;
+  finalUrl: string;
+  error?: string;
+}
+
+export interface CrawlMeta {
+  mode: "discover" | "recheck";
+  max: number;
+  /** True when the page budget ran out before the queue or the sitemap did */
+  hitMax: boolean;
+  queuedNotCrawled: number;
+  sitemapTotal: number;
+  sitemapSampled: number;
+  linkTargets: number;
+  linkTargetsChecked: number;
+  linkCheckAborted?: string;
 }
 
 export interface SiteContext {
@@ -96,10 +128,17 @@ export interface SiteContext {
   startedAt: string;
   robots: RobotsTxt;
   sitemap: SitemapInfo;
-  llmsTxt: { found: boolean; status: number };
+  llmsTxt: { found: boolean; status: number; startsWithH1: boolean; linkCount: number; bytes: number };
   pages: PageData[];
   /** Status of every internal link target we touched, including non-page assets */
   linkStatus: Record<string, number>;
+  /** Final URL for link targets that redirected */
+  linkFinal: Record<string, string>;
+  /** Home page status by user agent: default plus GPTBot, ClaudeBot, PerplexityBot. Empty in recheck mode. */
+  uaProbe: Record<string, number>;
+  /** http://, www and non-www spellings of the origin and where they land. Empty in recheck mode. */
+  originVariants: OriginVariant[];
+  crawl: CrawlMeta;
 }
 
 export interface CrawlResult {
@@ -112,6 +151,8 @@ export interface CrawlResult {
     bySeverity: Record<Severity, number>;
     safeFixes: number;
     durationMs: number;
+    /** Set when the crawl was cut short or sampled, so a partial crawl is never reported as complete */
+    partial?: string;
   };
 }
 
@@ -125,7 +166,10 @@ export interface CrawlOptions {
   timeoutMs?: number;
   /** Pause between requests in ms. Forces concurrency 1. For sites that rate-limit. */
   delayMs?: number;
+  /** Per-URL verbose output */
   log?: (msg: string) => void;
+  /** One line per phase. Shown even in quiet mode so a slow run is diagnosable. */
+  progress?: (msg: string) => void;
 }
 
 export interface Check {

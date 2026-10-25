@@ -12,6 +12,21 @@ export function finding(
   return { id, severity, url, evidence, fix, verify, ...(data ? { data } : {}) };
 }
 
+/** A finding about a specific page: carries the page's noindex state so agents can filter in one pass. */
+export function pageFinding(
+  p: PageData,
+  id: string,
+  severity: Severity,
+  evidence: string,
+  fix: Fix,
+  verify: string,
+  data?: Record<string, unknown>,
+): Finding {
+  const f = finding(id, severity, p.url, evidence, fix, verify, data);
+  if (hasNoindex(p)) f.noindex = true;
+  return f;
+}
+
 /** Pages that returned HTML with a 200 and were not just redirect records. */
 export function htmlPages(ctx: SiteContext): PageData[] {
   const seen = new Set<string>();
@@ -22,6 +37,11 @@ export function htmlPages(ctx: SiteContext): PageData[] {
     seen.add(key);
     return true;
   });
+}
+
+/** HTML pages that are meant to rank: no noindex. Title, description and content checks use this set. */
+export function indexablePages(ctx: SiteContext): PageData[] {
+  return htmlPages(ctx).filter((p) => !hasNoindex(p));
 }
 
 export function isHome(url: string, origin: string): boolean {
@@ -39,8 +59,28 @@ export function hasNoindex(p: PageData): boolean {
   return /\bnoindex\b/.test(m) || /\bnoindex\b/.test(x) || /\bnone\b/.test(m);
 }
 
+/** /page/2/, /p/2, ?page=2, ?paged=2: deliberately kept out of sitemaps on most sites. */
+export function isPagination(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return /\/(page|p|pages)\/\d+\/?$/i.test(u.pathname) || /[?&](page|paged|pg|p)=\d+/i.test(u.search);
+  } catch {
+    return false;
+  }
+}
+
 export function trimUrl(u: string): string {
   return u.replace(/\/$/, "");
+}
+
+export function slugOf(url: string): string | null {
+  try {
+    const parts = new URL(url).pathname.split("/").filter(Boolean);
+    const last = parts[parts.length - 1];
+    return last ? last.toLowerCase().replace(/\.(html?|php)$/, "") : null;
+  } catch {
+    return null;
+  }
 }
 
 export function groupBy<T>(items: T[], key: (t: T) => string | null): Map<string, T[]> {

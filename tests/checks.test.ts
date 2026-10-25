@@ -33,9 +33,20 @@ const EXPECTED_ON_BAD = [
   "images.alt-missing",
   "ai.bots-blocked",
   "ai.llms-txt-missing",
+  "sitemap.no-lastmod",
+  "links.redirected-internal",
+  "og.image-unreachable",
 ];
 
-const COVERED_ELSEWHERE = ["sitemap.missing", "sitemap.invalid", "http.mixed-host"];
+const COVERED_ELSEWHERE = [
+  "sitemap.missing",
+  "sitemap.invalid",
+  "http.mixed-host",
+  "http.origin-redirect",
+  "robots.sitemap-404",
+  "ai.bots-blocked-at-edge",
+  "ai.llms-txt-thin",
+];
 
 describe("bad fixture", () => {
   let site: Running;
@@ -85,6 +96,56 @@ describe("bad fixture", () => {
   it("lists the blocked bots", () => {
     const f = result.findings.find((f) => f.id === "ai.bots-blocked");
     expect(f?.data?.blocked).toEqual(["GPTBot", "PerplexityBot"]);
+  });
+
+  it("skips noindex pages for title, description and thin-content checks", () => {
+    const noindexUrl = (f: { url: string }) => f.url.endsWith("/noindex/");
+    for (const id of ["title.length", "html.thin-server-html", "meta.description.length", "og.missing"]) {
+      expect(result.findings.filter((f) => f.id === id && noindexUrl(f)), id).toHaveLength(0);
+    }
+  });
+
+  it("flags noindex on structural findings instead of dropping them", () => {
+    const f = result.findings.find((f) => f.id === "h1.missing" && f.url.endsWith("/noindex/"));
+    expect(f?.noindex).toBe(true);
+    const home = result.findings.find((f) => f.id === "h1.missing" && f.url === site.origin + "/");
+    expect(home?.noindex).toBeUndefined();
+  });
+
+  it("does not call pagination an orphan", () => {
+    expect(result.findings.some((f) => f.id === "sitemap.orphan" && f.url.includes("/news/page/2/"))).toBe(false);
+    expect(result.findings.some((f) => f.id === "sitemap.orphan" && f.url.endsWith("/orphan/"))).toBe(true);
+  });
+
+  it("explains broken links: tracking suffix and wrong path get a replacement", () => {
+    const f = result.findings.find((f) => f.id === "links.broken-internal" && f.url === site.origin + "/");
+    const broken = f?.data?.broken as { url: string; cause?: string; suggest?: string }[];
+    const track = broken.find((b) => b.url.endsWith("/orphan/@TrackLink"));
+    expect(track?.cause).toBe("tracking-suffix");
+    expect(track?.suggest).toBe(site.origin + "/orphan/");
+    const wrong = broken.find((b) => b.url.endsWith("/article/orphan/"));
+    expect(wrong?.cause).toBe("wrong-path");
+    expect(wrong?.suggest).toBe(site.origin + "/orphan/");
+    const deleted = broken.find((b) => b.url.endsWith("/broken/"));
+    expect(deleted?.cause).toBe("deleted");
+    expect(deleted?.suggest).toBeUndefined();
+    expect(f?.data?.fixable).toBe(2);
+  });
+
+  it("reports internal links that go through a redirect with the final URL", () => {
+    const f = result.findings.find((f) => f.id === "links.redirected-internal" && f.url === site.origin + "/");
+    const r = f?.data?.redirected as { url: string; finalUrl: string }[];
+    expect(r[0].url).toBe(site.origin + "/chain/");
+    expect(r[0].finalUrl).toBe(site.origin + "/chain-final/");
+  });
+
+  it("records crawl metadata", () => {
+    expect(result.context.crawl.mode).toBe("discover");
+    expect(result.context.crawl.hitMax).toBe(false);
+    expect(result.context.crawl.linkTargetsChecked).toBe(result.context.crawl.linkTargets);
+    expect(result.context.uaProbe.default).toBe(200);
+    expect(result.context.uaProbe.GPTBot).toBe(200);
+    expect(result.summary.partial).toBeUndefined();
   });
 
   it("sorts critical first", () => {
@@ -162,6 +223,119 @@ describe("edge cases", () => {
     try {
       const r = await audit({ url: s.origin + "/", max: 5 });
       expect(r.findings.map((f) => f.id)).not.toContain("links.broken-internal");
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("robots.sitemap-404 when robots.txt declares a sitemap that does not exist", async () => {
+    const s = await serve((origin) => ({
+      "/robots.txt": { body: `User-agent: *\nSitemap: ${origin}/nope.xml\nSitemap: ${origin}/sitemap.xml\n` },
+      "/sitemap.xml": { body: `<urlset><url><loc>${origin}/</loc><lastmod>2026-01-01</lastmod></url></urlset>` },
+      "/": { body: "<html lang='en'><head><title>Only page, nothing else here</title></head><body><h1>x</h1></body></html>" },
+    }));
+    try {
+      const r = await audit({ url: s.origin + "/", max: 5 });
+      const f = r.findings.find((f) => f.id === "robots.sitemap-404");
+      expect(f?.data?.sitemap).toBe(s.origin + "/nope.xml");
+      expect(r.context.sitemap.source).toBe(s.origin + "/sitemap.xml");
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("ai.llms-txt-thin when llms.txt has no H1 or links", async () => {
+    const s = await serve({
+      "/llms.txt": { body: "hello there\n" },
+      "/": { body: "<html lang='en'><head><title>Only page, nothing else here</title></head><body><h1>x</h1></body></html>" },
+    });
+    try {
+      const ids = (await audit({ url: s.origin + "/", max: 5 })).findings.map((f) => f.id);
+      expect(ids).toContain("ai.llms-txt-thin");
+      expect(ids).not.toContain("ai.llms-txt-missing");
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("ai.bots-blocked-at-edge when the server 403s AI user agents but robots.txt allows them", async () => {
+    const { createServer } = await import("node:http");
+    const server = createServer((req, res) => {
+      const ua = req.headers["user-agent"] ?? "";
+      if (/GPTBot|ClaudeBot/.test(ua)) {
+        res.writeHead(403);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "content-type": req.url === "/robots.txt" ? "text/plain" : "text/html" });
+      res.end(req.url === "/robots.txt" ? "User-agent: *\nAllow: /\n" : "<html lang='en'><head><title>Edge blocked page for testing</title></head><body><h1>x</h1></body></html>");
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+    const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    try {
+      const r = await audit({ url: origin + "/", max: 5 });
+      const f = r.findings.find((f) => f.id === "ai.bots-blocked-at-edge");
+      expect((f?.data?.blocked as { name: string }[]).map((b) => b.name).sort()).toEqual(["ClaudeBot", "GPTBot"]);
+      expect(r.findings.some((f) => f.id === "ai.bots-blocked")).toBe(false);
+    } finally {
+      await new Promise<void>((r) => server.close(() => r()));
+    }
+  });
+
+  it("http.origin-redirect from a synthetic context", async () => {
+    const { httpChecks } = await import("../src/checks/http.js");
+    const check = httpChecks.find((c) => c.id === "http.origin-redirect")!;
+    const base = {
+      origin: "https://example.com",
+      fetchOrigin: "https://example.com",
+      startedAt: "",
+      robots: { found: false, status: 404, raw: "", groups: [], sitemaps: [] },
+      sitemap: { found: false, urlsTried: [], statuses: {}, source: null, valid: false, urls: [], urlCount: 0, lastmodCount: 0 },
+      llmsTxt: { found: false, status: 404, startsWithH1: false, linkCount: 0, bytes: 0 },
+      pages: [],
+      linkStatus: {},
+      linkFinal: {},
+      uaProbe: {},
+      crawl: { mode: "discover" as const, max: 1, hitMax: false, queuedNotCrawled: 0, sitemapTotal: 0, sitemapSampled: 0, linkTargets: 0, linkTargetsChecked: 0 },
+    };
+    const ok = check.run({ ...base, originVariants: [{ url: "http://example.com/", status: 200, hops: 1, finalUrl: "https://example.com/" }] });
+    expect(ok).toEqual([]);
+    const bad = check.run({
+      ...base,
+      originVariants: [
+        { url: "http://www.example.com/", status: 200, hops: 2, finalUrl: "https://example.com/" },
+        { url: "https://www.example.com/", status: 200, hops: 0, finalUrl: "https://www.example.com/" },
+        { url: "http://example.com/", status: 0, hops: 0, finalUrl: "http://example.com/", error: "ECONNREFUSED" },
+      ],
+    });
+    expect(bad.map((f) => f.evidence)).toEqual([
+      "http://www.example.com/ takes 2 hops to reach https://example.com/",
+      "https://www.example.com/ lands on https://www.example.com/ (200) instead of https://example.com/",
+      "http://example.com/ does not respond (ECONNREFUSED)",
+    ]);
+    expect(bad[2].severity).toBe("high");
+  });
+
+  it("throws OriginUnreachableError instead of writing a clean report for a dead origin", async () => {
+    const { OriginUnreachableError } = await import("../src/index.js");
+    await expect(audit({ url: "http://127.0.0.1:1/", max: 1, timeoutMs: 2000 })).rejects.toBeInstanceOf(OriginUnreachableError);
+  }, 15000);
+
+  it("reports a partial crawl when --max is hit", async () => {
+    const s = await serve((origin) => {
+      const site: Record<string, { body: string }> = {
+        "/sitemap.xml": { body: `<urlset>${Array.from({ length: 12 }, (_, i) => `<url><loc>${origin}/p${i}/</loc><lastmod>2026-01-01</lastmod></url>`).join("")}</urlset>` },
+      };
+      for (let i = 0; i < 12; i++) site[`/p${i}/`] = { body: `<html lang='en'><head><title>Page number ${i} of the sampling fixture</title></head><body><h1>p${i}</h1></body></html>` };
+      site["/"] = site["/p0/"];
+      return site;
+    });
+    try {
+      const r = await audit({ url: s.origin + "/", max: 5 });
+      expect(r.context.pages.length).toBe(5);
+      expect(r.context.crawl.sitemapSampled).toBe(5);
+      expect(r.context.crawl.sitemapTotal).toBe(12);
+      expect(r.summary.partial).toMatch(/sampled 5 of 12 sitemap URLs/);
     } finally {
       await s.close();
     }

@@ -1,18 +1,20 @@
 import type { Check } from "../types.js";
-import { finding, htmlPages } from "./helpers.js";
+import { htmlPages, indexablePages, pageFinding, trimUrl } from "./helpers.js";
+
+export const THIN_WORDS = 200;
 
 export const htmlChecks: Check[] = [
   {
     id: "og.missing",
     run(ctx) {
-      return htmlPages(ctx)
+      return indexablePages(ctx)
         .filter((p) => !p.og.title || !p.og.description || !p.og.image)
         .map((p) => {
           const missing = (["title", "description", "image"] as const).filter((k) => !p.og[k]);
-          return finding(
+          return pageFinding(
+            p,
             "og.missing",
             "low",
-            p.url,
             `Missing og:${missing.join(", og:")}`,
             {
               kind: "metadata",
@@ -26,15 +28,37 @@ export const htmlChecks: Check[] = [
     },
   },
   {
+    id: "og.image-unreachable",
+    run(ctx) {
+      return htmlPages(ctx)
+        .filter((p) => {
+          if (!p.og.image) return false;
+          const s = ctx.linkStatus[p.og.image] ?? ctx.linkStatus[trimUrl(p.og.image)];
+          return s !== undefined && s !== 200;
+        })
+        .map((p) =>
+          pageFinding(
+            p,
+            "og.image-unreachable",
+            "medium",
+            `og:image ${p.og.image} returns ${ctx.linkStatus[p.og.image!] ?? ctx.linkStatus[trimUrl(p.og.image!)]}`,
+            { kind: "metadata", recipe: "Point og:image at an image that exists (absolute URL, 1200x630). Shares on social and in chat previews are blank until this is fixed.", safe: true },
+            "Re-crawl: og:image URL returns 200",
+            { image: p.og.image },
+          ),
+        );
+    },
+  },
+  {
     id: "html.lang-missing",
     run(ctx) {
       return htmlPages(ctx)
         .filter((p) => !p.lang)
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "html.lang-missing",
             "low",
-            p.url,
             "<html> has no lang attribute",
             { kind: "html", recipe: 'Add lang to the <html> element, e.g. <html lang="en-GB">.', safe: true },
             "Re-crawl: <html lang> present",
@@ -48,10 +72,10 @@ export const htmlChecks: Check[] = [
       return htmlPages(ctx)
         .filter((p) => !p.viewport)
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "html.viewport-missing",
             "medium",
-            p.url,
             "No viewport meta tag, page will fail mobile-friendly checks",
             { kind: "html", recipe: 'Add <meta name="viewport" content="width=device-width, initial-scale=1"> to <head>.', safe: true },
             "Re-crawl: viewport meta present",
@@ -62,24 +86,24 @@ export const htmlChecks: Check[] = [
   {
     id: "html.thin-server-html",
     run(ctx) {
-      return htmlPages(ctx)
-        .filter((p) => p.wordCount < 200)
+      return indexablePages(ctx)
+        .filter((p) => p.wordCount < THIN_WORDS)
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "html.thin-server-html",
             "medium",
-            p.url,
             `Only ${p.wordCount} words in server HTML${p.htmlBytes > 50000 ? ", but the page is large: likely client-rendered" : ""}`,
             {
               kind: "content",
               recipe:
                 p.htmlBytes > 50000
                   ? "Render the main content on the server (SSR or static export) so crawlers and AI agents see it without executing JavaScript."
-                  : "Either add substantive content or noindex the page if it is a utility page.",
+                  : "Either add substantive content or noindex the page if it is a utility page (contact, search, archive).",
               safe: false,
             },
-            "Re-crawl: at least 200 words in server HTML, or page is noindexed",
-            { wordCount: p.wordCount, htmlBytes: p.htmlBytes },
+            `Re-crawl: at least ${THIN_WORDS} words in server HTML, or page is noindexed`,
+            { wordCount: p.wordCount, htmlBytes: p.htmlBytes, threshold: THIN_WORDS },
           ),
         );
     },
@@ -90,10 +114,10 @@ export const htmlChecks: Check[] = [
       return htmlPages(ctx)
         .filter((p) => p.imagesMissingAlt.length > 0)
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "images.alt-missing",
             "low",
-            p.url,
             `${p.imagesMissingAlt.length} of ${p.imagesTotal} images have no alt attribute, e.g. ${p.imagesMissingAlt[0]}`,
             {
               kind: "html",

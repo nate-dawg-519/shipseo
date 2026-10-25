@@ -6,7 +6,7 @@ argument-hint: "<url> [--max n]"
 license: MIT
 metadata:
   author: nate-dawg-519
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # ShipSEO audit
@@ -25,6 +25,10 @@ Use `--max 50` for a first look at a large site, then widen. Use `--concurrency 
 
 ## Read the findings
 
+Start with `summary.partial`. If it is set, the crawl was cut short (`--max`) or the sitemap was sampled, and orphan and duplicate counts are not comparable with other runs. Say so in anything you report, and widen with `--max` before fixing if the site is under 2,000 pages.
+
+Then `context.crawl`: `linkTargetsChecked` against `linkTargets`, and `linkCheckAborted` if the link phase gave up because the host stopped answering.
+
 `before.json` has `findings[]`. Each one:
 
 | Field | Meaning |
@@ -37,8 +41,11 @@ Use `--max 50` for a first look at a large site, then widen. Use `--concurrency 
 | `fix.recipe` | What to change. |
 | `fix.safe` | `true` when the fix cannot hurt rankings (adding a missing tag, fixing a broken link). |
 | `verify` | What the re-crawl checks. |
+| `noindex` | `true` when the page carries noindex. Title, description and thin-content checks already skip these; structural ones (h1, canonical, links) keep them and set the flag so you can drop them in one filter. |
 
-`context.pages[]` has the full parse of every page (title, description, h1s, canonical, jsonLd, internalLinks, wordCount) so you can write metadata from the page's own content without fetching again.
+For `links.broken-internal`, `data.broken[]` carries `cause` (`tracking-suffix`, `wrong-path`, `deleted`) and, when the crawler can tell, `suggest`: the live URL that was meant. Entries with `suggest` are mechanical repoints. Entries without are editorial: remove the link, keep the anchor text, and log the removal where the editor will see it.
+
+`context.pages[]` has the full parse of every page (title, description, h1s, canonical, jsonLd, internalLinks, wordCount, framework) so you can write metadata from the page's own content without fetching again.
 
 ## Decide the scope
 
@@ -59,15 +66,21 @@ Write the chosen keys to `shipseo/attempted.json`:
 When there is no repo, or the user asked for an audit, hand over `shipseo/report.md` and summarise in this shape:
 
 ```
-<n> pages crawled, <n> findings. <n> can be fixed safely today.
-Top three by impact:
-1. <id> on <n> pages: <one-line evidence>. Fix: <recipe>.
+<n> pages crawled (<partial note if any>), <n> findings. <n> can be fixed safely today.
+Ship today:
+1. <id>, <scope: template /article/ or n pages>: <one-line evidence>. Fix: <recipe>.
 2. ...
-3. ...
-Needs a decision: <ids>
+Needs a decision, ranked by what it costs to leave:
+1. <id>, <scope>: <evidence>. Recommend: <what you would do and why, one line>.
+2. ...
+Leave: <ids and why, one line>
 ```
 
+On a content site the unsafe findings are usually the whole story (duplicate titles across a section, a canonical conflict, AI bots blocked at the edge), so rank them properly: critical first, then by pages affected, then by how mechanical the fix is. Give a recommendation for each, not just the recipe. The report's "Ship today", "Needs a decision" and "Low priority" tables are already in this order; use them.
+
 No scores out of 100. No "overall grade". Counts, evidence, recipes.
+
+If `summary.partial` is set, the first line says so. Never present a sampled crawl's orphan or duplicate counts as site totals.
 
 ## Reading the site context
 

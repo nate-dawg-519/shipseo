@@ -4,7 +4,7 @@ description: "Apply ShipSEO findings to a site's source code: locate where each 
 license: MIT
 metadata:
   author: nate-dawg-519
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # ShipSEO fix
@@ -40,7 +40,7 @@ Work from the finding's URL to the file:
 
 **schema**: fix JSON so it parses. Add `@context`. For `schema.home-missing-org`, add Organization + WebSite with only values present on the site: `name` from the brand, `url` from the origin, `logo` if a logo file is linked in the header, `sameAs` from footer social links. No `aggregateRating`, no invented `foundingDate`.
 
-**links**: update the href to the live URL if the target obviously moved (same slug under a new path, a trailing-slash change), otherwise remove the link and keep the anchor text. Cloudflare `cdn-cgi` and other edge URLs are already excluded by the crawler.
+**links**: `data.broken[].suggest` is the replacement when the crawler found one (a tracking suffix such as `/@TrackLink`, or the same slug under another path). Repoint those. For the rest, remove the link, keep the anchor text, and append a line to `shipseo/removed-links.md` (`- <page> linked to <target> (<status>): removed`) so the editor sees it. Dead links usually have a cause upstream (a writer inventing URLs, an article deleted without a redirect, a generator emitting the wrong prefix); the log is how that cause gets fixed instead of the symptom recurring next week. If one cause explains most of the links (the same wrong prefix on 60 of them), fix the generator, not the links. `links.redirected-internal` gives `data.redirected[].finalUrl`: repoint to that. Cloudflare `cdn-cgi` and other edge URLs are already excluded by the crawler.
 
 **content** (`html.thin-server-html`, `ai.llms-txt-missing`): `llms.txt` is generated from the sitemap: H1 with the site name, one paragraph from the home page description, then H2 sections (by top-level path) with `- [Title](url): description` lines from `context.pages[]`. Thin server HTML is a rendering decision, defer it with the recipe unless the user asked.
 
@@ -60,3 +60,18 @@ This is what `shipseo-verify` and the PR body use. If a finding was dropped, rec
 - Touch body copy, headings other than a missing `h1`, navigation or layout.
 - Change slugs or URLs.
 - Edit generated output (`dist/`, `.next/`, `public/` files produced by a build). Fix the source.
+
+## Report to the user
+
+When the fixes are applied and before handing over to verify, say, in this shape and nothing longer:
+
+```
+Applied <n> of <n> planned fixes on branch shipseo/<date>.
+- <id>: <file(s)>, <template or n pages>
+- ...
+Dropped <n>: <id> (<reason: source not located / ambiguous / needs decision>)
+Removed <n> dead links, logged in shipseo/removed-links.md.
+Building and re-crawling next.
+```
+
+If the build failed before you changed anything, that is the whole message: what failed, and that no fixes were applied.

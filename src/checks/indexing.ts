@@ -1,6 +1,6 @@
 import { isAllowed } from "../robots.js";
 import type { Check } from "../types.js";
-import { finding, hasNoindex, htmlPages, trimUrl } from "./helpers.js";
+import { finding, hasNoindex, htmlPages, isPagination, pageFinding, trimUrl } from "./helpers.js";
 
 export const indexingChecks: Check[] = [
   {
@@ -9,10 +9,10 @@ export const indexingChecks: Check[] = [
       return htmlPages(ctx)
         .filter((p) => p.inSitemap && hasNoindex(p))
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "robots.noindex-in-sitemap",
             "critical",
-            p.url,
             `Listed in the sitemap but carries noindex (${p.robotsMeta ?? p.xRobotsTag})`,
             {
               kind: "robots",
@@ -61,6 +61,24 @@ export const indexingChecks: Check[] = [
     },
   },
   {
+    id: "robots.sitemap-404",
+    run(ctx) {
+      return ctx.robots.sitemaps
+        .filter((u) => ctx.sitemap.statuses[u] !== undefined && ctx.sitemap.statuses[u] !== 200)
+        .map((u) =>
+          finding(
+            "robots.sitemap-404",
+            "medium",
+            new URL("/robots.txt", ctx.origin).toString(),
+            `robots.txt declares Sitemap: ${u}, which returns ${ctx.sitemap.statuses[u] || "no response"}`,
+            { kind: "robots", recipe: "Fix the Sitemap: line to point at the sitemap that exists, or publish the sitemap at the declared URL.", safe: true },
+            "Re-crawl: every Sitemap: URL in robots.txt returns 200",
+            { sitemap: u, status: ctx.sitemap.statuses[u] },
+          ),
+        );
+    },
+  },
+  {
     id: "sitemap.missing",
     run(ctx) {
       if (ctx.sitemap.found) return [];
@@ -97,17 +115,44 @@ export const indexingChecks: Check[] = [
     },
   },
   {
+    id: "sitemap.no-lastmod",
+    run(ctx) {
+      if (!ctx.sitemap.valid || ctx.sitemap.urlCount === 0 || ctx.sitemap.lastmodCount > 0) return [];
+      return [
+        finding(
+          "sitemap.no-lastmod",
+          "low",
+          ctx.sitemap.source!,
+          `Sitemap lists ${ctx.sitemap.urlCount} URLs with no <lastmod> on any of them`,
+          {
+            kind: "sitemap",
+            recipe: "Emit <lastmod> (ISO 8601 date) from the page's real modification date. Google uses it to prioritise recrawls when it is accurate; leave it out rather than fake it.",
+            safe: true,
+          },
+          "Re-crawl: sitemap entries carry <lastmod>",
+          { urlCount: ctx.sitemap.urlCount },
+        ),
+      ];
+    },
+  },
+  {
     id: "sitemap.orphan",
     run(ctx) {
       if (!ctx.sitemap.valid) return [];
       const set = new Set(ctx.sitemap.urls.map(trimUrl));
       return htmlPages(ctx)
-        .filter((p) => !set.has(trimUrl(p.url)) && !hasNoindex(p) && (!p.canonical || trimUrl(p.canonical) === trimUrl(p.url)))
+        .filter(
+          (p) =>
+            !set.has(trimUrl(p.url)) &&
+            !hasNoindex(p) &&
+            !isPagination(p.url) &&
+            (!p.canonical || trimUrl(p.canonical) === trimUrl(p.url)),
+        )
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "sitemap.orphan",
             "low",
-            p.url,
             "Indexable page reachable by crawl but not listed in the sitemap",
             { kind: "sitemap", recipe: "Add the URL to the sitemap, or noindex it if it should not rank.", safe: true },
             "Re-crawl: URL appears in the sitemap",

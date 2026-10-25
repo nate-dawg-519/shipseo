@@ -1,5 +1,5 @@
 import type { Check, Finding } from "../types.js";
-import { finding, htmlPages, isHome } from "./helpers.js";
+import { finding, pageFinding, htmlPages, isHome } from "./helpers.js";
 
 function typesIn(parsed: unknown): string[] {
   const out: string[] = [];
@@ -26,10 +26,10 @@ export const schemaChecks: Check[] = [
         p.jsonLd.forEach((b, i) => {
           if (b.parsed !== null) return;
           out.push(
-            finding(
-              "schema.invalid-json",
-              "high",
-              p.url,
+            pageFinding(
+            p,
+            "schema.invalid-json",
+            "high",
               `JSON-LD block ${i + 1} does not parse: ${b.error}`,
               { kind: "schema", recipe: "Fix the JSON (trailing commas, unescaped quotes, HTML entities). Validate with JSON.parse before shipping.", safe: true },
               "Re-crawl: every application/ld+json block parses",
@@ -52,10 +52,10 @@ export const schemaChecks: Check[] = [
           const missing = nodes.some((n) => n && typeof n === "object" && !("@context" in (n as object)));
           if (!missing) return;
           out.push(
-            finding(
-              "schema.missing-context",
-              "medium",
-              p.url,
+            pageFinding(
+            p,
+            "schema.missing-context",
+            "medium",
               `JSON-LD block ${i + 1} has no @context`,
               { kind: "schema", recipe: 'Add "@context": "https://schema.org" to the top-level object.', safe: true },
               "Re-crawl: every JSON-LD top-level object has @context",

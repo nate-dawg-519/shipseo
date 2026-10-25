@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.2.0
+
+Everything in this release came from one real run of the full fix/verify loop against a 600-page production site. Thanks to the feedback file for the precision.
+
+Verify loop
+- `swapOrigin` compared `host` (with port) and set it with the URL `host` setter, which keeps the old port when the new value has none. A local build on `:8477` mapped back to the live site on `:8477`, every link check hit a closed port, and a 537-link phase took two hours. Now compares hostnames and sets hostname and port separately.
+- `recheck` fetches every URL in the baseline (requested and final) regardless of `--max`; `diff` lists pages absent from the after-crawl as "not re-checked" instead of counting them as fixed.
+- `attempted.json` keys are normalised (trailing slash, whitespace) so hand-built `"<id> <url>"` keys match.
+- Boundary checks (title length, description length, word count) within a few units of their threshold are reported as "borderline", not regressions.
+- Body reads now sit under the per-request deadline; a server that sends headers and stalls no longer holds a worker.
+- Link check phase stops after 20 consecutive unreachable targets and says so, instead of timing out for hours.
+- A dead origin throws and exits 2 with no report, instead of writing a clean-looking one. Message points at the Claude Code sandbox proxy issue.
+- Phase progress is printed even with `--quiet`.
+
+Checks
+- `title.*`, `meta.description.*`, `og.missing` and `html.thin-server-html` skip noindex pages. Structural findings on noindex pages carry `noindex: true`.
+- `sitemap.orphan` ignores pagination (`/page/N/`, `?page=N`).
+- `links.broken-internal` explains each dead link (`tracking-suffix`, `wrong-path`, `deleted`) and gives `suggest` when a live URL with the same slug exists or a `/@...` suffix can be stripped.
+- New: `links.redirected-internal`, `og.image-unreachable`, `http.origin-redirect` (http, www and non-www must reach the site in one hop), `robots.sitemap-404`, `sitemap.no-lastmod`, `ai.bots-blocked-at-edge` (home page fetched as GPTBot, ClaudeBot and PerplexityBot and compared with a browser), `ai.llms-txt-thin` (H1 and at least one link).
+- Crawl metadata: `context.crawl` records `--max` hits, queued URLs left, sitemap sampling and link-check coverage; `summary.partial` says it in one line.
+
+Report
+- Leads with Ship today, Needs a decision and Low priority tables, each row scoped as site-wide, template (`/article/`, n of m pages) or n pages.
+- Site profile (platform guess, sections, sitemap coverage, AI crawler access, origin variants) and a Passed list.
+- Link checks grouped by target with cause and replacement. `--full` lists every row.
+
+Skills
+- Report-to-user shapes in fix and verify, unsafe findings ranked in report-only runs, dead-link removals logged to `shipseo/removed-links.md`, `wrangler pages dev` for Cloudflare Pages, sandbox note.
+
 ## 0.1.1
 
 - Crawler: one retry on 429 and 502 to 504 honouring Retry-After, one retry on connection errors, 5 MB body cap, `--delay` for rate-limited sites

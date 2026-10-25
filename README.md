@@ -2,6 +2,8 @@
 
 **Every SEO tool produces a report. ShipSEO produces a pull request.**
 
+Built and tested on a 600-page production site. The first real run found 61 dead internal links, 17 wrong path prefixes and 333 leaked tracking tags in the article sources, and the fix was four lines in the generator.
+
 ShipSEO is a crawler and a set of agent skills for Claude Code, Cursor and Codex. It crawls a live site, finds technical SEO problems with evidence, fixes them in the site's repository, rebuilds, re-crawls to prove each fix, and opens one pull request whose body is a before/after table.
 
 ```
@@ -71,30 +73,30 @@ For a report with no repo changes: `/shipseo-audit https://example.com`.
 | Command | Does |
 |---|---|
 | `shipseo crawl <url>` | Crawl, run every check, write `before.json` and `report.md` |
-| `shipseo recheck <url> --base http://localhost:3100` | Fetch the same URLs from a local build, report them as the live site, write `after.json` |
-| `shipseo diff before.json after.json --attempted attempted.json` | Markdown table: fixed, fixed elsewhere, still open, new |
+| `shipseo recheck <url> --base http://localhost:3100` | Fetch every URL from the baseline from a local build (any port), report them as the live site, write `after.json` |
+| `shipseo diff before.json after.json --attempted attempted.json` | Markdown table: fixed, fixed elsewhere, still open, new, borderline, not re-checked |
 | `shipseo checks` | List every check id |
 
-Options: `--max 500`, `--concurrency 8`, `--delay 500`, `--out shipseo`, `--json`, `--quiet`.
+Options: `--max 500`, `--concurrency 8`, `--delay 500`, `--out shipseo`, `--full`, `--json`, `--quiet`. Exit code 2 means the origin was unreachable and nothing was written; a partial crawl (hit `--max`, sampled sitemap) is flagged in the summary and the report, never passed off as complete.
 
-A 60-page site crawls in about 15 seconds. The crawler starts from the sitemap and the home page, follows internal links breadth-first, and status-checks every internal link target it finds.
+A 600-page site crawls in under 30 seconds. The crawler starts from the sitemap and the home page, follows internal links breadth-first, and status-checks every internal link target it finds.
 
 ## Checks
 
-32 checks in v0.1. Each one has a fixture test that makes it fire and a clean fixture that makes it stay silent.
+39 checks. Each one has a fixture test that makes it fire and a clean fixture that makes it stay silent.
 
 | Area | Checks |
 |---|---|
-| HTTP | non-200 pages in the sitemap or linked, redirect chains, mixed host or scheme in internal links |
+| HTTP | non-200 pages in the sitemap or linked, redirect chains, mixed host or scheme in internal links, http and www variants that take more than one hop |
 | Titles | missing, duplicate, too long or short, generic |
 | Descriptions | missing, duplicate, too long or short |
 | Headings | missing h1, multiple h1 |
 | Canonicals | missing, relative, mismatched (loops, non-200 targets, sitemap conflicts) |
-| Indexing | noindex pages in the sitemap, robots-blocked pages in the sitemap, no Sitemap line, sitemap missing, invalid, orphan pages |
-| Links | broken internal links |
+| Indexing | noindex pages in the sitemap, robots-blocked pages in the sitemap, no Sitemap line, declared sitemap that 404s, sitemap missing, invalid, no lastmod, orphan pages (pagination excluded) |
+| Links | broken internal links, with the cause (tracking suffix, wrong path, deleted) and a replacement URL when the crawl can tell; internal links through redirects |
 | Structured data | invalid JSON-LD, missing `@context`, no Organization or WebSite on the home page |
-| HTML | missing Open Graph, `lang`, viewport, thin server HTML, images without alt |
-| AI search | citation bots blocked in robots.txt (GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot, Google-Extended), no `llms.txt` |
+| HTML | missing Open Graph, og:image that 404s, `lang`, viewport, thin server HTML, images without alt |
+| AI search | citation bots blocked in robots.txt (GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot, Google-Extended), bots blocked at the edge (home page fetched as each bot and compared), `llms.txt` missing or thin |
 
 Every finding looks like this:
 
@@ -113,7 +115,9 @@ Every finding looks like this:
 }
 ```
 
-`fix.safe` is true when the change cannot make rankings worse (adding a missing tag, fixing a broken link). Unsafe findings are listed in the PR under "Needs a decision" unless you run in merge mode or approve them.
+`fix.safe` is true when the change cannot make rankings worse (adding a missing tag, fixing a broken link). Unsafe findings are listed in the PR under "Needs a decision" unless you run in merge mode or approve them. Title, description and thin-content checks skip `noindex` pages; structural checks keep them and set `noindex: true` on the finding.
+
+The report leads with actions, not findings: **Ship today** (safe), **Needs a decision**, **Low priority**, then what passed. Each row says whether the problem is one template or a handful of pages, so 300 article pages with no description becomes "template: /article/ (300 of 300 pages)" and one fix, not 300. Link findings are also grouped by target, since a dozen dead URLs usually explain every affected page.
 
 ## Frameworks
 
@@ -125,7 +129,7 @@ The fix skill knows where metadata lives in Next.js (app and pages router), Astr
 |---|---|---|---|
 | Output | A verified pull request | Audit reports, scores, PDFs | Rewritten copy and plans |
 | Runtime | Node, no browser | Python venv, Playwright, Chromium | None (prompts) |
-| Checks are tested | 32, each with fire and silent fixtures | 1,000+ tests across 26 skills | No |
+| Checks are tested | 39, each with fire and silent fixtures | 1,000+ tests across 26 skills | No |
 | Works in Cursor and Codex | Yes | Claude Code only | Yes |
 | Breadth | Technical SEO and AI crawler access | Everything, including local, e-commerce, Google APIs | Content and copywriting |
 
@@ -133,9 +137,9 @@ If you want a broad audit with Core Web Vitals, local SEO and Search Console dat
 
 ## Roadmap
 
-- v0.2: hreflang, pagination, `noindex` on paginated and faceted pages, image dimensions, `og:image` existence check
-- v0.3: scheduled runs with state in the repo, drift between runs, GSC coverage import
-- v0.4: content checks that need a model (intent match, duplicate paragraphs), kept behind a flag
+- v0.3: hreflang reciprocity, image dimensions, a `--profile news` that relaxes headline length
+- v0.4: scheduled runs with state in the repo, trend since last run, GSC coverage import and Indexing API push
+- v0.5: content checks that need a model (intent match, duplicate paragraphs), kept behind a flag
 
 Not planned: backlinks, rank tracking, anything that needs a paid API to be useful.
 

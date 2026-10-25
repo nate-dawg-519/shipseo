@@ -15,7 +15,7 @@ describe("recheck against a local build", () => {
     const local = await serve(() => goodSite(live.origin));
     try {
       const before = await audit({ url: live.origin + "/", max: 50 });
-      const urls = [...new Set(before.context.pages.filter((p) => !p.redirectChain.length).map((p) => p.url))];
+      const urls = [...new Set(before.context.pages.flatMap((p) => [p.requestedUrl, p.url]))];
       const after = await audit({ url: live.origin + "/", base: local.origin, urls, max: 50 });
 
       // Every after-page is reported under the live origin, never the local one.

@@ -3,15 +3,15 @@ import { runChecks } from "./checks/index.js";
 import { summarise } from "./report.js";
 import type { CrawlOptions, CrawlResult } from "./types.js";
 
-export { crawl } from "./crawler.js";
+export { crawl, swapOrigin, OriginUnreachableError, AI_PROBE_AGENTS } from "./crawler.js";
 export { allChecks, runChecks } from "./checks/index.js";
-export { renderReport, summarise } from "./report.js";
-export { diff, renderDiff, findingKey } from "./diff.js";
+export { renderReport, summarise, scopeOf } from "./report.js";
+export { diff, renderDiff, findingKey, normaliseKey } from "./diff.js";
 export { parsePage } from "./page.js";
 export { parseRobots, isAllowed, isFullyBlocked } from "./robots.js";
 export * from "./types.js";
 
-export const VERSION = "0.1.1";
+export const VERSION = "0.2.0";
 
 export async function audit(opts: CrawlOptions): Promise<CrawlResult> {
   const started = Date.now();
@@ -21,6 +21,6 @@ export async function audit(opts: CrawlOptions): Promise<CrawlResult> {
     shipseo: VERSION,
     context,
     findings,
-    summary: summarise(findings, context.pages.length, Date.now() - started),
+    summary: summarise(findings, context, Date.now() - started),
   };
 }

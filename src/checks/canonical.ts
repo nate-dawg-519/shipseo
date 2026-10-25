@@ -1,5 +1,5 @@
 import type { Check } from "../types.js";
-import { finding, htmlPages, trimUrl } from "./helpers.js";
+import { finding, pageFinding, htmlPages, trimUrl } from "./helpers.js";
 
 export const canonicalChecks: Check[] = [
   {
@@ -8,10 +8,10 @@ export const canonicalChecks: Check[] = [
       return htmlPages(ctx)
         .filter((p) => !p.canonical)
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "canonical.missing",
             "medium",
-            p.url,
             "No rel=canonical link",
             { kind: "metadata", recipe: `Add <link rel="canonical" href="${p.url}"> (absolute, self-referencing).`, safe: true },
             "Re-crawl: canonical present and absolute",
@@ -25,10 +25,10 @@ export const canonicalChecks: Check[] = [
       return htmlPages(ctx)
         .filter((p) => p.canonicalRaw && !/^https?:\/\//i.test(p.canonicalRaw))
         .map((p) =>
-          finding(
+          pageFinding(
+            p,
             "canonical.relative",
             "low",
-            p.url,
             `Canonical is not absolute: ${p.canonicalRaw}`,
             { kind: "metadata", recipe: "Use the full absolute URL including scheme and host.", safe: true },
             "Re-crawl: canonical starts with https://",
@@ -57,10 +57,10 @@ export const canonicalChecks: Check[] = [
         }
         if (!problem) continue;
         out.push(
-          finding(
+          pageFinding(
+            p,
             "canonical.mismatch",
             "high",
-            p.url,
             problem,
             {
               kind: "metadata",
