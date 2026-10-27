@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+Stress-tested against 20 public sites built on Next.js, Astro, SvelteKit, Hugo, Jekyll, Eleventy, Docusaurus, VitePress, WordPress, Ghost, Shopify, Squarespace, Webflow and custom stacks: about 3,000 pages and 12,000 link checks, no crashes. Three checks were too noisy:
+
+- `robots.blocked-in-sitemap` is one finding per Disallow rule with a count and sample URLs, not one per URL. squarespace.com went from 4,044 findings for one rule to 2.
+- `http.origin-redirect` only checks www twins on apex domains (no more `www.developer.mozilla.org`), compares against wherever the home page itself lands (locale redirects such as `/en-US/`), and treats a plain two-hop `http://www` as low priority. It is never marked safe, since the fix is usually a CDN setting.
+- `html.thin-server-html` fires under 100 words, at low severity. It only says "client-rendered" (medium) when a page is over 100 KB with under 50 words of text.
+
 ## 0.2.0
 
 Everything in this release came from one real run of the full fix/verify loop against a 600-page production site. Thanks to the feedback file for the precision.

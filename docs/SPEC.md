@@ -100,7 +100,7 @@ If the build fails, the fix is reverted and recorded as deferred. If a finding s
 | `canonical.mismatch` | high | Canonical points elsewhere and that page canonicals back or is non-200 | no |
 | `canonical.relative` | low | Canonical is not absolute | yes |
 | `robots.noindex-in-sitemap` | critical | URL is in sitemap and has noindex | no |
-| `robots.blocked-in-sitemap` | critical | URL is in sitemap and disallowed by robots.txt | no |
+| `robots.blocked-in-sitemap` | critical | Sitemap URLs disallowed by robots.txt, one finding per Disallow rule | no |
 | `robots.no-sitemap-directive` | low | robots.txt has no `Sitemap:` line | yes |
 | `sitemap.missing` | high | No sitemap at robots.txt location or /sitemap.xml | yes |
 | `sitemap.invalid` | high | Sitemap is not parseable XML | yes |
@@ -112,11 +112,11 @@ If the build fails, the fix is reverted and recorded as deferred. If a finding s
 | `og.missing` | low | No og:title, og:description or og:image | yes |
 | `html.lang-missing` | low | `<html>` has no `lang` | yes |
 | `html.viewport-missing` | medium | No viewport meta | yes |
-| `html.thin-server-html` | medium | Under 200 words in server HTML, likely client-rendered | no |
+| `html.thin-server-html` | low (medium when client-rendered) | Under 100 words in server HTML; client-rendered when under 50 words in over 100 KB | no |
 | `images.alt-missing` | low | Images without alt (count and first three) | yes |
 | `ai.bots-blocked` | medium | robots.txt disallows GPTBot, ClaudeBot, PerplexityBot or Google-Extended | no |
 | `ai.llms-txt-missing` | low | No /llms.txt | yes |
-| `http.origin-redirect` | medium | http, www or non-www variant takes over one hop or lands elsewhere | yes |
+| `http.origin-redirect` | medium (low for a plain two-hop http://www) | http, www or non-www variant takes extra hops or lands somewhere other than the home page; www twins only checked on apex domains | no |
 | `robots.sitemap-404` | medium | robots.txt declares a sitemap that is not 200 | yes |
 | `sitemap.no-lastmod` | low | Valid sitemap with no lastmod on any entry | yes |
 | `links.redirected-internal` | low | Internal link goes through a redirect | yes |

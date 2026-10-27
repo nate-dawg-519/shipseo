@@ -6,7 +6,7 @@ argument-hint: "<url> [--max n]"
 license: MIT
 metadata:
   author: nate-dawg-519
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # ShipSEO audit

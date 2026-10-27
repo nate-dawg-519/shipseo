@@ -2,7 +2,7 @@
 
 **Every SEO tool produces a report. ShipSEO produces a pull request.**
 
-Built and tested on a 600-page production site. The first real run found 61 dead internal links, 17 wrong path prefixes and 333 leaked tracking tags in the article sources, and the fix was four lines in the generator.
+Built and tested on a 600-page production site. The first real run found 61 dead internal links, 17 wrong path prefixes and 333 leaked tracking tags in the article sources, and the fix was four lines in the generator. It has since been stress-tested against 20 public sites (Next.js, Astro, Svelte, Hugo, Docusaurus, WordPress, Shopify, Squarespace, Webflow, GOV.UK, the NHS, MDN, Stripe and more) with no crashes.
 
 Website: [nate-dawg-519.github.io/shipseo](https://nate-dawg-519.github.io/shipseo/) (source in [`site/`](site/index.html))
 
@@ -131,7 +131,7 @@ The fix skill knows where metadata lives in Next.js (app and pages router), Astr
 |---|---|---|---|
 | Output | A verified pull request | Audit reports, scores, PDFs | Rewritten copy and plans |
 | Runtime | Node, no browser | Python venv, Playwright, Chromium | None (prompts) |
-| Checks are tested | 39, each with fire and silent fixtures | 1,000+ tests across 26 skills | No |
+| Checks are tested | 39, each with fire and silent fixtures (80 tests) | 1,000+ tests across 26 skills | No |
 | Works in Cursor and Codex | Yes | Claude Code only | Yes |
 | Breadth | Technical SEO and AI crawler access | Everything, including local, e-commerce, Google APIs | Content and copywriting |
 

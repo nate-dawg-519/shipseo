@@ -1,6 +1,6 @@
 {
   "name": "shipseo",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Every SEO tool produces a report. ShipSEO produces a pull request. Crawl, check, fix, verify, ship.",
   "type": "module",
   "bin": {
