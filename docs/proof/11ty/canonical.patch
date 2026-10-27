@@ -1,0 +1,13 @@
+diff --git a/src/_includes/layouts/base.njk b/src/_includes/layouts/base.njk
+index 3b2a38f..fd4ed98 100644
+--- a/src/_includes/layouts/base.njk
++++ b/src/_includes/layouts/base.njk
+@@ -60,6 +60,8 @@ let eleventyComputed = {
+ 
+ 		<meta name="fediverse:creator" content="@11ty@neighborhood.11ty.dev">
+ 
++		<link rel="canonical" href="{{ page.url | productionUrl }}">
++
+ 		<!-- Open Graph -->
+ 		<meta property="og:type" content="website">
+ 		<meta property="og:url" content="{{ page.url | productionUrl }}">
