@@ -316,7 +316,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
       <li class="done">
         <h3>Crawl the live site</h3>
         <p>Starts from your sitemap and home page, follows internal links, and checks every link target it finds. Also asks your server for the home page as GPTBot and ClaudeBot to see whether AI search can read you.</p>
-        <pre><span class="d">$</span> shipseo crawl https://your-site.com</pre>
+        <pre><span class="d">$</span> shipseo check https://your-site.com</pre>
       </li>
       <li class="done">
         <h3>Fix the source, not the symptom</h3>
@@ -415,7 +415,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
         <p>The same skills plus a helper agent that splits fixes across files on large sites.</p>
       </div>
       <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
-        <div class="block"><pre id="i3">npx shipseo crawl https://your-site.com</pre><button class="copy" data-copy="i3">Copy</button></div>
+        <div class="block"><pre id="i3">npx shipseo check https://your-site.com</pre><button class="copy" data-copy="i3">Copy</button></div>
         <p>Just the crawl and the report, no changes to anything. The report opens with what you can fix today, what needs a decision, and what passed.</p>
       </div>
       <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4" hidden>
@@ -456,7 +456,7 @@ cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</
       <details><summary>Which frameworks does it understand?</summary><p>Next.js, Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom build scripts. WordPress sites get a report with the exact fixes, since the settings live in the database rather than a repository.</p></details>
       <details><summary>Do I need API keys or a paid SEO tool?</summary><p>No. It only talks to your own site. No Search Console, no Ahrefs, no headless browser, so it runs anywhere Node does, including a Raspberry Pi.</p></details>
       <details><summary>What if my site is too big to crawl in one go?</summary><p>It tells you. If the crawl stops at its page limit, the report says how many pages were left, so a partial crawl is never presented as the whole site. Raise the limit with <code>--max</code>.</p></details>
-      <details><summary>Can I run the crawler in CI?</summary><p>Yes. <code>shipseo crawl --json</code> prints the full result and <code>shipseo diff</code> compares two runs, so you can fail a build when a deploy introduces a new critical finding.</p></details>
+      <details><summary>Can I run the crawler in CI?</summary><p>Yes. <code>shipseo check --json</code> prints the full result and <code>shipseo diff</code> compares two runs, so you can fail a build when a deploy introduces a new critical finding.</p></details>
     </div>
   </div>
 </section>

@@ -9,7 +9,7 @@ Website: [nate-dawg-519.github.io/shipseo](https://nate-dawg-519.github.io/ships
 ShipSEO is a crawler and a set of agent skills for Claude Code, Cursor and Codex. It crawls a live site, finds technical SEO problems with evidence, fixes them in the site's repository, rebuilds, re-crawls to prove each fix, and opens one pull request whose body is a before/after table.
 
 ```
-$ npx shipseo crawl https://example.com
+$ npx shipseo check https://example.com
 60 pages, 14 findings (critical 1, high 4, medium 6, low 3), 9 safe fixes
 wrote shipseo/before.json and shipseo/report.md
 
@@ -29,6 +29,17 @@ ShipSEO does the second half. Three rules make it different:
 
 No Python. No headless browser. No API keys. Node 20 and the site itself.
 
+## Four ways to use it
+
+| | Who it's for | What you get |
+|---|---|---|
+| **Check** `shipseo check <url>` | Anyone, no repo needed | A report: ship today, needs a decision, passed. Changes nothing |
+| **Fix** `/shipseo <url>` | Developers with the site's repo | One pull request with the before/after proof |
+| **Watch** `shipseo watch` | Teams who deploy often | A GitHub Actions workflow: comment on every PR, fail the build on regressions |
+| **Deep** `shipseo connect` | Anyone who wants more than the free checks | Rankings, Core Web Vitals and AI search citations with your own keys, cheapest first |
+
+Run `shipseo` on its own and it asks which you want.
+
 ## Install
 
 As a Claude Code plugin:
@@ -47,7 +58,7 @@ npx skills add nate-dawg-519/shipseo
 The crawler on its own:
 
 ```bash
-npx shipseo crawl https://example.com
+npx shipseo check https://example.com
 ```
 
 ## Use
@@ -74,7 +85,7 @@ For a report with no repo changes: `/shipseo-audit https://example.com`.
 
 | Command | Does |
 |---|---|
-| `shipseo crawl <url>` | Crawl, run every check, write `before.json` and `report.md` |
+| `shipseo check <url>` | Crawl, run every check, write `before.json` and `report.md` (`crawl` still works) |
 | `shipseo recheck <url> --base http://localhost:3100` | Fetch every URL from the baseline from a local build (any port), report them as the live site, write `after.json` |
 | `shipseo diff before.json after.json --attempted attempted.json` | Markdown table: fixed, fixed elsewhere, still open, new, borderline, not re-checked |
 | `shipseo checks` | List every check id |

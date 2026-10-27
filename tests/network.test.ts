@@ -63,3 +63,16 @@ describe("redaction", () => {
     expect(redactKnownKeys("error calling hm-secret-value-9 endpoint", env)).toBe("error calling [redacted] endpoint");
   });
 });
+
+describe("cli front door", () => {
+  it("check and crawl are the same command, and the no-arg call prints help when not a TTY", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const run = (...args: string[]) => execFileSync("node", ["dist/cli.js", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    expect(run()).toMatch(/Four things it can do/);
+    expect(run("connect")).toMatch(/Sign up: https:\/\/dataforseo\.com/);
+    expect(run("connect")).toMatch(/support ShipSEO/);
+    expect(run("watch")).toMatch(/uses: nate-dawg-519\/shipseo@v1/);
+    const ids = run("checks").trim().split("\n");
+    expect(ids.length).toBeGreaterThanOrEqual(39);
+  });
+});

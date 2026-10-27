@@ -34,13 +34,13 @@ If no repo is available (no `.git` in cwd and no `--repo`), run `shipseo-audit` 
 The crawler is a Node package. Run it with:
 
 ```bash
-npx -y shipseo crawl <url> --out shipseo
+npx -y shipseo check <url> --out shipseo
 ```
 
 If that fails because the package is not published yet, use the repository directly:
 
 ```bash
-npx -y github:nate-dawg-519/shipseo crawl <url> --out shipseo
+npx -y github:nate-dawg-519/shipseo check <url> --out shipseo
 ```
 
 Commands: `crawl` (baseline), `recheck <url> --base <local-url>` (every URL from the baseline against a local build), `diff before.json after.json --attempted attempted.json` (PR body), `checks` (list ids). Node 20+ only, no Python, no browser.

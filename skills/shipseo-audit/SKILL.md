@@ -16,7 +16,7 @@ Run the crawl, read the findings, decide what to fix. The crawler finds facts; y
 ## Run
 
 ```bash
-npx -y shipseo crawl <url> --out shipseo --max 500
+npx -y shipseo check <url> --out shipseo --max 500
 ```
 
 Takes under a minute for most sites. Writes `shipseo/before.json` (every page, every finding) and `shipseo/report.md` (grouped by check, with the recipe and verification for each).

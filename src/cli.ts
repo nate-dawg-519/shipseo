@@ -6,13 +6,20 @@ import { diff, renderDiff } from "./diff.js";
 import { renderReport } from "./report.js";
 import type { CrawlResult } from "./types.js";
 import { redact, redactKnownKeys } from "./network.js";
+import { createInterface } from "node:readline/promises";
+import { stdin, stdout } from "node:process";
 
 const HELP = `shipseo ${VERSION}
 
-Usage:
-  shipseo crawl <url> [options]      Crawl a site, run checks, write before.json and report.md
-  shipseo recheck <url> [options]    Re-check every URL from an earlier crawl (use with --base for a local build)
-  shipseo diff <before> <after>      Compare two crawls, print a Markdown table for the PR body
+Four things it can do:
+  shipseo check <url>                Check a site and write a report. Changes nothing. (alias: crawl)
+  /shipseo <url>                     Fix: in your agent, inside the site's repo. Opens one pull request with proof.
+  shipseo watch                      Watch: run it on every deploy from GitHub Actions. Prints the workflow to add.
+  shipseo connect                    Deep: connect your own keys for rankings, Core Web Vitals and AI search citations.
+
+Behind those:
+  shipseo recheck <url> [options]    Re-check every URL from an earlier check (use with --base for a local build)
+  shipseo diff <before> <after>      Compare two checks, print a Markdown table for the PR body
   shipseo checks                     List every check id
 
 Options:
@@ -21,7 +28,7 @@ Options:
   --concurrency <n>  Parallel requests (default: 8)
   --delay <ms>       Pause between requests, one at a time (for sites that rate-limit)
   --base <url>       Fetch from this origin instead (e.g. http://localhost:3100) but report URLs as the live site
-  --from <file>      For recheck: the crawl to take URLs from (default: <out>/before.json)
+  --from <file>      For recheck: the check to take URLs from (default: <out>/before.json)
   --attempted <file> For diff: JSON array of "id url" keys the agent tried to fix
   --full             Report lists every row instead of the first 25 per check
   --quiet            Phase lines only, no per-URL output
@@ -34,6 +41,69 @@ It sends nothing to the ShipSEO authors or anyone else, keeps no account, and ha
 Reports are written to the output directory on this machine and nowhere else.
 Every request passes through a host allowlist; anything off-site is refused and counted in the report.
 `;
+
+const WATCH_WORKFLOW = `# .github/workflows/shipseo.yml
+name: ShipSEO
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nate-dawg-519/shipseo@v1
+        with:
+          url: https://your-site.com        # or the deploy preview URL from your host
+          fail-on: critical                 # critical | high | none
+`;
+
+/** The front door. Asks one question, then hands off to the matching command. */
+async function frontDoor(): Promise<string[]> {
+  if (!stdin.isTTY) {
+    process.stdout.write(HELP);
+    return [];
+  }
+  const rl = createInterface({ input: stdin, output: stdout });
+  try {
+    process.stdout.write(`shipseo ${VERSION}
+
+What do you want to do?
+
+  1  Check a site and get a report (changes nothing)
+  2  Fix a site: open a pull request with proof (runs in your coding agent)
+  3  Watch a site on every deploy (GitHub Actions)
+  4  Connect your own keys for deeper checks
+
+`);
+    const choice = (await rl.question("Pick 1 to 4, or press Enter for help: ")).trim();
+    if (choice === "1") {
+      const url = (await rl.question("Site URL: ")).trim();
+      return url ? ["check", url] : [];
+    }
+    if (choice === "2") {
+      process.stdout.write(`
+Fix mode runs inside your coding agent, in the site's repository:
+
+  Claude Code, Cursor or Codex:  /shipseo https://your-site.com
+  Not installed yet:             npx skills add nate-dawg-519/shipseo
+
+It checks the site, fixes what is safe in the repo, rebuilds, re-checks, and opens one pull request.
+`);
+      return [];
+    }
+    if (choice === "3") return ["watch"];
+    if (choice === "4") return ["connect"];
+    process.stdout.write(HELP);
+    return [];
+  } finally {
+    rl.close();
+  }
+}
 
 function parseArgs(argv: string[]) {
   const positional: string[] = [];
@@ -65,8 +135,31 @@ async function main() {
   const log = flags.quiet || flags.json ? () => {} : err;
   const outDir = typeof flags.out === "string" ? flags.out : "shipseo";
 
-  if (!cmd || cmd === "help" || flags.help) {
+  if (cmd === "help" || flags.help) {
     process.stdout.write(HELP);
+    return;
+  }
+  if (!cmd) {
+    const next = await frontDoor();
+    if (!next.length) return;
+    process.argv = [process.argv[0], process.argv[1], ...next];
+    return main();
+  }
+
+  if (cmd === "watch") {
+    process.stdout.write(`Add this workflow to the site's repository. It checks the site on every pull request and push,
+comments the before/after table on the PR, and fails the job when a new finding at or above fail-on appears.
+It runs on your own GitHub Actions minutes; nothing is sent anywhere else.
+
+${WATCH_WORKFLOW}
+The action keeps its baseline in shipseo/before.json in the repo, so the first run only reports and later runs diff against it.
+`);
+    return;
+  }
+
+  if (cmd === "connect") {
+    const { renderConnect } = await import("./connect.js");
+    process.stdout.write(renderConnect());
     return;
   }
 
@@ -76,7 +169,7 @@ async function main() {
     return;
   }
 
-  if (cmd === "crawl" || cmd === "recheck") {
+  if (cmd === "check" || cmd === "crawl" || cmd === "recheck") {
     const url = rest[0];
     if (!url) throw new Error(`Usage: shipseo ${cmd} <url>`);
     const opts = {
