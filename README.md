@@ -162,6 +162,10 @@ If you want a broad audit with Core Web Vitals, local SEO and Search Console dat
 
 Not planned: backlinks, rank tracking, anything that needs a paid API to be useful.
 
+## What will not change
+
+Check ids, the finding shape, `before.json`, the finding key, CLI commands and exit codes, the Action's inputs and the `SHIPSEO_*` variables are frozen from 1.0 and only change with a major version. The full list is in [docs/CONTRACT.md](docs/CONTRACT.md); a test fails the build if any of it drifts.
+
 ## Development
 
 ```bash
