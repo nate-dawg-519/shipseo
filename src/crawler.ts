@@ -1,4 +1,5 @@
 import { parseRobots } from "./robots.js";
+import { guardedFetch, HostNotAllowedError, NetworkPolicy } from "./network.js";
 import { looksLikeAsset, normaliseUrl, parsePage, sameSite } from "./page.js";
 import type { CrawlOptions, CrawlMeta, OriginVariant, PageData, RobotsTxt, SiteContext, SitemapInfo } from "./types.js";
 
@@ -67,7 +68,9 @@ function retryAfterMs(res: Response): number {
   return Number.isNaN(at) ? 2000 : Math.min(Math.max(at - Date.now(), 0), 30000);
 }
 
-async function fetchFollowing(url: string, ua: string, timeoutMs: number, wantBody = true): Promise<FetchResult> {
+type FetchImpl = typeof fetch;
+
+async function fetchFollowing(f: FetchImpl, url: string, ua: string, timeoutMs: number, wantBody = true): Promise<FetchResult> {
   const chain: string[] = [];
   let current = url;
   const started = Date.now();
@@ -77,7 +80,7 @@ async function fetchFollowing(url: string, ua: string, timeoutMs: number, wantBo
     // The deadline covers headers AND body. A server that sends headers then stalls must not hold a worker.
     const timer = setTimeout(() => ac.abort(), timeoutMs);
     try {
-      const res = await fetch(current, {
+      const res = await f(current, {
         redirect: "manual",
         signal: ac.signal,
         headers: { "user-agent": ua, accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" },
@@ -119,6 +122,9 @@ async function fetchFollowing(url: string, ua: string, timeoutMs: number, wantBo
       };
     } catch (e) {
       clearTimeout(timer);
+      if (e instanceof HostNotAllowedError) {
+        return { finalUrl: current, status: 0, chain, headers: null, body: "", ms: Date.now() - started, error: "refused: host not allowed" };
+      }
       const err = e as Error & { cause?: { code?: string } };
       if (!retried && err.name !== "AbortError") {
         // Connection reset, DNS blip, TLS hiccup: one retry after a short pause.
@@ -174,6 +180,7 @@ function countTag(xml: string, tag: string): number {
 }
 
 async function loadSitemap(
+  f: FetchImpl,
   robots: RobotsTxt,
   origin: string,
   fetchOrigin: string,
@@ -200,7 +207,7 @@ async function loadSitemap(
     if (seen.has(cand)) continue;
     seen.add(cand);
     tried.push(cand);
-    const res = await fetchFollowing(swapOrigin(cand, origin, fetchOrigin), ua, timeoutMs);
+    const res = await fetchFollowing(f, swapOrigin(cand, origin, fetchOrigin), ua, timeoutMs);
     statuses[cand] = res.status;
     if (res.status !== 200) continue;
     const body = res.body.trim();
@@ -212,7 +219,7 @@ async function loadSitemap(
       const children = extractLocs(body).slice(0, 20);
       log(`sitemap index with ${children.length} child sitemaps`);
       for (const child of children) {
-        const c = await fetchFollowing(swapOrigin(child, origin, fetchOrigin), ua, timeoutMs);
+        const c = await fetchFollowing(f, swapOrigin(child, origin, fetchOrigin), ua, timeoutMs);
         statuses[child] = c.status;
         if (c.status === 200) {
           for (const u of extractLocs(c.body)) urls.add(swapOrigin(u, fetchOrigin, origin));
@@ -281,10 +288,16 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const toIdentity = (u: string) => swapOrigin(u, fetchOrigin, origin);
   const discoveryMode = !opts.urls;
 
+  // The network boundary: the target site, the local build if any, and nothing else.
+  const policy = opts.policy ?? new NetworkPolicy();
+  policy.allow(origin);
+  policy.allow(fetchOrigin);
+  const f = guardedFetch(policy);
+
   progress(`crawling ${origin}${fetchOrigin !== origin ? ` via ${fetchOrigin}` : ""}`);
 
   // Reachability first. A dead origin must fail loudly, not produce a clean-looking report.
-  const probe = await fetchFollowing(toFetch(start.toString()), ua, timeoutMs, false);
+  const probe = await fetchFollowing(f, toFetch(start.toString()), ua, timeoutMs, false);
   if (probe.status === 0) {
     throw new OriginUnreachableError(
       toFetch(start.toString()),
@@ -292,10 +305,10 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     );
   }
 
-  const robotsRes = await fetchFollowing(toFetch(new URL("/robots.txt", origin).toString()), ua, timeoutMs);
+  const robotsRes = await fetchFollowing(f, toFetch(new URL("/robots.txt", origin).toString()), ua, timeoutMs);
   const robots = parseRobots(robotsRes.status === 200 ? robotsRes.body : "", robotsRes.status);
 
-  const llmsRes = await fetchFollowing(toFetch(new URL("/llms.txt", origin).toString()), ua, timeoutMs);
+  const llmsRes = await fetchFollowing(f, toFetch(new URL("/llms.txt", origin).toString()), ua, timeoutMs);
   const llmsBody = llmsRes.status === 200 ? llmsRes.body : "";
   const llmsTxt = {
     found: llmsRes.status === 200 && !/^\s*</.test(llmsBody),
@@ -305,7 +318,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     bytes: llmsBody.length,
   };
 
-  const sitemap = await loadSitemap(robots, origin, fetchOrigin, ua, timeoutMs, log);
+  const sitemap = await loadSitemap(f, robots, origin, fetchOrigin, ua, timeoutMs, log);
   progress(sitemap.found ? `sitemap: ${sitemap.urlCount} urls from ${sitemap.source}` : "sitemap: not found");
 
   const sitemapSet = new Set(sitemap.urls.map((u) => u.replace(/\/$/, "")));
@@ -337,7 +350,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const seenPages = new Set<string>();
 
   const fetchPage = async (url: string) => {
-    const res = await fetchFollowing(toFetch(url), ua, timeoutMs);
+    const res = await fetchFollowing(f, toFetch(url), ua, timeoutMs);
     const finalUrl = toIdentity(res.finalUrl);
     const contentType = res.headers?.get("content-type") ?? "";
     const base: PageData = {
@@ -426,7 +439,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     targetList,
     concurrency,
     async (url) => {
-      const res = await fetchFollowing(toFetch(url), ua, timeoutMs, false);
+      const res = await fetchFollowing(f, toFetch(url), ua, timeoutMs, false);
       linkStatus[url] = res.status;
       if (res.chain.length) linkFinal[url] = toIdentity(res.finalUrl);
       checked++;
@@ -450,12 +463,12 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     uaProbe.default = probe.status;
     progress("probing AI user agents and origin variants");
     for (const [name, agent] of Object.entries(AI_PROBE_AGENTS)) {
-      const r = await fetchFollowing(start.toString(), agent, timeoutMs, false);
+      const r = await fetchFollowing(f, start.toString(), agent, timeoutMs, false);
       uaProbe[name] = r.status;
       if (delayMs) await sleep(delayMs);
     }
     for (const v of originVariants(origin)) {
-      const r = await fetchFollowing(v, ua, timeoutMs, false);
+      const r = await fetchFollowing(f, v, ua, timeoutMs, false);
       variants.push({ url: v, status: r.status, hops: r.chain.length, finalUrl: r.finalUrl, error: r.error });
     }
   }
@@ -470,6 +483,9 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     linkTargets: targetList.length,
     linkTargetsChecked: checked,
     linkCheckAborted,
+    allowedHosts: policy.allowed(),
+    refusedRequests: policy.refused.length,
+    requestsByHost: Object.fromEntries(policy.counts),
   };
 
   return {

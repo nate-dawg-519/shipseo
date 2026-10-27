@@ -9,6 +9,7 @@ export { renderReport, summarise, scopeOf } from "./report.js";
 export { diff, renderDiff, findingKey, normaliseKey } from "./diff.js";
 export { parsePage } from "./page.js";
 export { parseRobots, isAllowed, isFullyBlocked } from "./robots.js";
+export { NetworkPolicy, HostNotAllowedError, guardedFetch, redact, redactKnownKeys, KEY_ENV_VARS } from "./network.js";
 export * from "./types.js";
 
 export const VERSION = "0.2.1";

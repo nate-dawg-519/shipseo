@@ -178,6 +178,7 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
     L.push(`- Origin variants (http, www): ${bad.length ? `${bad.length} of ${ctx.originVariants.length} need a redirect fix` : "all reach the site in one hop"}`);
   }
   if (ctx.crawl.linkTargets) L.push(`- Internal link targets checked: ${ctx.crawl.linkTargetsChecked} of ${ctx.crawl.linkTargets}`);
+  L.push(`- Hosts contacted: ${ctx.crawl.allowedHosts.join(", ")}${ctx.crawl.refusedRequests ? `; ${ctx.crawl.refusedRequests} off-site request${ctx.crawl.refusedRequests === 1 ? "" : "s"} refused` : "; nothing off-site"}`);
   L.push("");
 
   const byId = groupById(findings);

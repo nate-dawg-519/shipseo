@@ -121,6 +121,12 @@ Every finding looks like this:
 
 The report leads with actions, not findings: **Ship today** (safe), **Needs a decision**, **Low priority**, then what passed. Each row says whether the problem is one template or a handful of pages, so 300 article pages with no description becomes "template: /article/ (300 of 300 pages)" and one fix, not 300. Link findings are also grouped by target, since a dozen dead URLs usually explain every affected page.
 
+## Privacy and security
+
+ShipSEO only ever contacts the site you point it at (and your local build, if you pass `--base`). No telemetry, no analytics, no account, nothing sent to the authors. Every request goes through a host allowlist in the crawler, so anything off-site is refused before it is sent and counted in the report. Provider keys, when you add them, go to that provider alone and are scrubbed from every report, log and error. Reports are files in a folder you choose. Details and how to report a problem: [SECURITY.md](SECURITY.md).
+
+One honest caveat: when you run the skills through an AI coding agent, the agent reads the crawl results and sends them to its model provider as part of the session. The CLI on its own sends nothing anywhere.
+
 ## Frameworks
 
 The fix skill knows where metadata lives in Next.js (app and pages router), Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom generators. WordPress sites get a report with recipes, since the fixes live in the database. See [`skills/shipseo/references/frameworks.md`](skills/shipseo/references/frameworks.md).

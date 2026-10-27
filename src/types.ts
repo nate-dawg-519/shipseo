@@ -118,6 +118,11 @@ export interface CrawlMeta {
   linkTargets: number;
   linkTargetsChecked: number;
   linkCheckAborted?: string;
+  /** Hosts the crawler was allowed to contact: the target site plus any connected providers */
+  allowedHosts: string[];
+  /** Requests refused by the network policy (should be 0; a sitemap pointing off-site is the usual cause) */
+  refusedRequests: number;
+  requestsByHost: Record<string, number>;
 }
 
 export interface SiteContext {
@@ -170,6 +175,8 @@ export interface CrawlOptions {
   log?: (msg: string) => void;
   /** One line per phase. Shown even in quiet mode so a slow run is diagnosable. */
   progress?: (msg: string) => void;
+  /** Network allowlist. Defaults to the target site only. Connectors add their provider hosts. */
+  policy?: import("./network.js").NetworkPolicy;
 }
 
 export interface Check {

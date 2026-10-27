@@ -17,7 +17,7 @@ export function sameSite(url: string, origin: string): boolean {
     const a = new URL(url);
     const b = new URL(origin);
     const strip = (h: string) => h.replace(/^www\./, "");
-    return strip(a.hostname) === strip(b.hostname);
+    return strip(a.hostname) === strip(b.hostname) && a.port === b.port;
   } catch {
     return false;
   }

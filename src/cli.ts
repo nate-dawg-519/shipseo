@@ -5,6 +5,7 @@ import { audit, OriginUnreachableError, VERSION } from "./index.js";
 import { diff, renderDiff } from "./diff.js";
 import { renderReport } from "./report.js";
 import type { CrawlResult } from "./types.js";
+import { redact, redactKnownKeys } from "./network.js";
 
 const HELP = `shipseo ${VERSION}
 
@@ -27,6 +28,11 @@ Options:
   --json             Print the result to stdout instead of writing files
 
 Exit codes: 0 ok, 1 usage or internal error, 2 origin unreachable (no report written)
+
+Privacy: ShipSEO only ever contacts the site you point it at (and, if you use --base, your local build).
+It sends nothing to the ShipSEO authors or anyone else, keeps no account, and has no telemetry.
+Reports are written to the output directory on this machine and nowhere else.
+Every request passes through a host allowlist; anything off-site is refused and counted in the report.
 `;
 
 function parseArgs(argv: string[]) {
@@ -53,7 +59,8 @@ function readResult(path: string): CrawlResult {
 async function main() {
   const { positional, flags } = parseArgs(process.argv.slice(2));
   const [cmd, ...rest] = positional;
-  const err = (m: string) => process.stderr.write(m + "\n");
+  const scrub = (m: string) => redactKnownKeys(redact(m));
+  const err = (m: string) => process.stderr.write(scrub(m) + "\n");
   const progress = flags.json ? () => {} : err;
   const log = flags.quiet || flags.json ? () => {} : err;
   const outDir = typeof flags.out === "string" ? flags.out : "shipseo";
@@ -91,15 +98,16 @@ async function main() {
       progress(`re-checking all ${opts.urls.length} urls from ${from}`);
     }
     const result = await audit(opts);
+    const json = scrub(JSON.stringify(result, null, 2));
     if (flags.json) {
-      process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+      process.stdout.write(json + "\n");
       return;
     }
     mkdirSync(outDir, { recursive: true });
     const jsonPath = join(outDir, `${outName}.json`);
-    writeFileSync(jsonPath, JSON.stringify(result, null, 2));
+    writeFileSync(jsonPath, json);
     const mdPath = join(outDir, `${outName === "before" ? "report" : "report-after"}.md`);
-    writeFileSync(mdPath, renderReport(result, { full: Boolean(flags.full) }));
+    writeFileSync(mdPath, scrub(renderReport(result, { full: Boolean(flags.full) })));
     const s = result.summary;
     progress("");
     progress(`${s.pages} pages, ${s.findings} findings (critical ${s.bySeverity.critical}, high ${s.bySeverity.high}, medium ${s.bySeverity.medium}, low ${s.bySeverity.low}), ${s.safeFixes} safe fixes`);
@@ -124,10 +132,11 @@ async function main() {
 }
 
 main().catch((e) => {
+  const msg = redactKnownKeys(redact((e as Error).message));
   if (e instanceof OriginUnreachableError) {
-    process.stderr.write(`shipseo: ${e.message}\n`);
+    process.stderr.write(`shipseo: ${msg}\n`);
     process.exit(2);
   }
-  process.stderr.write(`shipseo: ${(e as Error).message}\n`);
+  process.stderr.write(`shipseo: ${msg}\n`);
   process.exit(1);
 });

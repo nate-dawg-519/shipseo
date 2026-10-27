@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+Security and privacy, so "nothing leaves your machine" is enforced rather than promised.
+- A network policy in front of every request: the target site, the local build and connected providers are the only hosts the crawler will contact. Off-site requests are refused and counted; the report lists the hosts contacted.
+- Page identity is the full origin: a sitemap entry on the same hostname but another port is no longer crawled as a page.
+- Anything that looks like a credential, and the value of any known key variable, is scrubbed from reports, JSON, logs and error messages.
+- `SECURITY.md`, a privacy statement in the README and in `--help`.
+- The landing page self-hosts its two fonts (SIL OFL, licences included); it makes no third-party requests.
+
 ## 0.2.1
 
 Stress-tested against 20 public sites built on Next.js, Astro, SvelteKit, Hugo, Jekyll, Eleventy, Docusaurus, VitePress, WordPress, Ghost, Shopify, Squarespace, Webflow and custom stacks: about 3,000 pages and 12,000 link checks, no crashes. Three checks were too noisy:
