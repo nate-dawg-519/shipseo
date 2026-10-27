@@ -375,6 +375,8 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
       externalLinkCount: 0,
       imagesTotal: 0,
       imagesMissingAlt: [],
+      imagesMissingDimensions: [],
+      hreflang: [],
       wordCount: 0,
       generator: null,
       framework: null,
@@ -429,6 +431,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   for (const p of pages) {
     for (const l of p.internalLinks) if (!(l in linkStatus)) targets.add(l);
     if (p.og.image && sameSite(p.og.image, origin) && !(p.og.image in linkStatus)) targets.add(p.og.image);
+    for (const h of p.hreflang) if (sameSite(h.href, origin) && !(h.href in linkStatus)) targets.add(h.href);
   }
   const targetList = [...targets].slice(0, 1000);
   let linkCheckAborted: string | undefined;
@@ -501,5 +504,6 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     uaProbe,
     originVariants: variants,
     crawl: crawlMeta,
+    profile: opts.profile ?? "default",
   };
 }

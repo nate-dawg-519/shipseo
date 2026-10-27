@@ -17,7 +17,7 @@ export function goodSite(origin: string): Site {
         canonical: `${origin}/`,
         jsonLd: [ORG],
         links: ["/about/", "/pricing/"],
-        images: ['<img src="/a.png" alt="A described image">'],
+        images: ['<img src="/a.png" alt="A described image" width="600" height="400">'],
       }),
     },
     "/about/": {
@@ -59,7 +59,7 @@ export function badSite(origin: string): Site {
         og: false,
         words: 20,
         jsonLd: ['{"@type": "Thing", "name": "x",}', '{"@type": "Thing", "name": "no context"}'],
-        links: ["/dup-a/", "/dup-b/", "/noindex/", "/canon-loop-a/", "/orphan/", "/chain/", "/broken/", "/short/", "/generic/", "/long-title/", "/short-desc/", "/news/page/2/", "/article/orphan/", "/orphan/@TrackLink"],
+        links: ["/dup-a/", "/dup-b/", "/noindex/", "/canon-loop-a/", "/orphan/", "/chain/", "/broken/", "/short/", "/generic/", "/long-title/", "/short-desc/", "/news/page/2/", "/article/orphan/", "/orphan/@TrackLink", "/en/", "/es/"],
         images: ['<img src="/no-alt.png">', '<img src="/has-alt.png" alt="ok">'],
       }),
     },
@@ -103,5 +103,35 @@ export function badSite(origin: string): Site {
       body: page({ title: "This title is deliberately far too long for a search result and will certainly be truncated by Google", canonical: `${origin}/long-title/` }),
     },
     "/short-desc/": { body: page({ title: "A page with a very short description", description: "Too short.", canonical: `${origin}/short-desc/` }) },
+    "/en/": {
+      body: page({
+        title: "English page of a broken hreflang set",
+        canonical: `${origin}/en/`,
+        hreflang: [
+          { lang: "en-UK", href: `${origin}/en/` },
+          { lang: "fr", href: `${origin}/fr/` },
+          { lang: "de", href: `${origin}/de/` },
+        ],
+        links: ["/fr/"],
+      }),
+    },
+    "/fr/": {
+      body: page({
+        title: "Page en français sans retour vers l'anglais",
+        canonical: `${origin}/fr/`,
+        // lists de and itself, but not /en/: not reciprocal from en's point of view
+        hreflang: [
+          { lang: "fr", href: `${origin}/fr/` },
+          { lang: "de", href: `${origin}/de/` },
+        ],
+      }),
+    },
+    "/es/": {
+      body: page({
+        title: "Página en español sin autorreferencia",
+        canonical: `${origin}/es/`,
+        hreflang: [{ lang: "en", href: `${origin}/en/` }],
+      }),
+    },
   };
 }

@@ -61,6 +61,10 @@ export interface PageData {
   externalLinkCount: number;
   imagesTotal: number;
   imagesMissingAlt: string[];
+  /** <img> without width+height attributes or CSS aspect-ratio: the usual cause of layout shift */
+  imagesMissingDimensions: string[];
+  /** <link rel="alternate" hreflang> entries, resolved to absolute URLs */
+  hreflang: { lang: string; href: string }[];
   wordCount: number;
   /** <meta name="generator"> as written */
   generator: string | null;
@@ -144,6 +148,8 @@ export interface SiteContext {
   /** http://, www and non-www spellings of the origin and where they land. Empty in recheck mode. */
   originVariants: OriginVariant[];
   crawl: CrawlMeta;
+  /** Threshold profile the checks ran with */
+  profile: Profile;
 }
 
 export interface DeepSummary {
@@ -197,9 +203,13 @@ export interface CrawlOptions {
   estimateOnly?: boolean;
   env?: NodeJS.ProcessEnv;
   cache?: import("./providers/types.js").ProviderCache;
+  /** Site profile that tunes thresholds: "news" allows headline-length titles (up to 110 characters). */
+  profile?: "default" | "news";
 }
 
 export interface Check {
   id: string;
   run: (ctx: SiteContext) => Finding[];
 }
+
+export type Profile = "default" | "news";

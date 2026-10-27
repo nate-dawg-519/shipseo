@@ -90,13 +90,13 @@ For a report with no repo changes: `/shipseo-audit https://example.com`.
 | `shipseo diff before.json after.json --attempted attempted.json` | Markdown table: fixed, fixed elsewhere, still open, new, borderline, not re-checked |
 | `shipseo checks` | List every check id |
 
-Options: `--max 500`, `--concurrency 8`, `--delay 500`, `--out shipseo`, `--full`, `--json`, `--quiet`. Exit code 2 means the origin was unreachable and nothing was written; a partial crawl (hit `--max`, sampled sitemap) is flagged in the summary and the report, never passed off as complete.
+Options: `--max 500`, `--concurrency 8`, `--delay 500`, `--out shipseo`, `--profile news`, `--budget 1.00`, `--estimate`, `--no-deep`, `--full`, `--json`, `--quiet`. Exit code 2 means the origin was unreachable and nothing was written; a partial crawl (hit `--max`, sampled sitemap) is flagged in the summary and the report, never passed off as complete.
 
 A 600-page site crawls in under 30 seconds. The crawler starts from the sitemap and the home page, follows internal links breadth-first, and status-checks every internal link target it finds.
 
 ## Checks
 
-39 checks. Each one has a fixture test that makes it fire and a clean fixture that makes it stay silent.
+44 checks. Each one has a fixture test that makes it fire and a clean fixture that makes it stay silent.
 
 | Area | Checks |
 |---|---|
@@ -108,7 +108,8 @@ A 600-page site crawls in under 30 seconds. The crawler starts from the sitemap 
 | Indexing | noindex pages in the sitemap, robots-blocked pages in the sitemap, no Sitemap line, declared sitemap that 404s, sitemap missing, invalid, no lastmod, orphan pages (pagination excluded) |
 | Links | broken internal links, with the cause (tracking suffix, wrong path, deleted) and a replacement URL when the crawl can tell; internal links through redirects |
 | Structured data | invalid JSON-LD, missing `@context`, no Organization or WebSite on the home page |
-| HTML | missing Open Graph, og:image that 404s, `lang`, viewport, thin server HTML, images without alt |
+| HTML | missing Open Graph, og:image that 404s, `lang`, viewport, thin server HTML, images without alt or without width and height |
+| International | hreflang codes, self-reference, reciprocity and dead alternates (only on sites that use hreflang) |
 | AI search | citation bots blocked in robots.txt (GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot, Google-Extended), bots blocked at the edge (home page fetched as each bot and compared), `llms.txt` missing or thin |
 
 Every finding looks like this:
@@ -148,7 +149,7 @@ The fix skill knows where metadata lives in Next.js (app and pages router), Astr
 |---|---|---|---|
 | Output | A verified pull request | Audit reports, scores, PDFs | Rewritten copy and plans |
 | Runtime | Node, no browser | Python venv, Playwright, Chromium | None (prompts) |
-| Checks are tested | 39, each with fire and silent fixtures (80 tests) | 1,000+ tests across 26 skills | No |
+| Checks are tested | 44, each with fire and silent fixtures (98 tests) | 1,000+ tests across 26 skills | No |
 | Works in Cursor and Codex | Yes | Claude Code only | Yes |
 | Breadth | Technical SEO and AI crawler access | Everything, including local, e-commerce, Google APIs | Content and copywriting |
 
@@ -156,7 +157,6 @@ If you want a broad audit with Core Web Vitals, local SEO and Search Console dat
 
 ## Roadmap
 
-- v0.3: hreflang reciprocity, image dimensions, a `--profile news` that relaxes headline length
 - v0.4: scheduled runs with state in the repo, trend since last run, GSC coverage import and Indexing API push
 - v0.5: content checks that need a model (intent match, duplicate paragraphs), kept behind a flag
 

@@ -58,8 +58,10 @@ export const metaChecks: Check[] = [
   {
     id: "title.length",
     run(ctx) {
+      // News sites write headlines, not titles; Google shows them in full in Top Stories. The news profile allows 110.
+      const max = ctx.profile === "news" ? 110 : 70;
       return indexablePages(ctx)
-        .filter((p) => p.title && (p.title.length < 10 || p.title.length > 70))
+        .filter((p) => p.title && (p.title.length < 10 || p.title.length > max))
         .map((p) =>
           pageFinding(
             p,
@@ -69,13 +71,13 @@ export const metaChecks: Check[] = [
             {
               kind: "metadata",
               recipe:
-                p.title!.length > 70
-                  ? "Trim to 60 characters or fewer, keeping the primary query at the front. News headlines may be left as written."
+                p.title!.length > max
+                  ? `Trim to ${max === 110 ? 100 : 60} characters or fewer, keeping the primary query at the front.${max === 70 ? " News headlines may be left as written, or run with --profile news." : ""}`
                   : "Expand to at least 40 characters: add the benefit or the brand.",
               safe: false,
             },
-            "Re-crawl: title is 10 to 70 characters",
-            { length: p.title!.length, threshold: p.title!.length > 70 ? 70 : 10 },
+            `Re-crawl: title is 10 to ${max} characters`,
+            { length: p.title!.length, threshold: p.title!.length > max ? max : 10 },
           ),
         );
     },

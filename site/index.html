@@ -363,7 +363,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
 <section class="sec" id="checks" aria-labelledby="checks-h">
   <div class="wrap split">
     <div>
-      <h2 id="checks-h">39 checks, each one tested</h2>
+      <h2 id="checks-h">44 checks, each one tested</h2>
       <p class="intro">Every check has a test site that makes it fire and a clean one that keeps it quiet. Each finding says what was seen, how to fix it, and how the re-crawl will confirm it.</p>
     </div>
     <div>
@@ -376,7 +376,8 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
         <div><dt>AI search <small>4</small></dt><dd>AI crawlers blocked in robots.txt, or blocked by your CDN while robots.txt says yes. A missing or empty llms.txt.</dd></div>
         <div><dt>Structured data <small>3</small></dt><dd>JSON-LD that doesn't parse or has no context. No Organization or WebSite markup on the home page.</dd></div>
         <div><dt>Sharing <small>2</small></dt><dd>Missing Open Graph tags, and share images that return 404 so links show up blank.</dd></div>
-        <div><dt>Page basics <small>6</small></dt><dd>Missing or doubled h1, language, mobile viewport, pages that render their content in the browser only, images without alt text.</dd></div>
+        <div><dt>Page basics <small>7</small></dt><dd>Missing or doubled h1, language, mobile viewport, pages that render their content in the browser only, images without alt text or without width and height.</dd></div>
+        <div><dt>International <small>4</small></dt><dd>hreflang codes that are not real codes (en-UK), sets that leave out the page itself, links that do not point back, and alternates that 404. Only on sites that use hreflang.</dd></div>
       </dl>
       <figure class="finding">
 <pre>{
@@ -422,7 +423,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
         <div class="block"><pre id="i4">git clone https://github.com/nate-dawg-519/shipseo.git
 cd shipseo && npm install && npm link
 cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</button></div>
-        <p>For adding your own checks. <code>npm test</code> runs 80 tests against small sites served on your machine.</p>
+        <p>For adding your own checks. <code>npm test</code> runs 98 tests against small sites served on your machine.</p>
       </div>
     </div>
   </div>

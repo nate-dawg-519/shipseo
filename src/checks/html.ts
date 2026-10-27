@@ -135,4 +135,27 @@ export const htmlChecks: Check[] = [
         );
     },
   },
+
+  {
+    id: "images.dimensions-missing",
+    run(ctx) {
+      return indexablePages(ctx)
+        .filter((p) => p.imagesMissingDimensions.length > 0)
+        .map((p) =>
+          pageFinding(
+            p,
+            "images.dimensions-missing",
+            "low",
+            `${p.imagesMissingDimensions.length} of ${p.imagesTotal} images have no width and height, e.g. ${p.imagesMissingDimensions[0]}`,
+            {
+              kind: "html",
+              recipe: "Add width and height attributes (or a CSS aspect-ratio) to every <img> so the browser reserves the space before the image loads. This is the most common cause of layout shift (CLS).",
+              safe: true,
+            },
+            "Re-crawl: every <img> has width and height or an aspect-ratio",
+            { missing: p.imagesMissingDimensions.slice(0, 20), total: p.imagesTotal },
+          ),
+        );
+    },
+  },
 ];

@@ -36,6 +36,11 @@ const EXPECTED_ON_BAD = [
   "sitemap.no-lastmod",
   "links.redirected-internal",
   "og.image-unreachable",
+  "images.dimensions-missing",
+  "hreflang.invalid-code",
+  "hreflang.no-self",
+  "hreflang.not-reciprocal",
+  "hreflang.target-not-200",
 ];
 
 const COVERED_ELSEWHERE = [
@@ -146,6 +151,14 @@ describe("bad fixture", () => {
     expect(result.context.uaProbe.default).toBe(200);
     expect(result.context.uaProbe.GPTBot).toBe(200);
     expect(result.summary.partial).toBeUndefined();
+  });
+
+  it("hreflang: invalid code, missing self, non-reciprocal and dead target each point at the right page", () => {
+    const by = (id: string) => result.findings.filter((f) => f.id === id).map((f) => f.url.replace(site.origin, ""));
+    expect(by("hreflang.invalid-code")).toEqual(["/en/"]);
+    expect(by("hreflang.no-self")).toEqual(["/es/"]);
+    expect(by("hreflang.not-reciprocal")).toContain("/en/");
+    expect(by("hreflang.target-not-200")).toContain("/en/"); // /de/ does not exist
   });
 
   it("sorts critical first", () => {
@@ -369,6 +382,22 @@ describe("edge cases", () => {
       const f = (await audit({ url: s.origin + "/", max: 1 })).findings.find((f) => f.id === "html.thin-server-html");
       expect(f?.severity).toBe("medium");
       expect(f?.data?.clientRendered).toBe(true);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("--profile news allows headline-length titles", async () => {
+    const long = "A deliberately long news headline that runs to ninety characters to exercise the profile";
+    const s = await serve((origin) => ({
+      "/": { body: `<html lang='en'><head><title>${long}</title><meta name="description" content="A description that is long enough to satisfy the length check for this fixture page."><link rel="canonical" href="${origin}/"></head><body><h1>x</h1></body></html>` },
+    }));
+    try {
+      const def = await audit({ url: s.origin + "/", max: 1 });
+      expect(def.findings.some((f) => f.id === "title.length")).toBe(true);
+      const news = await audit({ url: s.origin + "/", max: 1, profile: "news" });
+      expect(news.findings.some((f) => f.id === "title.length")).toBe(false);
+      expect(news.context.profile).toBe("news");
     } finally {
       await s.close();
     }

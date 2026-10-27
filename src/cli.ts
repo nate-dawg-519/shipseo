@@ -33,6 +33,7 @@ Options:
   --budget <usd>     Deep mode: most that paid providers may spend this run (default 1.00)
   --estimate         Deep mode: show what connected providers would cost, call nothing
   --no-deep          Skip connected providers, local crawl only
+  --profile <name>   Threshold profile: default, or news (headline-length titles allowed)
   --full             Report lists every row instead of the first 25 per check
   --quiet            Phase lines only, no per-URL output
   --json             Print the result to stdout instead of writing files
@@ -187,6 +188,7 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
       deep: flags["no-deep"] ? false : undefined,
       budgetUsd: flags.budget ? Number(flags.budget) : undefined,
       estimateOnly: Boolean(flags.estimate),
+      profile: flags.profile === "news" ? ("news" as const) : ("default" as const),
       cache: new FileCache(outDir),
     };
     loadDotEnv(process.cwd());

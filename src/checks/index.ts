@@ -2,6 +2,7 @@ import type { Check, Finding, SiteContext } from "../types.js";
 import { aiChecks } from "./ai.js";
 import { canonicalChecks } from "./canonical.js";
 import { htmlChecks } from "./html.js";
+import { hreflangChecks } from "./hreflang.js";
 import { httpChecks } from "./http.js";
 import { indexingChecks } from "./indexing.js";
 import { linkChecks } from "./links.js";
@@ -16,6 +17,7 @@ export const allChecks: Check[] = [
   ...linkChecks,
   ...schemaChecks,
   ...htmlChecks,
+  ...hreflangChecks,
   ...aiChecks,
 ];
 

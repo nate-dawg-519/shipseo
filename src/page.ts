@@ -72,14 +72,23 @@ export function parsePage(html: string, finalUrl: string): Omit<
   });
 
   const missingAlt: string[] = [];
+  const missingDimensions: string[] = [];
   let imagesTotal = 0;
   $("img").each((_, el) => {
     imagesTotal++;
+    const src = $(el).attr("src") ?? $(el).attr("data-src") ?? "(no src)";
     const alt = $(el).attr("alt");
-    if (alt === undefined) {
-      const src = $(el).attr("src") ?? $(el).attr("data-src") ?? "(no src)";
-      missingAlt.push(src);
-    }
+    if (alt === undefined) missingAlt.push(src);
+    const style = $(el).attr("style") ?? "";
+    const sized = ($(el).attr("width") && $(el).attr("height")) || /aspect-ratio|height\s*:/.test(style);
+    if (!sized && !/^data:/.test(src)) missingDimensions.push(src);
+  });
+
+  const hreflang: { lang: string; href: string }[] = [];
+  $('link[rel="alternate"][hreflang]').each((_, el) => {
+    const lang = ($(el).attr("hreflang") ?? "").trim();
+    const abs = normaliseUrl($(el).attr("href") ?? "", finalUrl);
+    if (lang && abs) hreflang.push({ lang: lang.toLowerCase(), href: abs });
   });
 
   const generator = attr('meta[name="generator" i]', "content");
@@ -121,6 +130,8 @@ export function parsePage(html: string, finalUrl: string): Omit<
     externalLinkCount: external,
     imagesTotal,
     imagesMissingAlt: missingAlt,
+    imagesMissingDimensions: missingDimensions,
+    hreflang,
     wordCount,
     generator,
     framework,

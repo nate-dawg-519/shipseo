@@ -124,7 +124,13 @@ If the build fails, the fix is reverted and recorded as deferred. If a finding s
 | `ai.bots-blocked-at-edge` | medium | Home page 200 to a browser UA, not to GPTBot, ClaudeBot or PerplexityBot | no |
 | `ai.llms-txt-thin` | low | llms.txt exists but has no H1 or no links | yes |
 
-Thirty-nine checks (0.2.0). Each one has a fixture test that makes it fire and a fixture test that makes it pass.
+| `images.dimensions-missing` | low | Images without width and height or aspect-ratio | yes |
+| `hreflang.invalid-code` | medium | hreflang value is not a valid language or language-region code (en-UK, uk) | yes |
+| `hreflang.no-self` | medium | Page lists alternates but not itself | yes |
+| `hreflang.not-reciprocal` | high | An alternate does not link back | yes |
+| `hreflang.target-not-200` | high | An alternate returns non-200 | yes |
+
+Forty-four checks (0.3.0). `--profile news` raises the title length limit to 110. Each one has a fixture test that makes it fire and a fixture test that makes it pass.
 
 ## Framework adapters
 
