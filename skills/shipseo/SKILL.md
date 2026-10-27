@@ -60,6 +60,10 @@ Work through these in order. Each step has its own skill with the detail; read i
 
 Write `shipseo/report.md` (from the crawl) and `shipseo/after.json` into the repo as part of the PR so the next run has a baseline.
 
+## Deep mode
+
+Connected providers (see `shipseo connect`) run automatically during the check and add findings about speed, rankings and AI citations. Never handle keys yourself; never raise `--budget` without being told; treat every deep finding as "Needs a decision".
+
 ## Hard rules
 
 - **Never change body copy.** You edit titles, descriptions, canonicals, robots directives, sitemaps, redirects, structured data, alt text, `lang`, viewport, Open Graph and `llms.txt`. Prose is out of scope unless the user asks for it in this conversation.

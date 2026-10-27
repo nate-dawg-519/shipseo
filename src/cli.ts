@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { audit, OriginUnreachableError, VERSION } from "./index.js";
+import { audit, OriginUnreachableError, VERSION, connectedDeepProviders, loadDotEnv, FileCache } from "./index.js";
 import { diff, renderDiff } from "./diff.js";
 import { renderReport } from "./report.js";
 import type { CrawlResult } from "./types.js";
@@ -30,6 +30,9 @@ Options:
   --base <url>       Fetch from this origin instead (e.g. http://localhost:3100) but report URLs as the live site
   --from <file>      For recheck: the check to take URLs from (default: <out>/before.json)
   --attempted <file> For diff: JSON array of "id url" keys the agent tried to fix
+  --budget <usd>     Deep mode: most that paid providers may spend this run (default 1.00)
+  --estimate         Deep mode: show what connected providers would cost, call nothing
+  --no-deep          Skip connected providers, local crawl only
   --full             Report lists every row instead of the first 25 per check
   --quiet            Phase lines only, no per-URL output
   --json             Print the result to stdout instead of writing files
@@ -181,7 +184,14 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
       urls: undefined as string[] | undefined,
       log,
       progress,
+      deep: flags["no-deep"] ? false : undefined,
+      budgetUsd: flags.budget ? Number(flags.budget) : undefined,
+      estimateOnly: Boolean(flags.estimate),
+      cache: new FileCache(outDir),
     };
+    loadDotEnv(process.cwd());
+    const connected = connectedDeepProviders();
+    if (connected.length && opts.deep !== false) progress(`deep mode: ${connected.map((p) => p.name).join(", ")} connected, budget $${(opts.budgetUsd ?? 1).toFixed(2)}`);
     let outName = "before";
     if (cmd === "recheck") {
       const from = typeof flags.from === "string" ? flags.from : join(outDir, "before.json");
@@ -205,6 +215,15 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
     progress("");
     progress(`${s.pages} pages, ${s.findings} findings (critical ${s.bySeverity.critical}, high ${s.bySeverity.high}, medium ${s.bySeverity.medium}, low ${s.bySeverity.low}), ${s.safeFixes} safe fixes`);
     if (s.partial) progress(`partial: ${s.partial}`);
+    if (result.deep) {
+      for (const d of result.deep.providers) {
+        progress(
+          d.ran
+            ? `deep: ${d.provider} made ${d.requests} requests, spent $${d.usdSpent.toFixed(3)}, ${d.findings} findings${d.notes.length ? `; ${d.notes.join("; ")}` : ""}`
+            : `deep: ${d.provider} estimate ${d.usdEstimated ? `$${d.usdEstimated.toFixed(3)}` : "free"}${d.notes.length ? `; ${d.notes.join("; ")}` : ""}`,
+        );
+      }
+    }
     progress(`wrote ${jsonPath} and ${mdPath}`);
     return;
   }

@@ -146,10 +146,22 @@ export interface SiteContext {
   crawl: CrawlMeta;
 }
 
+export interface DeepSummary {
+  provider: string;
+  ran: boolean;
+  requests: number;
+  usdSpent: number;
+  usdEstimated: number;
+  findings: number;
+  notes: string[];
+}
+
 export interface CrawlResult {
   shipseo: string;
   context: SiteContext;
   findings: Finding[];
+  /** Deep providers that ran (or were estimated) after the crawl. Absent when none are connected. */
+  deep?: { budgetUsd: number; providers: DeepSummary[]; data: Record<string, unknown> };
   summary: {
     pages: number;
     findings: number;
@@ -177,6 +189,14 @@ export interface CrawlOptions {
   progress?: (msg: string) => void;
   /** Network allowlist. Defaults to the target site only. Connectors add their provider hosts. */
   policy?: import("./network.js").NetworkPolicy;
+  /** Deep mode: run connected providers after the crawl. Default true when any are connected. */
+  deep?: boolean;
+  /** Total USD paid providers may spend in this run. Default 1.00. */
+  budgetUsd?: number;
+  /** Estimate provider cost without calling them */
+  estimateOnly?: boolean;
+  env?: NodeJS.ProcessEnv;
+  cache?: import("./providers/types.js").ProviderCache;
 }
 
 export interface Check {

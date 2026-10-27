@@ -181,6 +181,20 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
   L.push(`- Hosts contacted: ${ctx.crawl.allowedHosts.join(", ")}${ctx.crawl.refusedRequests ? `; ${ctx.crawl.refusedRequests} off-site request${ctx.crawl.refusedRequests === 1 ? "" : "s"} refused` : "; nothing off-site"}`);
   L.push("");
 
+  if (result.deep) {
+    L.push("## Deep checks");
+    L.push("");
+    L.push(`Budget $${result.deep.budgetUsd.toFixed(2)}. Your keys, your spend; nothing was sent anywhere except to the providers below.`);
+    L.push("");
+    L.push("| Provider | Ran | Requests | Spent | Findings | Notes |");
+    L.push("|---|---|---:|---:|---:|---|");
+    for (const d of result.deep.providers) L.push(`| ${d.provider} | ${d.ran ? "yes" : "no"} | ${d.requests} | ${d.usdSpent ? `$${d.usdSpent.toFixed(3)}` : "free"} | ${d.findings} | ${d.notes.slice(0, 3).join("; ").replace(/\|/g, "\\|")}${d.notes.length > 3 ? ` (+${d.notes.length - 3} more)` : ""} |`);
+    L.push("");
+  } else {
+    L.push("Deeper checks (real Core Web Vitals, rankings, AI search citations) are available with your own keys: run `shipseo connect`.");
+    L.push("");
+  }
+
   const byId = groupById(findings);
   const rows = [...byId.entries()].map(([id, fs]) => ({ id, fs, sev: fs[0].severity, safe: fs[0].fix.safe, scope: scopeOf(fs, ctx.pages) }));
   const order = (a: (typeof rows)[0], b: (typeof rows)[0]) => SEV_RANK[a.sev] - SEV_RANK[b.sev] || b.fs.length - a.fs.length;

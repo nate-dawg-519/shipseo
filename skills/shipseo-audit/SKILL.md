@@ -23,6 +23,16 @@ Takes under a minute for most sites. Writes `shipseo/before.json` (every page, e
 
 Use `--max 50` for a first look at a large site, then widen. Use `--concurrency 3` if the site rate-limits.
 
+## Deep mode (optional, the user's own keys)
+
+If the user has keys set (`shipseo connect` shows what is connected), `shipseo check` also runs those providers after the crawl: real Core Web Vitals from PageSpeed, rankings and AI Overview presence from DataForSEO, and whether GPT, Claude and Gemini recommend the site, via haimaker. Their findings arrive in the same `findings[]` with ids `cwv.*`, `perf.*`, `rank.*`, `ai.overview-not-cited` and `ai.not-cited`, and `before.json` gains a `deep` block with what each provider cost.
+
+Rules:
+- Never set, ask for, or paste keys. If the user wants deeper checks, point them at `shipseo connect` and stop.
+- Say the estimated cost before a paid run on a large site: `shipseo check <url> --estimate` prints it without calling anything. The default `--budget` is $1.00; do not raise it without the user saying so.
+- Deep findings are never `safe`. They go under "Needs a decision" with the recipe; most are content or hosting decisions, not metadata edits.
+- If a provider reports a quota or auth problem, relay the note once and carry on with the free findings.
+
 ## Read the findings
 
 Start with `summary.partial`. If it is set, the crawl was cut short (`--max`) or the sitemap was sampled, and orphan and duplicate counts are not comparable with other runs. Say so in anything you report, and widen with `--max` before fixing if the site is under 2,000 pages.

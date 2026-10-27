@@ -13,6 +13,7 @@ The four modes
 - `shipseo` with no arguments asks what you want: check, fix, watch or connect. `check` is the headline command; `crawl` stays as an alias.
 - Watch: a composite GitHub Action (`action.yml`) that checks a URL on every PR and push, comments the before/after table, uploads the report, and fails the job on new findings at or above `fail-on`. Baseline lives in `shipseo/before.json`. `shipseo watch` prints the workflow. Docs in `docs/WATCH.md`.
 - Deep: `shipseo connect` lists providers cheapest-first with cost, the variables to set, a plain sign-up link and, where one exists, a "support ShipSEO" referral link beside it, with a disclosure.
+- Deep providers run after the crawl when their keys are present (env or `.env`), through the same network policy, with a per-run `--budget` (default $1.00), `--estimate` to price a run without calling anything, `--no-deep` to skip, and a 7-day file cache so re-runs do not pay twice. First three: Google PageSpeed (`cwv.lcp`, `cwv.inp`, `cwv.cls`, `perf.lab-score-low`), DataForSEO (`rank.not-in-top-20`, `ai.overview-not-cited`) and haimaker (`ai.not-cited`, one model each from GPT, Claude and Gemini picked from the live catalogue). Providers stop after quota or auth errors and say so once.
 
 ## 0.2.1
 

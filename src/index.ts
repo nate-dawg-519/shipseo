@@ -1,6 +1,8 @@
 import { crawl } from "./crawler.js";
 import { runChecks } from "./checks/index.js";
 import { summarise } from "./report.js";
+import { NetworkPolicy } from "./network.js";
+import { connectedDeepProviders, runDeep } from "./providers/index.js";
 import type { CrawlOptions, CrawlResult } from "./types.js";
 
 export { crawl, swapOrigin, OriginUnreachableError, AI_PROBE_AGENTS } from "./crawler.js";
@@ -10,18 +12,40 @@ export { diff, renderDiff, findingKey, normaliseKey } from "./diff.js";
 export { parsePage } from "./page.js";
 export { parseRobots, isAllowed, isFullyBlocked } from "./robots.js";
 export { NetworkPolicy, HostNotAllowedError, guardedFetch, redact, redactKnownKeys, KEY_ENV_VARS } from "./network.js";
+export { DEEP_PROVIDERS, connectedDeepProviders, runDeep, loadDotEnv, FileCache, MemoryCache } from "./providers/index.js";
+export { PROVIDERS, renderConnect } from "./connect.js";
 export * from "./types.js";
 
 export const VERSION = "0.2.1";
 
 export async function audit(opts: CrawlOptions): Promise<CrawlResult> {
   const started = Date.now();
-  const context = await crawl(opts);
+  const env = opts.env ?? process.env;
+  const policy = opts.policy ?? new NetworkPolicy();
+  const context = await crawl({ ...opts, policy });
   const findings = runChecks(context);
-  return {
+  const result: CrawlResult = {
     shipseo: VERSION,
     context,
     findings,
     summary: summarise(findings, context, Date.now() - started),
   };
+  const providers = connectedDeepProviders(env);
+  if (providers.length && opts.deep !== false && context.crawl.mode === "discover") {
+    const budgetUsd = opts.budgetUsd ?? 1;
+    const deep = await runDeep(context, { env, budgetUsd, cache: opts.cache, policy, log: opts.progress ?? opts.log, dryRun: opts.estimateOnly });
+    result.findings = runChecks(context).concat(deep.findings).sort((a, b) => ORDER[a.severity] - ORDER[b.severity] || a.id.localeCompare(b.id) || a.url.localeCompare(b.url));
+    result.deep = {
+      budgetUsd,
+      providers: deep.summaries.map((s) => ({ provider: s.provider, ran: s.ran, requests: s.requestsMade, usdSpent: s.usdSpent, usdEstimated: s.estimate.usd, findings: s.findings, notes: s.notes })),
+      data: deep.data,
+    };
+    result.summary = summarise(result.findings, context, Date.now() - started);
+    // Deep providers were allowed onto the network; record the final host list.
+    context.crawl.allowedHosts = policy.allowed();
+    context.crawl.requestsByHost = Object.fromEntries(policy.counts);
+  }
+  return result;
 }
+
+const ORDER = { critical: 0, high: 1, medium: 2, low: 3 } as const;

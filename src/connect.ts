@@ -28,7 +28,7 @@ export const PROVIDERS: Provider[] = [
     id: "pagespeed",
     name: "Google PageSpeed Insights",
     unlocks: "Real Core Web Vitals (LCP, INP, CLS) from Chrome users, per page",
-    cost: "Free. Works without a key at low volume; a free key from Google Cloud raises the limit",
+    cost: "Free. Get a free key from Google Cloud; the keyless quota is shared by everyone and is usually used up",
     envVars: ["SHIPSEO_PAGESPEED_KEY"],
     url: "https://developers.google.com/speed/docs/insights/v5/get-started",
     hosts: ["www.googleapis.com"],
