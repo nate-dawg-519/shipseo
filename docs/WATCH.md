@@ -1,0 +1,62 @@
+# Watch mode: ShipSEO in GitHub Actions
+
+Checks your site on every pull request and push, comments the before/after table on the PR, and fails the job when a deploy introduces a new finding at or above a severity you choose. It runs on your own GitHub Actions minutes. The only network traffic is to your site (and npm, to fetch ShipSEO).
+
+## Add it
+
+Create `.github/workflows/shipseo.yml`:
+
+```yaml
+name: ShipSEO
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nate-dawg-519/shipseo@v1
+        with:
+          url: https://your-site.com
+          fail-on: critical
+```
+
+`shipseo watch` prints the same block.
+
+## Deploy previews
+
+On pull requests you usually want to check the preview build, not production. Most hosts expose the preview URL to Actions:
+
+```yaml
+      - uses: nate-dawg-519/shipseo@v1
+        with:
+          url: ${{ steps.deploy.outputs.url }}   # Cloudflare Pages, Vercel and Netlify deploy actions all set an output like this
+```
+
+## The baseline
+
+The action compares each run against `shipseo/before.json` in the repo. The first run creates one and only reports. Commit that file (it is the output of `shipseo check` on your live site) and every later run diffs against it: fixed, still open, new, borderline.
+
+To refresh the baseline after a batch of fixes: `npx shipseo check https://your-site.com` locally and commit the new `shipseo/before.json`.
+
+## Inputs
+
+| Input | Default | What it does |
+|---|---|---|
+| `url` | required | Site or preview URL to check |
+| `fail-on` | `critical` | Fail on new findings at or above this: `critical`, `high`, `medium`, `low`, `none` |
+| `baseline` | `shipseo/before.json` | Where the baseline lives |
+| `max` | `500` | Page limit |
+| `comment` | `true` | Comment on the PR (needs `pull-requests: write`) |
+| `version` | `latest` | Pin a shipseo version |
+
+Outputs: `findings`, `new`, `fixed`, `report` (path to the Markdown report). The report and JSON are also uploaded as a workflow artifact named `shipseo-report`.
+
+## What "new" means
+
+A finding counts as new when its check id and URL were not in the baseline. Length and word-count checks that flip within a few units of their threshold are reported as borderline and never fail the build.

@@ -1,0 +1,133 @@
+name: ShipSEO
+description: Check a site's technical SEO on every pull request. Comments the before/after table and fails on new findings at or above a severity you choose. Runs on your own minutes; nothing leaves GitHub except requests to your site.
+author: nate-dawg-519
+branding:
+  icon: git-pull-request
+  color: green
+
+inputs:
+  url:
+    description: The site to check. Use your deploy preview URL on pull requests and the live URL on main.
+    required: true
+  fail-on:
+    description: Fail the job when a NEW finding at or above this severity appears compared with the baseline. One of critical, high, medium, low, none.
+    required: false
+    default: critical
+  baseline:
+    description: Path to the baseline check committed in the repo. The first run creates it if missing.
+    required: false
+    default: shipseo/before.json
+  max:
+    description: Maximum pages to crawl.
+    required: false
+    default: "500"
+  comment:
+    description: Comment the result on the pull request (needs pull-requests write permission).
+    required: false
+    default: "true"
+  version:
+    description: shipseo npm version to run.
+    required: false
+    default: latest
+
+outputs:
+  findings:
+    description: Total findings in this check.
+    value: ${{ steps.run.outputs.findings }}
+  new:
+    description: Findings new since the baseline.
+    value: ${{ steps.run.outputs.new }}
+  fixed:
+    description: Findings fixed since the baseline.
+    value: ${{ steps.run.outputs.fixed }}
+  report:
+    description: Path to the Markdown report.
+    value: ${{ steps.run.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+
+    - id: run
+      shell: bash
+      env:
+        URL: ${{ inputs.url }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        BASELINE: ${{ inputs.baseline }}
+        MAX: ${{ inputs.max }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        out="$(mktemp -d)"
+        if [ -f "$BASELINE" ]; then
+          echo "Baseline found at $BASELINE, re-checking its URLs plus discovery."
+          npx -y "shipseo@$VERSION" check "$URL" --max "$MAX" --out "$out" --quiet
+          npx -y "shipseo@$VERSION" diff "$BASELINE" "$out/before.json" > "$out/diff.md"
+          npx -y "shipseo@$VERSION" diff "$BASELINE" "$out/before.json" --json > "$out/diff.json"
+        else
+          echo "No baseline at $BASELINE. This run creates one; commit it to enable regression checks."
+          npx -y "shipseo@$VERSION" check "$URL" --max "$MAX" --out "$out" --quiet
+          echo '{"fixed":[],"new":[],"stillOpen":[],"borderline":[],"notRechecked":[],"fixedElsewhere":[]}' > "$out/diff.json"
+          echo "First ShipSEO run: baseline created. Commit \`$BASELINE\` to compare future runs against it." > "$out/diff.md"
+        fi
+        mkdir -p "$(dirname "$BASELINE")"
+        cp "$out/before.json" "$out/current.json"
+        node -e '
+          const fs=require("fs"); const d=JSON.parse(fs.readFileSync(process.argv[1])); const r=JSON.parse(fs.readFileSync(process.argv[2]));
+          const rank={critical:0,high:1,medium:2,low:3}; const failOn=process.argv[3];
+          const bad = failOn==="none" ? [] : d.new.filter(f=>rank[f.severity]<=rank[failOn]);
+          const o=`findings=${r.summary.findings}\nnew=${d.new.length}\nfixed=${d.fixed.length}\nbad=${bad.length}\n`;
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,o);
+          if(bad.length){console.error(`\n${bad.length} new finding(s) at or above ${failOn}:`); for(const f of bad) console.error(`  ${f.id}  ${f.url}\n    ${f.evidence}`);}
+        ' "$out/diff.json" "$out/before.json" "$FAIL_ON"
+        echo "report=$out/report.md" >> "$GITHUB_OUTPUT"
+        echo "diff=$out/diff.md" >> "$GITHUB_OUTPUT"
+        echo "dir=$out" >> "$GITHUB_OUTPUT"
+        {
+          echo "## ShipSEO"
+          echo
+          head -n 40 "$out/report.md" | sed -n '3,6p'
+          echo
+          cat "$out/diff.md"
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload report
+      uses: actions/upload-artifact@v4
+      with:
+        name: shipseo-report
+        path: |
+          ${{ steps.run.outputs.dir }}/report.md
+          ${{ steps.run.outputs.dir }}/before.json
+          ${{ steps.run.outputs.dir }}/diff.md
+        if-no-files-found: ignore
+
+    - name: Comment on pull request
+      if: ${{ inputs.comment == 'true' && github.event_name == 'pull_request' }}
+      uses: actions/github-script@v7
+      env:
+        DIFF: ${{ steps.run.outputs.diff }}
+        REPORT: ${{ steps.run.outputs.report }}
+        URL: ${{ inputs.url }}
+      with:
+        script: |
+          const fs = require('fs');
+          const diff = fs.readFileSync(process.env.DIFF, 'utf8');
+          const report = fs.readFileSync(process.env.REPORT, 'utf8');
+          const summary = report.split('\n').slice(2, 6).join('\n');
+          const marker = '<!-- shipseo -->';
+          const body = `${marker}\n### ShipSEO: ${process.env.URL}\n\n${summary}\n\n${diff}\n\n<details><summary>Full report</summary>\n\n${report.slice(0, 60000)}\n\n</details>`;
+          const { owner, repo } = context.repo;
+          const issue_number = context.payload.pull_request.number;
+          const existing = (await github.rest.issues.listComments({ owner, repo, issue_number, per_page: 100 })).data.find(c => c.body && c.body.startsWith(marker));
+          if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+          else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+
+    - name: Fail on new findings
+      if: ${{ steps.run.outputs.bad != '0' && inputs.fail-on != 'none' }}
+      shell: bash
+      run: |
+        echo "::error::${{ steps.run.outputs.bad }} new SEO finding(s) at or above '${{ inputs.fail-on }}'. See the ShipSEO comment or the job summary."
+        exit 1

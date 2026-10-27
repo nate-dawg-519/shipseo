@@ -35,7 +35,7 @@ No Python. No headless browser. No API keys. Node 20 and the site itself.
 |---|---|---|
 | **Check** `shipseo check <url>` | Anyone, no repo needed | A report: ship today, needs a decision, passed. Changes nothing |
 | **Fix** `/shipseo <url>` | Developers with the site's repo | One pull request with the before/after proof |
-| **Watch** `shipseo watch` | Teams who deploy often | A GitHub Actions workflow: comment on every PR, fail the build on regressions |
+| **Watch** `shipseo watch` | Teams who deploy often | A GitHub Actions workflow: comment on every PR, fail the build on regressions. See [docs/WATCH.md](docs/WATCH.md) |
 | **Deep** `shipseo connect` | Anyone who wants more than the free checks | Rankings, Core Web Vitals and AI search citations with your own keys, cheapest first |
 
 Run `shipseo` on its own and it asks which you want.
