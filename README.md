@@ -35,7 +35,7 @@ No Python. No headless browser. No API keys. Node 20 and the site itself.
 |---|---|---|
 | **Check** `shipseo check <url>` | Anyone, no repo needed | A report: ship today, needs a decision, passed. Changes nothing |
 | **Fix** `/shipseo <url>` | Developers with the site's repo | One pull request with the before/after proof |
-| **Watch** `shipseo watch` | Teams who deploy often | A GitHub Actions workflow: comment on every PR, fail the build on regressions. See [docs/WATCH.md](docs/WATCH.md) |
+| **Watch** `shipseo init <url>` | Teams who deploy often | A GitHub Actions workflow: comment on every PR, fail the build on regressions. See [docs/WATCH.md](docs/WATCH.md) |
 | **Deep** `shipseo connect` | Anyone who wants more than the free checks | Rankings, Core Web Vitals and AI search citations with your own keys, cheapest first |
 
 Run `shipseo` on its own and it asks which you want.
@@ -89,8 +89,9 @@ For a report with no repo changes: `/shipseo-audit https://example.com`.
 | `shipseo recheck <url> --base http://localhost:3100` | Fetch every URL from the baseline from a local build (any port), report them as the live site, write `after.json` |
 | `shipseo diff before.json after.json --attempted attempted.json` | Markdown table: fixed, fixed elsewhere, still open, new, borderline, not re-checked |
 | `shipseo checks` | List every check id |
+| `shipseo init <url>` | Write `.shipseo.json` (defaults for every command) and the Watch workflow into the repo. Never overwrites without `--force` |
 
-Options: `--max 500`, `--concurrency 8`, `--delay 500`, `--out shipseo`, `--profile news`, `--budget 1.00`, `--estimate`, `--no-deep`, `--full`, `--json`, `--quiet`. Exit code 2 means the origin was unreachable and nothing was written; a partial crawl (hit `--max`, sampled sitemap) is flagged in the summary and the report, never passed off as complete.
+Options: `--max 500`, `--concurrency 8`, `--delay 500`, `--out shipseo`, `--profile news`, `--budget 1.00`, `--estimate`, `--no-deep`, `--full`, `--json`, `--quiet`. Any of these, and the URL, can be set once in `.shipseo.json`; after `shipseo init https://example.com`, plain `shipseo check` does the right thing. Exit code 2 means the origin was unreachable and nothing was written; a partial crawl (hit `--max`, sampled sitemap) is flagged in the summary and the report, never passed off as complete.
 
 A 600-page site crawls in under 30 seconds. The crawler starts from the sitemap and the home page, follows internal links breadth-first, and status-checks every internal link target it finds.
 

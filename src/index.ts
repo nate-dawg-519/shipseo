@@ -14,6 +14,8 @@ export { parseRobots, isAllowed, isFullyBlocked } from "./robots.js";
 export { NetworkPolicy, HostNotAllowedError, guardedFetch, redact, redactKnownKeys, KEY_ENV_VARS } from "./network.js";
 export { DEEP_PROVIDERS, connectedDeepProviders, runDeep, loadDotEnv, FileCache, MemoryCache } from "./providers/index.js";
 export { PROVIDERS, renderConnect } from "./connect.js";
+export { loadConfig, init, renderWorkflow, CONFIG_FILE, WORKFLOW_FILE } from "./config.js";
+export type { ShipseoConfig, InitOptions, InitResult } from "./config.js";
 export * from "./types.js";
 
 export const VERSION = "0.3.0";

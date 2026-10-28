@@ -26,7 +26,7 @@ jobs:
           fail-on: critical
 ```
 
-`shipseo watch` prints the same block.
+`shipseo init https://your-site.com` writes this file, with the URL filled in, plus `.shipseo.json` holding the same defaults for local runs (`--fail-on high` and `--profile news` carry through). `shipseo watch` prints the block without writing anything.
 
 ## Deploy previews
 

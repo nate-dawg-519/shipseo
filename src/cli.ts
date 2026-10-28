@@ -6,6 +6,7 @@ import { diff, renderDiff } from "./diff.js";
 import { renderReport } from "./report.js";
 import type { CrawlResult } from "./types.js";
 import { redact, redactKnownKeys } from "./network.js";
+import { CONFIG_FILE, WORKFLOW_FILE, init, loadConfig, renderWorkflow } from "./config.js";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 
@@ -16,6 +17,10 @@ Four things it can do:
   /shipseo <url>                     Fix: in your agent, inside the site's repo. Opens one pull request with proof.
   shipseo watch                      Watch: run it on every deploy from GitHub Actions. Prints the workflow to add.
   shipseo connect                    Deep: connect your own keys for rankings, Core Web Vitals and AI search citations.
+
+Set up a repo once:
+  shipseo init <url>                 Write .shipseo.json (defaults for every command here) and the Watch workflow.
+                                     --profile news, --fail-on high|critical|none, --no-workflow, --force to overwrite
 
 Behind those:
   shipseo recheck <url> [options]    Re-check every URL from an earlier check (use with --base for a local build)
@@ -38,32 +43,14 @@ Options:
   --quiet            Phase lines only, no per-URL output
   --json             Print the result to stdout instead of writing files
 
+Any option, and the url, can be set once in .shipseo.json (see shipseo init). Flags win over the file.
+
 Exit codes: 0 ok, 1 usage or internal error, 2 origin unreachable (no report written)
 
 Privacy: ShipSEO only ever contacts the site you point it at (and, if you use --base, your local build).
 It sends nothing to the ShipSEO authors or anyone else, keeps no account, and has no telemetry.
 Reports are written to the output directory on this machine and nowhere else.
 Every request passes through a host allowlist; anything off-site is refused and counted in the report.
-`;
-
-const WATCH_WORKFLOW = `# .github/workflows/shipseo.yml
-name: ShipSEO
-on:
-  pull_request:
-  push:
-    branches: [main]
-jobs:
-  seo:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: nate-dawg-519/shipseo@v1
-        with:
-          url: https://your-site.com        # or the deploy preview URL from your host
-          fail-on: critical                 # critical | high | none
 `;
 
 /** The front door. Asks one question, then hands off to the matching command. */
@@ -80,7 +67,7 @@ What do you want to do?
 
   1  Check a site and get a report (changes nothing)
   2  Fix a site: open a pull request with proof (runs in your coding agent)
-  3  Watch a site on every deploy (GitHub Actions)
+  3  Watch a site on every deploy (GitHub Actions; writes the workflow into this repo)
   4  Connect your own keys for deeper checks
 
 `);
@@ -100,7 +87,10 @@ It checks the site, fixes what is safe in the repo, rebuilds, re-checks, and ope
 `);
       return [];
     }
-    if (choice === "3") return ["watch"];
+    if (choice === "3") {
+      const url = (await rl.question("Site URL (Enter to just print the workflow): ")).trim();
+      return url ? ["init", url] : ["watch"];
+    }
     if (choice === "4") return ["connect"];
     process.stdout.write(HELP);
     return [];
@@ -137,7 +127,8 @@ async function main() {
   const err = (m: string) => process.stderr.write(scrub(m) + "\n");
   const progress = flags.json ? () => {} : err;
   const log = flags.quiet || flags.json ? () => {} : err;
-  const outDir = typeof flags.out === "string" ? flags.out : "shipseo";
+  const config = loadConfig(process.cwd());
+  const outDir = typeof flags.out === "string" ? flags.out : (config.out ?? "shipseo");
 
   if (cmd === "help" || flags.help) {
     process.stdout.write(HELP);
@@ -155,9 +146,30 @@ async function main() {
 comments the before/after table on the PR, and fails the job when a new finding at or above fail-on appears.
 It runs on your own GitHub Actions minutes; nothing is sent anywhere else.
 
-${WATCH_WORKFLOW}
+# ${WORKFLOW_FILE}
+${renderWorkflow(config)}
+Or run \`shipseo init <url>\` in the repo to write this file and ${CONFIG_FILE} in one go.
 The action keeps its baseline in shipseo/before.json in the repo, so the first run only reports and later runs diff against it.
 `);
+    return;
+  }
+
+  if (cmd === "init") {
+    const failOn = flags["fail-on"];
+    if (failOn !== undefined && failOn !== "critical" && failOn !== "high" && failOn !== "none") throw new Error("--fail-on must be critical, high or none");
+    const r = init({
+      dir: process.cwd(),
+      url: rest[0],
+      profile: flags.profile === "news" ? "news" : flags.profile === "default" ? "default" : undefined,
+      failOn: failOn as "critical" | "high" | "none" | undefined,
+      max: flags.max ? Number(flags.max) : undefined,
+      workflow: !flags["no-workflow"],
+      force: Boolean(flags.force),
+    });
+    for (const f of r.written) process.stdout.write(`wrote ${f}\n`);
+    for (const f of r.skipped) process.stdout.write(`kept ${f} (exists; --force to overwrite)\n`);
+    if (!r.config.url) process.stdout.write(`no url yet: shipseo init <url>, or edit ${CONFIG_FILE}\n`);
+    else process.stdout.write(`\nNext: shipseo check (uses ${r.config.url})${r.written.includes(WORKFLOW_FILE) ? `, then commit ${WORKFLOW_FILE} to turn on Watch` : ""}\n`);
     return;
   }
 
@@ -174,21 +186,22 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
   }
 
   if (cmd === "check" || cmd === "crawl" || cmd === "recheck") {
-    const url = rest[0];
-    if (!url) throw new Error(`Usage: shipseo ${cmd} <url>`);
+    const url = rest[0] ?? config.url;
+    if (!url) throw new Error(`Usage: shipseo ${cmd} <url>  (or set "url" in ${CONFIG_FILE} with shipseo init)`);
+    const profileFlag = typeof flags.profile === "string" ? flags.profile : config.profile;
     const opts = {
       url: url.startsWith("http") ? url : `https://${url}`,
-      max: flags.max ? Number(flags.max) : undefined,
-      concurrency: flags.concurrency ? Number(flags.concurrency) : undefined,
+      max: flags.max ? Number(flags.max) : config.max,
+      concurrency: flags.concurrency ? Number(flags.concurrency) : config.concurrency,
       base: typeof flags.base === "string" ? flags.base : undefined,
-      delayMs: flags.delay ? Number(flags.delay) : undefined,
+      delayMs: flags.delay ? Number(flags.delay) : config.delay,
       urls: undefined as string[] | undefined,
       log,
       progress,
       deep: flags["no-deep"] ? false : undefined,
-      budgetUsd: flags.budget ? Number(flags.budget) : undefined,
+      budgetUsd: flags.budget ? Number(flags.budget) : config.budget,
       estimateOnly: Boolean(flags.estimate),
-      profile: flags.profile === "news" ? ("news" as const) : ("default" as const),
+      profile: profileFlag === "news" ? ("news" as const) : ("default" as const),
       cache: new FileCache(outDir),
     };
     loadDotEnv(process.cwd());

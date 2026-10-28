@@ -46,7 +46,9 @@ The key that `diff` and `attempted.json` use is `"<id> <url>"` with the trailing
 
 ## CLI
 
-Commands: `check` (alias `crawl`), `recheck`, `diff`, `checks`, `connect`, `watch`, and the no-argument front door.
+Commands: `check` (alias `crawl`), `recheck`, `diff`, `checks`, `connect`, `watch`, `init`, and the no-argument front door.
+
+`.shipseo.json` in the working directory supplies defaults for `url`, `out`, `max`, `concurrency`, `delay`, `profile`, `budget` and `failOn`. Flags win over the file. Keys may be added in a minor version, never renamed or removed.
 
 Exit codes: `0` success, `1` usage or internal error, `2` origin unreachable with nothing written.
 
