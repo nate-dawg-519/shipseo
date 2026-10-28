@@ -1,0 +1,17 @@
+# Launch posts
+
+Three versions of the same story for three rooms. Post them on the day the repo goes public and `npm publish` has run, in this order: Hacker News first (morning UK, so it catches the US waking up), Reddit an hour later, LinkedIn that afternoon. Every number comes from [`docs/proof/20-sites.md`](../proof/20-sites.md); if the sites have changed by launch day, re-run and update both.
+
+Link to use everywhere: the GitHub repo, not the landing page. People on HN and Reddit want the code; the landing page is for people who arrive from search later.
+
+- [`hn.md`](hn.md): Show HN title and the first comment. Short, specific, admits what went wrong.
+- [`reddit.md`](reddit.md): for r/SEO, r/webdev and r/TechSEO (one at a time, a day apart; the same text on the same day gets removed). Longer, more practical, answers the "yet another audit tool" objection up front.
+- [`linkedin.md`](linkedin.md): for your own feed. The story, no bullet lists, ends with the ask.
+
+Replies you will get, and the honest answers:
+
+- "Screaming Frog already does this." It finds the same things. It does not fix them, rebuild, re-crawl and open a pull request. If you are happy doing that part by hand, Screaming Frog is excellent.
+- "Why would I let an AI edit my site?" You do not have to. `shipseo check` is a report and changes nothing. Fix mode runs in your own coding agent, in a branch, and the PR only opens after a re-crawl of the local build shows the finding gone and nothing new broken. You review it like any other PR.
+- "Does it phone home?" No. Host allowlist in the crawler, the report lists every host contacted, no telemetry, no account. `SECURITY.md`.
+- "Half of these findings are trivial." Yes. The report says so: it leads with what is safe to ship today, then what needs a decision, then low priority. 543 findings on docs.github.com is seven rows in the first table, three of which are one template edit.
+- "You crawled my site without asking." 150 pages per site, eight requests in flight at most, an identifying user agent (`ShipSEO/0.3.0` with the repo URL), no repeat visits. It does not skip robots.txt-disallowed URLs, because telling you that a disallowed page is in your sitemap is one of the checks. Happy to remove any site from the write-up on request.

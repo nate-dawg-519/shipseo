@@ -18,7 +18,8 @@ export { loadConfig, init, renderWorkflow, CONFIG_FILE, WORKFLOW_FILE } from "./
 export type { ShipseoConfig, InitOptions, InitResult } from "./config.js";
 export * from "./types.js";
 
-export const VERSION = "0.3.0";
+import { VERSION } from "./version.js";
+export { VERSION };
 
 export async function audit(opts: CrawlOptions): Promise<CrawlResult> {
   const started = Date.now();

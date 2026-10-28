@@ -2,7 +2,7 @@
 
 **Every SEO tool produces a report. ShipSEO produces a pull request.**
 
-Built and tested on a 600-page production site. The first real run found 61 dead internal links, 17 wrong path prefixes and 333 leaked tracking tags in the article sources, and the fix was four lines in the generator. It has since been stress-tested against 20 public sites (Next.js, Astro, Svelte, Hugo, Docusaurus, WordPress, Shopify, Squarespace, Webflow, GOV.UK, the NHS, MDN, Stripe and more) with no crashes.
+Built and tested on a 600-page production site. The first real run found 61 dead internal links, 17 wrong path prefixes and 333 leaked tracking tags in the article sources, and the fix was four lines in the generator. It has since been run against 20 public sites (Next.js, Astro, Svelte, Hugo, Docusaurus, WordPress, Shopify, Squarespace, Webflow, GOV.UK, the NHS, MDN, Stripe and more): 3,000 pages, no crashes, and [a write-up of what it found and what it got wrong](docs/proof/20-sites.md).
 
 Website: [nate-dawg-519.github.io/shipseo](https://nate-dawg-519.github.io/shipseo/) (source in [`site/`](site/index.html))
 

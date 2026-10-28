@@ -3,7 +3,7 @@
 ## Checklist
 
 1. `npm test` green, `npm run build` clean.
-2. Version in five places: `package.json`, `src/index.ts`, `.claude-plugin/plugin.json`, the four `skills/*/SKILL.md`, the footer of `site/index.html`. `grep -rn "0\.3\.0" --include=*.json --include=*.ts --include=*.md --include=*.html . | grep -v node_modules` should list only those and the changelog.
+2. Version in five places: `package.json`, `src/version.ts`, `.claude-plugin/plugin.json`, the four `skills/*/SKILL.md`, the footer of `site/index.html`. `grep -rn "0\.3\.0" --include=*.json --include=*.ts --include=*.md --include=*.html . | grep -v node_modules` should list only those and the changelog.
 3. `CHANGELOG.md` heading for the version has no "(unreleased)".
 4. Commit, tag, push the tag: `git tag vX.Y.Z && git push origin main --tags`.
 5. `npm publish --access public` (first publish) or `npm publish`. The package ships `dist/`, `skills/` and `agents/`; `prepublishOnly` runs the build and the tests.

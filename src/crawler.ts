@@ -3,7 +3,9 @@ import { guardedFetch, HostNotAllowedError, NetworkPolicy } from "./network.js";
 import { looksLikeAsset, normaliseUrl, parsePage, sameSite } from "./page.js";
 import type { CrawlOptions, CrawlMeta, OriginVariant, PageData, RobotsTxt, SiteContext, SitemapInfo } from "./types.js";
 
-const DEFAULT_UA = "Mozilla/5.0 (compatible; ShipSEO/0.2; +https://github.com/nate-dawg-519/shipseo)";
+import { VERSION } from "./version.js";
+
+const DEFAULT_UA = `Mozilla/5.0 (compatible; ShipSEO/${VERSION}; +https://github.com/nate-dawg-519/shipseo)`;
 
 /** User agents probed against the home page to detect edge-level AI bot blocking. */
 export const AI_PROBE_AGENTS: Record<string, string> = {

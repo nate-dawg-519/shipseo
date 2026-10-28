@@ -36,6 +36,10 @@ Expected: `canonical.missing` moves from "still open" to "fixed" for all 119 pag
 
 WordPress sites keep titles and metadata in the database, so ShipSEO reports and hands over recipes rather than editing a repo. Crawled 150 pages on 25 October 2026: 88 findings, none critical; the notable ones were duplicate descriptions across localised pages and images without dimensions. Report-only mode is the expected outcome here, not a shortfall.
 
+## 4. Twenty public sites, 150 pages each
+
+A stress test of the crawler rather than a fix run: 3,000 pages, 17,983 link checks, no crashes, and four crawler bugs found and fixed before release. The per-site table, what stood out, and what the crawler got wrong first are in [`20-sites.md`](20-sites.md); three untouched reports are in [`20-sites/`](20-sites/).
+
 ## What counts as proof
 
 A run only goes in this folder when the finding was confirmed by hand, the fix is in the site's own conventions, and (for Fix mode) the re-check shows the finding gone with nothing new. A report is evidence that the crawler works; a merged pull request is evidence that the tool does what it says.
