@@ -150,7 +150,7 @@ The fix skill knows where metadata lives in Next.js (app and pages router), Astr
 |---|---|---|---|
 | Output | A verified pull request | Audit reports, scores, PDFs | Rewritten copy and plans |
 | Runtime | Node, no browser | Python venv, Playwright, Chromium | None (prompts) |
-| Checks are tested | 44, each with fire and silent fixtures (101 tests) | 1,000+ tests across 26 skills | No |
+| Checks are tested | 44, each with fire and silent fixtures (107 tests) | 1,000+ tests across 26 skills | No |
 | Works in Cursor and Codex | Yes | Claude Code only | Yes |
 | Breadth | Technical SEO and AI crawler access | Everything, including local, e-commerce, Google APIs | Content and copywriting |
 

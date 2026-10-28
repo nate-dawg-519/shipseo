@@ -23,7 +23,7 @@ ShipSEO 0.3.0 is the last release before 1.0. It adds the three modes around the
 
 **Privacy, enforced.** Every request goes through a host allowlist: the site you point it at, your local build, and any provider you connected. Anything else is refused before it is sent, and the report lists the hosts contacted. Credentials are scrubbed from every report, log and error. No telemetry, no account. `SECURITY.md` has the detail.
 
-**New checks.** `images.dimensions-missing` and four hreflang checks (invalid codes such as `en-UK`, missing self-reference, non-reciprocal pairs, dead alternates). `--profile news` allows headline-length titles. 44 checks, each with a fixture that makes it fire and one that keeps it silent, 101 tests.
+**New checks.** `images.dimensions-missing` and four hreflang checks (invalid codes such as `en-UK`, missing self-reference, non-reciprocal pairs, dead alternates). `--profile news` allows headline-length titles. 44 checks, each with a fixture that makes it fire and one that keeps it silent, 107 tests.
 
 **Frozen.** `docs/CONTRACT.md` lists what will not change without a major version: check ids, the finding shape, `before.json`, the finding key, CLI commands and exit codes, the Action's inputs and the `SHIPSEO_*` variables. A test fails the build if any of it drifts.
 
