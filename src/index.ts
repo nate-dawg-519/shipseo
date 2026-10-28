@@ -16,7 +16,7 @@ export { DEEP_PROVIDERS, connectedDeepProviders, runDeep, loadDotEnv, FileCache,
 export { PROVIDERS, renderConnect } from "./connect.js";
 export * from "./types.js";
 
-export const VERSION = "0.2.1";
+export const VERSION = "0.3.0";
 
 export async function audit(opts: CrawlOptions): Promise<CrawlResult> {
   const started = Date.now();
