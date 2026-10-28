@@ -70,18 +70,27 @@ export function guardedFetch(policy: NetworkPolicy): typeof fetch {
   };
 }
 
-/** Patterns that look like credentials. Used to scrub anything we write to disk or print. */
+/**
+ * Patterns that look like credentials. Used to scrub anything we write to disk or print.
+ * Tuned on real sites: a URL slug such as /keegan-michael-key-interview/ or a JSON map entry
+ * "…/api-token": 200 must survive, and the output must stay valid JSON.
+ */
 const SECRET_PATTERNS: RegExp[] = [
-  /\b(sk|pk|rk|key|token|api[_-]?key|secret|bearer)[_-]?[A-Za-z0-9_\-]{16,}\b/gi,
-  /\b[A-Za-z0-9_\-]{32,}\b/g, // long opaque tokens
-  /(api[_-]?key|token|secret|password|authorization)(["']?\s*[:=]\s*["']?)([^"'\s&]+)/gi,
-  /([?&](api[_-]?key|key|token|access_token|auth)=)([^&\s]+)/gi,
+  // prefixed opaque tokens: sk_live_…, ghp_…, key_…; the tail has no hyphens and at least one digit
+  /\b(sk|pk|rk|key|token|api[_-]?key|secret|bearer)[_-](?=[A-Za-z0-9_]*\d)[A-Za-z0-9_]{16,}\b/g,
+  // key: value / key=value, where the value is credential-shaped: 8+ chars, at least one digit, not a number
+  /\b(api[_-]?key|token|secret|password|authorization)(["']?\s*[:=]\s*["']?)(?=[A-Za-z0-9_\-.]*\d)(?![0-9.]+(?:[^A-Za-z0-9_\-.]|$))([A-Za-z0-9_\-.]{8,})/gi,
+  // query strings: ?key=…&token=…
+  /([?&](api[_-]?key|key|token|access_token|auth)=)([^&\s"']+)/gi,
+  // Authorization: Bearer <token>
+  /(\bbearer\s+)([A-Za-z0-9_\-.=]{16,})/gi,
 ];
 
 /** Replace anything that looks like a credential with [redacted]. Safe to call on any string before logging or saving. */
 export function redact(text: string): string {
   let out = text;
-  out = out.replace(SECRET_PATTERNS[2], (_m, k: string, sep: string) => `${k}${sep}[redacted]`);
+  out = out.replace(SECRET_PATTERNS[1], (_m, k: string, sep: string) => `${k}${sep}[redacted]`);
+  out = out.replace(SECRET_PATTERNS[2], (_m, pre: string) => `${pre}[redacted]`);
   out = out.replace(SECRET_PATTERNS[3], (_m, pre: string) => `${pre}[redacted]`);
   out = out.replace(SECRET_PATTERNS[0], "[redacted]");
   return out;

@@ -6,6 +6,8 @@ Security and privacy, so "nothing leaves your machine" is enforced rather than p
 - A network policy in front of every request: the target site, the local build and connected providers are the only hosts the crawler will contact. Off-site requests are refused and counted; the report lists the hosts contacted.
 - Page identity is the full origin: a sitemap entry on the same hostname but another port is no longer crawled as a page.
 - Anything that looks like a credential, and the value of any known key variable, is scrubbed from reports, JSON, logs and error messages.
+- A redirect that leaves the site (`/chat` to Discord, `/login` to GitHub, a PDF on a CDN) is recorded as the redirect it is, not as a dead link, and the other host is never contacted. The report counts them separately from refused requests.
+- The credential scrubber no longer rewrites URL slugs that happen to contain "key" or "token", and cannot break the JSON it scrubs. Both found by re-running the 20-site stress test on this release.
 - `SECURITY.md`, a privacy statement in the README and in `--help`.
 - The landing page self-hosts its two fonts (SIL OFL, licences included); it makes no third-party requests.
 

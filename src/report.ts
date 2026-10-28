@@ -183,7 +183,12 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
     L.push(`- Origin variants (http, www): ${bad.length ? `${bad.length} of ${ctx.originVariants.length} need a redirect fix` : "all reach the site in one hop"}`);
   }
   if (ctx.crawl.linkTargets) L.push(`- Internal link targets checked: ${ctx.crawl.linkTargetsChecked} of ${ctx.crawl.linkTargets}`);
-  L.push(`- Hosts contacted: ${ctx.crawl.allowedHosts.join(", ")}${ctx.crawl.refusedRequests ? `; ${ctx.crawl.refusedRequests} off-site request${ctx.crawl.refusedRequests === 1 ? "" : "s"} refused` : "; nothing off-site"}`);
+  const off = ctx.crawl.offsiteRedirects ?? 0;
+  const refusedOther = ctx.crawl.refusedRequests - off;
+  const parts: string[] = [];
+  if (off) parts.push(`${off} redirect${off === 1 ? "" : "s"} left the site and ${off === 1 ? "was" : "were"} not followed`);
+  if (refusedOther) parts.push(`${refusedOther} off-site request${refusedOther === 1 ? "" : "s"} refused`);
+  L.push(`- Hosts contacted: ${ctx.crawl.allowedHosts.join(", ")}${parts.length ? `; ${parts.join("; ")}` : "; nothing off-site"}`);
   L.push("");
 
   if (result.deep) {

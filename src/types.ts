@@ -126,6 +126,8 @@ export interface CrawlMeta {
   allowedHosts: string[];
   /** Requests refused by the network policy (should be 0; a sitemap pointing off-site is the usual cause) */
   refusedRequests: number;
+  /** Redirects that left the site and were not followed (counted inside refusedRequests). */
+  offsiteRedirects?: number;
   requestsByHost: Record<string, number>;
 }
 

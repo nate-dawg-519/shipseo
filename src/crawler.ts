@@ -75,6 +75,7 @@ async function fetchFollowing(f: FetchImpl, url: string, ua: string, timeoutMs: 
   let current = url;
   const started = Date.now();
   let retried = false;
+  let lastRedirect = 0;
   for (let hop = 0; hop < 10; hop++) {
     const ac = new AbortController();
     // The deadline covers headers AND body. A server that sends headers then stalls must not hold a worker.
@@ -100,6 +101,7 @@ async function fetchFollowing(f: FetchImpl, url: string, ua: string, timeoutMs: 
         const next = normaliseUrl(res.headers.get("location")!, current);
         if (!next) return { finalUrl: current, status: res.status, chain, headers: res.headers, body: "", ms: Date.now() - started };
         chain.push(current);
+        lastRedirect = res.status;
         current = next;
         await res.body?.cancel().catch(() => {});
         continue;
@@ -123,6 +125,11 @@ async function fetchFollowing(f: FetchImpl, url: string, ua: string, timeoutMs: 
     } catch (e) {
       clearTimeout(timer);
       if (e instanceof HostNotAllowedError) {
+        // A redirect that leaves the site (/chat -> discord.gg, /login -> github.com, a PDF on a CDN) is the
+        // site's choice, not a dead link. Report the redirect itself and stop there; we never contact the other host.
+        if (chain.length && lastRedirect) {
+          return { finalUrl: current, status: lastRedirect, chain, headers: null, body: "", ms: Date.now() - started, error: `redirects off-site to ${new URL(current).host}` };
+        }
         return { finalUrl: current, status: 0, chain, headers: null, body: "", ms: Date.now() - started, error: "refused: host not allowed" };
       }
       const err = e as Error & { cause?: { code?: string } };
@@ -347,6 +354,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const pages: PageData[] = [];
   const linkStatus: Record<string, number> = {};
   const linkFinal: Record<string, string> = {};
+  let offsiteRedirects = 0;
   const seenPages = new Set<string>();
 
   const fetchPage = async (url: string) => {
@@ -387,6 +395,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     linkStatus[url] = res.status;
     linkStatus[finalUrl] = res.status;
     if (res.chain.length) linkFinal[url] = finalUrl;
+    if (res.error?.startsWith("redirects off-site")) offsiteRedirects++;
     if (res.status === 200 && /html/i.test(contentType)) {
       const parsed = parsePage(res.body, finalUrl);
       parsed.internalLinks = parsed.internalLinks.map(toIdentity);
@@ -445,6 +454,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
       const res = await fetchFollowing(f, toFetch(url), ua, timeoutMs, false);
       linkStatus[url] = res.status;
       if (res.chain.length) linkFinal[url] = toIdentity(res.finalUrl);
+      if (res.error?.startsWith("redirects off-site")) offsiteRedirects++;
       checked++;
       if (checked % 100 === 0) progress(`  ${checked}/${targetList.length} linked urls checked`);
       // Circuit breaker: if the target host stops answering, do not spend hours on timeouts.
@@ -488,6 +498,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     linkCheckAborted,
     allowedHosts: policy.allowed(),
     refusedRequests: policy.refused.length,
+    offsiteRedirects,
     requestsByHost: Object.fromEntries(policy.counts),
   };
 

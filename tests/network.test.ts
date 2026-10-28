@@ -51,6 +51,31 @@ describe("network policy", () => {
       await site.close();
     }
   });
+
+  it("a link or sitemap URL that redirects off-site is a redirect, not a broken link, and the other host is never contacted", async () => {
+    // "localhost" is off-policy for a 127.0.0.1 site. Nothing listens on port 1, so if the crawler ever follows the hop it will show as status 0.
+    const site = await serve((origin) => ({
+      "/sitemap.xml": { body: `<urlset><url><loc>${origin}/</loc></url><url><loc>${origin}/legal/pds</loc></url></urlset>` },
+      "/": { body: `<html lang='en'><head><title>Off-site redirect fixture home</title></head><body><h1>x</h1><a href="/chat">chat</a><a href="/gone">gone</a></body></html>` },
+      "/chat": { status: 302, headers: { location: "http://localhost:1/invite/abc" } },
+      "/legal/pds": { status: 301, headers: { location: "http://localhost:1/doc.pdf" } },
+    }));
+    try {
+      const r = await audit({ url: site.origin + "/", max: 5 });
+      expect(r.context.linkStatus[site.origin + "/chat"]).toBe(302);
+      expect(r.context.linkStatus[site.origin + "/gone"]).toBe(404);
+      const broken = r.findings.find((f) => f.id === "links.broken-internal");
+      expect(broken?.evidence).toContain("/gone");
+      expect(broken?.evidence).not.toContain("/chat");
+      expect(r.findings.some((f) => f.id === "links.redirected-internal")).toBe(false);
+      expect(r.findings.some((f) => f.id === "http.not-200" && f.url.includes("/legal/pds"))).toBe(false);
+      expect(r.context.crawl.offsiteRedirects).toBe(2);
+      expect(r.context.crawl.allowedHosts).toEqual(["127.0.0.1"]);
+      expect(Object.keys(r.context.crawl.requestsByHost ?? {})).toEqual(["127.0.0.1"]);
+    } finally {
+      await site.close();
+    }
+  });
 });
 
 describe("redaction", () => {
@@ -61,6 +86,31 @@ describe("redaction", () => {
     expect(redact("a normal sentence with the word key in it")).toBe("a normal sentence with the word key in it");
     const env = { SHIPSEO_HAIMAKER_KEY: "hm-secret-value-9" } as NodeJS.ProcessEnv;
     expect(redactKnownKeys("error calling hm-secret-value-9 endpoint", env)).toBe("error calling [redacted] endpoint");
+  });
+
+  it("leaves URL slugs and JSON maps alone, and keeps JSON valid", () => {
+    // Every one of these came from a real crawl.
+    const slugs = [
+      "https://www.squarespace.com/press-releases/2016/2/3/keegan-michael-key-joins-squarespace",
+      "https://stripe.com/resources/more/starting-a-business-key-steps-and-considerations",
+      "https://university.webflow.com/glossary/adobe-fonts-api-token",
+      "https://example.com/blog/secret-santa-generator-for-remote-teams",
+      "https://ghost.org/images/integrations/token-management.webp",
+    ];
+    for (const u of slugs) expect(redact(u)).toBe(u);
+    const result = {
+      linkStatus: { "https://university.webflow.com/glossary/adobe-fonts-api-token": 200, "https://example.com/token": 404 },
+      evidence: 'Title "API key management | Docs" is shared by 7 pages',
+      leaked: "x-api-key: AKIAIOSFODNN7EXAMPLE12",
+    };
+    const scrubbed = redact(JSON.stringify(result, null, 2));
+    const parsed = JSON.parse(scrubbed);
+    expect(parsed.linkStatus["https://university.webflow.com/glossary/adobe-fonts-api-token"]).toBe(200);
+    expect(parsed.evidence).toBe(result.evidence);
+    expect(parsed.leaked).toBe("x-api-key: [redacted]");
+    expect(redact("Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123")).toContain("[redacted]");
+    expect(redact('"password": "hunter2"')).toBe('"password": "hunter2"'); // too short to be a credential we can tell apart from a word
+    expect(redact('"password": "c0rrect-h0rse-battery-staple"')).toBe('"password": "[redacted]"');
   });
 });
 
