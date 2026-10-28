@@ -66,8 +66,60 @@ export function guardedFetch(policy: NetworkPolicy): typeof fetch {
   return async (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
     policy.check(url);
-    return fetch(input, init);
+    try {
+      return await fetch(input, init);
+    } catch (e) {
+      // Node's fetch caps response headers at 16 KB. Some sites (large CSP and cookie headers) exceed it and
+      // would read as dead. Fall back to node:http(s) with a bigger cap for that one request; the policy check above still applies.
+      if (errorCode(e) === "UND_ERR_HEADERS_OVERFLOW") return bigHeaderFetch(url, init);
+      throw e;
+    }
   };
+}
+
+function errorCode(e: unknown): string | undefined {
+  const err = e as { code?: string; cause?: { code?: string } };
+  return err?.cause?.code ?? err?.code;
+}
+
+const BIG_HEADER_BYTES = 512 * 1024;
+
+/** A minimal fetch over node:http(s) that tolerates large response headers. Never follows redirects. */
+async function bigHeaderFetch(url: string, init?: RequestInit): Promise<Response> {
+  const [{ request: httpRequest }, { request: httpsRequest }, { Readable }] = await Promise.all([import("node:http"), import("node:https"), import("node:stream")]);
+  const u = new URL(url);
+  const headers: Record<string, string> = {};
+  if (init?.headers) new Headers(init.headers).forEach((v, k) => (headers[k] = v));
+  return new Promise<Response>((resolve, reject) => {
+    const req = (u.protocol === "https:" ? httpsRequest : httpRequest)(
+      u,
+      { method: init?.method ?? "GET", headers, maxHeaderSize: BIG_HEADER_BYTES },
+      (res) => {
+        const h = new Headers();
+        for (const [k, v] of Object.entries(res.headers)) {
+          if (v === undefined) continue;
+          if (Array.isArray(v)) for (const x of v) h.append(k, x);
+          else h.set(k, v);
+        }
+        const status = res.statusCode ?? 0;
+        const body = status === 204 || status === 304 ? null : (Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>);
+        resolve(new Response(body, { status, statusText: res.statusMessage ?? "", headers: h }));
+      },
+    );
+    req.on("error", reject);
+    const signal = init?.signal;
+    if (signal) {
+      if (signal.aborted) req.destroy(abortError());
+      else signal.addEventListener("abort", () => req.destroy(abortError()), { once: true });
+    }
+    req.end();
+  });
+}
+
+function abortError(): Error {
+  const e = new Error("This operation was aborted");
+  e.name = "AbortError";
+  return e;
 }
 
 /**

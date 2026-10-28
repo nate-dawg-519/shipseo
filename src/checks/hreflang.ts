@@ -1,9 +1,11 @@
 import type { Check, Finding } from "../types.js";
 import { htmlPages, pageFinding, trimUrl } from "./helpers.js";
 
-const LANG_RE = /^(x-default|[a-z]{2,3}(-[a-z]{2}|-[0-9]{3})?)$/i;
+// language, optional ISO 15924 script (Hans, Hant, Latn, Cyrl), optional ISO 3166 region or UN M.49 area: zh-Hans, zh-Hant-TW, sr-Latn-RS, es-419
+const LANG_RE = /^(x-default|[a-z]{2,3}(-[a-z]{4})?(-[a-z]{2}|-[0-9]{3})?)$/i;
 /** Shaped like a region code but not one: the mistakes that show up in the wild. GB is the United Kingdom. */
-const BAD_REGIONS = new Set(["UK", "EU", "EN", "LA", "UN", "XX"]);
+// Not ISO 3166 countries, however often they appear: UK (use GB), EU, EN, UN, XX. LA is Laos and is fine.
+const BAD_REGIONS = new Set(["UK", "EU", "EN", "UN", "XX"]);
 
 function validCode(code: string): boolean {
   if (!LANG_RE.test(code)) return false;

@@ -194,7 +194,20 @@ async function loadSitemap(
   ua: string,
   timeoutMs: number,
   log: (m: string) => void,
+  policy?: NetworkPolicy,
 ): Promise<SitemapInfo> {
+  // A sitemap is allowed to live on another host (robots.txt "Sitemap:" line, or a redirect to a CDN); Google follows both.
+  // We follow it too, for the sitemap only, and the host shows up in "Hosts contacted".
+  const fetchSitemap = async (url: string): Promise<FetchResult> => {
+    let res = await fetchFollowing(f, swapOrigin(url, origin, fetchOrigin), ua, timeoutMs);
+    if (policy && res.error && (res.error.startsWith("redirects off-site") || res.error === "refused: host not allowed")) {
+      const host = new URL(res.finalUrl).hostname;
+      log(`sitemap is served from ${host}; fetching it from there`);
+      policy.allow(res.finalUrl);
+      res = await fetchFollowing(f, res.finalUrl, ua, timeoutMs);
+    }
+    return res;
+  };
   const candidates = [...robots.sitemaps, new URL("/sitemap.xml", origin).toString(), new URL("/sitemap_index.xml", origin).toString()];
   const tried: string[] = [];
   const statuses: Record<string, number> = {};
@@ -214,7 +227,7 @@ async function loadSitemap(
     if (seen.has(cand)) continue;
     seen.add(cand);
     tried.push(cand);
-    const res = await fetchFollowing(f, swapOrigin(cand, origin, fetchOrigin), ua, timeoutMs);
+    const res = await fetchSitemap(cand);
     statuses[cand] = res.status;
     if (res.status !== 200) continue;
     const body = res.body.trim();
@@ -226,7 +239,7 @@ async function loadSitemap(
       const children = extractLocs(body).slice(0, 20);
       log(`sitemap index with ${children.length} child sitemaps`);
       for (const child of children) {
-        const c = await fetchFollowing(f, swapOrigin(child, origin, fetchOrigin), ua, timeoutMs);
+        const c = await fetchSitemap(child);
         statuses[child] = c.status;
         if (c.status === 200) {
           for (const u of extractLocs(c.body)) urls.add(swapOrigin(u, fetchOrigin, origin));
@@ -325,7 +338,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     bytes: llmsBody.length,
   };
 
-  const sitemap = await loadSitemap(f, robots, origin, fetchOrigin, ua, timeoutMs, log);
+  const sitemap = await loadSitemap(f, robots, origin, fetchOrigin, ua, timeoutMs, log, policy);
   progress(sitemap.found ? `sitemap: ${sitemap.urlCount} urls from ${sitemap.source}` : "sitemap: not found");
 
   const sitemapSet = new Set(sitemap.urls.map((u) => u.replace(/\/$/, "")));

@@ -126,3 +126,47 @@ describe("cli front door", () => {
     expect(ids.length).toBeGreaterThanOrEqual(39);
   });
 });
+
+describe("awkward servers", () => {
+  it("reads a page whose response headers exceed Node's 16 KB fetch limit", async () => {
+    const site = await serve({
+      "/": {
+        headers: { "content-security-policy": "default-src 'self' " + Array.from({ length: 700 }, (_, i) => `https://cdn${i}.example.com`).join(" ") },
+        body: "<html lang='en'><head><title>Big header page that must still be read</title></head><body><h1>x</h1></body></html>",
+      },
+    });
+    try {
+      const r = await audit({ url: site.origin + "/", max: 2 });
+      const home = r.context.pages.find((p) => p.url === site.origin + "/");
+      expect(home?.status).toBe(200);
+      expect(home?.title).toContain("Big header page");
+    } finally {
+      await site.close();
+    }
+  });
+
+  it("follows a sitemap that redirects to another host, for the sitemap only, and lists that host", async () => {
+    // The CDN is the same server reached as "localhost", which the 127.0.0.1 policy would otherwise refuse.
+    const site = await serve((origin) => {
+      const cdn = origin.replace("127.0.0.1", "localhost");
+      return {
+        "/robots.txt": { body: `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n` },
+        "/sitemap.xml": { status: 302, headers: { location: `${cdn}/cdn/sitemap.xml` } },
+        "/cdn/sitemap.xml": { body: `<urlset><url><loc>${origin}/</loc></url><url><loc>${origin}/about/</loc></url></urlset>` },
+        "/": { body: "<html lang='en'><head><title>Off-site sitemap fixture home</title></head><body><h1>x</h1></body></html>" },
+        "/about/": { body: "<html lang='en'><head><title>Off-site sitemap fixture about</title></head><body><h1>x</h1></body></html>" },
+      };
+    });
+    try {
+      const r = await audit({ url: site.origin + "/", max: 5 });
+      expect(r.context.sitemap.found).toBe(true);
+      expect(r.context.sitemap.urlCount).toBe(2);
+      expect(r.findings.some((f) => f.id === "sitemap.missing")).toBe(false);
+      expect(r.context.crawl.allowedHosts.sort()).toEqual(["127.0.0.1", "localhost"]);
+      // Pages are still only ever fetched from the site itself.
+      expect(r.context.pages.every((p) => p.url.startsWith(site.origin))).toBe(true);
+    } finally {
+      await site.close();
+    }
+  });
+});

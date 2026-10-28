@@ -186,7 +186,7 @@ describe("good fixture", () => {
   });
 
   it("crawled every sitemap URL", () => {
-    expect(result.summary.pages).toBe(3);
+    expect(result.summary.pages).toBe(6);
   });
 });
 

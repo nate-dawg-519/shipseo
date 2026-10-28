@@ -3,7 +3,16 @@ import { page, type Site } from "../helpers/server.js";
 const ORG = JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Brand", url: "https://example.com" });
 
 export function goodSite(origin: string): Site {
-  const urls = ["/", "/about/", "/pricing/"];
+  const urls = ["/", "/about/", "/pricing/", "/zh-hans/", "/zh-hant-tw/", "/sr-latn-rs/"];
+  // A correct hreflang set using script subtags and a UN M.49 area. Every page lists the whole set, itself included.
+  const set = [
+    { lang: "zh-Hans", href: `${origin}/zh-hans/` },
+    { lang: "zh-Hant-TW", href: `${origin}/zh-hant-tw/` },
+    { lang: "sr-Latn-RS", href: `${origin}/sr-latn-rs/` },
+    { lang: "es-419", href: `${origin}/sr-latn-rs/` },
+    { lang: "lo-LA", href: `${origin}/zh-hans/` },
+    { lang: "x-default", href: `${origin}/zh-hans/` },
+  ];
   return {
     "/robots.txt": { body: `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n` },
     "/llms.txt": { body: `# Brand\n\n> A test site.\n\n## Pages\n\n- [About](${origin}/about/): who we are\n` },
@@ -16,7 +25,7 @@ export function goodSite(origin: string): Site {
         description: "The home page of a test fixture that should produce no findings at all when crawled by ShipSEO.",
         canonical: `${origin}/`,
         jsonLd: [ORG],
-        links: ["/about/", "/pricing/"],
+        links: ["/about/", "/pricing/", "/zh-hans/", "/zh-hant-tw/", "/sr-latn-rs/"],
         images: ['<img src="/a.png" alt="A described image" width="600" height="400">'],
       }),
     },
@@ -34,6 +43,36 @@ export function goodSite(origin: string): Site {
         description: "Plans and prices for the fixture, with a description that is distinct from every other page on the site.",
         canonical: `${origin}/pricing/`,
         links: ["/", "/about/"],
+      }),
+    },
+    "/zh-hans/": {
+      body: page({
+        title: "简体中文页面 | Brand",
+        description: "The simplified Chinese page of the fixture, part of a correct hreflang set with script subtags that must pass.",
+        canonical: `${origin}/zh-hans/`,
+        lang: "zh-Hans",
+        hreflang: set,
+        links: ["/"],
+      }),
+    },
+    "/zh-hant-tw/": {
+      body: page({
+        title: "繁體中文（台灣）頁面 | Brand",
+        description: "The traditional Chinese page for Taiwan, listing the same hreflang set as its siblings so reciprocity holds.",
+        canonical: `${origin}/zh-hant-tw/`,
+        lang: "zh-Hant-TW",
+        hreflang: set,
+        links: ["/"],
+      }),
+    },
+    "/sr-latn-rs/": {
+      body: page({
+        title: "Srpska stranica latinicom | Brand",
+        description: "The Serbian Latin-script page for Serbia, the third member of the fixture's hreflang set, also es-419 here.",
+        canonical: `${origin}/sr-latn-rs/`,
+        lang: "sr-Latn-RS",
+        hreflang: set,
+        links: ["/"],
       }),
     },
   };
