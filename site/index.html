@@ -196,6 +196,18 @@ p code, li code, dd code, td code, summary code { font-size: .82em; background: 
 .finding .k { color: #9fb6ff; } .finding .s { color: #a9e5be; } .finding .b { color: #f5c97a; }
 .finding figcaption { font-size: 14px; color: var(--ink-3); margin-top: 10px; }
 
+/* modes */
+.modes { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+@media (min-width: 700px) { .modes { grid-template-columns: 1fr 1fr; } }
+.mode { background: var(--sheet); padding: 26px 28px 24px; display: grid; gap: 10px; align-content: start; }
+.mode .who { font: 500 12px "Martian Mono", monospace; font-variation-settings: "wdth" 87.5; color: var(--ink-3); letter-spacing: .02em; text-transform: uppercase; }
+.mode h3 { margin: 0; font-size: 22px; letter-spacing: -.015em; font-weight: 720; }
+.mode h3 span { color: var(--ink-3); font-weight: 450; }
+.mode p { margin: 0; color: var(--ink-2); font-size: 15.5px; line-height: 1.5; }
+.mode pre { margin: 8px 0 0; background: var(--code-bg); color: var(--code-ink); border-radius: 8px; padding: 11px 14px; font-size: 12.5px; line-height: 1.6; overflow-x: auto; }
+.mode pre .d { color: var(--code-dim); }
+.mode .price { font-size: 13.5px; color: var(--ink-3); }
+
 /* install */
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--rule); margin-bottom: 20px; }
 .tab {
@@ -249,6 +261,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
       ShipSEO
     </a>
     <nav aria-label="Sections">
+      <a href="#modes">Four modes</a>
       <a href="#run">How a run goes</a>
       <a href="#proof">Proof</a>
       <a href="#checks">Checks</a>
@@ -282,7 +295,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
       <p class="lede">ShipSEO crawls your live site, finds where each problem lives in your code, fixes it, rebuilds, and <strong>crawls the build again to prove the fix worked</strong>. Then it opens one pull request with the before and after. You review it like any other change.</p>
       <div class="get">
         <div class="cmd"><code id="c1">npx skills add nate-dawg-519/shipseo</code><button class="copy" data-copy="c1">Copy</button></div>
-        <p class="alt">Works in Claude Code, Cursor and Codex. Node 20, nothing else. Free, MIT licence.</p>
+        <p class="alt">Works in Claude Code, Cursor and Codex. Node 20, nothing else. Free, MIT licence. Talks only to your site.</p>
       </div>
     </div>
   </section>
@@ -302,6 +315,45 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
       <div class="row"><span class="them">"Fix your broken links"</span><span class="us">The dead URL, why it's dead and the live one to use</span></div>
       <div class="row"><span class="them">Every suggestion treated as equal</span><span class="us">Safe fixes applied, judgement calls left to you</span></div>
       <div class="row"><span class="them">No idea if the change worked</span><span class="us">No pull request until a re-crawl shows the problem gone</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="modes" aria-labelledby="modes-h">
+  <div class="wrap">
+    <div>
+      <h2 id="modes-h">Four ways in, one crawler</h2>
+      <p class="intro">Start with a report if you only want to look. Hand it the repo when you want the fixes. Put it in CI so it stays fixed. Add your own keys when you want more than the free checks can see. Run <code>shipseo</code> on its own and it asks which.</p>
+    </div>
+    <div class="modes">
+      <article class="mode">
+        <span class="who">Anyone, no repo needed</span>
+        <h3>Check <span>/ report only</span></h3>
+        <p>Crawls the site, writes a report that opens with what to ship today, what needs a decision and what passed. Changes nothing.</p>
+        <pre><span class="d">$</span> npx shipseo check https://your-site.com</pre>
+      </article>
+      <article class="mode">
+        <span class="who">Developers with the site's repo</span>
+        <h3>Fix <span>/ one pull request</span></h3>
+        <p>In Claude Code, Cursor or Codex. Finds the source of each finding, fixes it there, rebuilds, re-crawls, and opens one PR with the before and after as its body.</p>
+        <pre><span class="d">&gt;</span> /shipseo https://your-site.com</pre>
+      </article>
+      <article class="mode">
+        <span class="who">Teams who deploy often</span>
+        <h3>Watch <span>/ GitHub Action</span></h3>
+        <p>Checks the URL on every pull request, comments the diff since the last run, and fails the job when something new appears at the severity you choose.</p>
+        <pre>- uses: nate-dawg-519/shipseo@v1
+  with:
+    url: https://your-site.com
+    fail-on: high</pre>
+      </article>
+      <article class="mode">
+        <span class="who">Your own keys, your own budget</span>
+        <h3>Deep <span>/ rankings, vitals, AI citations</span></h3>
+        <p>Core Web Vitals from PageSpeed, rankings and AI Overview citations from DataForSEO, whether ChatGPT, Claude and Gemini cite you via haimaker. Cheapest provider first, capped by <code>--budget</code>, priced before it runs with <code>--estimate</code>.</p>
+        <pre><span class="d">$</span> shipseo connect</pre>
+        <span class="price">Optional. The free checks never need a key.</span>
+      </article>
     </div>
   </div>
 </section>
@@ -397,7 +449,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
   <div class="wrap split">
     <div>
       <h2 id="install-h">Install</h2>
-      <p class="intro">Pick the line for your setup. Then open your site's repository and run <code>/shipseo https://your-site.com</code>.</p>
+      <p class="intro">Pick the line for your setup. For a report, the crawler alone is enough. For the pull request, open your site's repository in your agent and run <code>/shipseo https://your-site.com</code>.</p>
     </div>
     <div>
       <div class="tabs" role="tablist" aria-label="Install options">
@@ -432,7 +484,7 @@ cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</
 <section class="sec" aria-labelledby="cmp-h">
   <div class="wrap">
     <h2 id="cmp-h">Where it fits</h2>
-    <p class="intro">ShipSEO does technical SEO and nothing else. If you want keyword research, Core Web Vitals or local listings, use it alongside a broader audit.</p>
+    <p class="intro">ShipSEO does technical SEO and the plumbing around it. If you want keyword research, content strategy or local listings, use it alongside a broader audit.</p>
     <div class="tablewrap">
       <table>
         <thead><tr><th scope="col"></th><th scope="col" class="us">ShipSEO</th><th scope="col">claude-seo</th><th scope="col">Prompt-only skill packs</th></tr></thead>
@@ -441,7 +493,8 @@ cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</
           <tr><th scope="row">Checks its own work</th><td class="us">Yes, rebuilds and re-crawls</td><td>No</td><td>No</td></tr>
           <tr><th scope="row">Needs</th><td class="us">Node</td><td>Python, Playwright, Chromium</td><td>Nothing</td></tr>
           <tr><th scope="row">Runs in Cursor and Codex</th><td class="us">Yes</td><td>No</td><td>Yes</td></tr>
-          <tr><th scope="row">Covers</th><td class="us">Technical SEO and AI crawler access</td><td>Almost everything, including speed and local</td><td>Content and copy</td></tr>
+          <tr><th scope="row">Covers</th><td class="us">Technical SEO and AI crawler access; vitals, rankings and AI citations with your own keys</td><td>Almost everything, including speed and local</td><td>Content and copy</td></tr>
+          <tr><th scope="row">Sends your data to</th><td class="us">Your site only, enforced by an allowlist</td><td>Google APIs you connect</td><td>The model you run it in</td></tr>
         </tbody>
       </table>
     </div>
@@ -455,9 +508,11 @@ cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</
       <details><summary>Will it rewrite my content?</summary><p>No. It changes titles, descriptions, canonicals, robots rules, sitemaps, redirects, structured data, alt text, share tags and llms.txt. Your articles and page copy stay as they are unless you ask.</p></details>
       <details><summary>What stops it making things worse?</summary><p>Each finding is marked safe or not. Safe means adding something missing or repointing something broken. By default only safe fixes are made; anything that changes an existing value goes in the pull request as a recommendation for you to decide. And nothing is opened until a fresh crawl of your build shows the problem gone and nothing new broken.</p></details>
       <details><summary>Which frameworks does it understand?</summary><p>Next.js, Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom build scripts. WordPress sites get a report with the exact fixes, since the settings live in the database rather than a repository.</p></details>
-      <details><summary>Do I need API keys or a paid SEO tool?</summary><p>No. It only talks to your own site. No Search Console, no Ahrefs, no headless browser, so it runs anywhere Node does, including a Raspberry Pi.</p></details>
+      <details><summary>Do I need API keys or a paid SEO tool?</summary><p>No. The 44 checks only talk to your own site. No Search Console, no Ahrefs, no headless browser, so it runs anywhere Node does, including a Raspberry Pi. If you want Core Web Vitals, rankings or AI citations as well, <code>shipseo connect</code> shows which providers it can use with a key you hold, what each costs, and lets you cap the spend per run.</p></details>
+      <details><summary>Where does my data go?</summary><p>Nowhere. Every request the crawler makes goes through an allowlist of your site, your local build and any provider you connected; anything else is refused before it is sent, and the report lists the hosts contacted. No telemetry, no account. Keys are scrubbed from every report and log. When you run the skills inside an AI coding agent, that agent sends the results to its model provider as part of your session, as it does with everything else in the session; the CLI on its own sends nothing.</p></details>
       <details><summary>What if my site is too big to crawl in one go?</summary><p>It tells you. If the crawl stops at its page limit, the report says how many pages were left, so a partial crawl is never presented as the whole site. Raise the limit with <code>--max</code>.</p></details>
-      <details><summary>Can I run the crawler in CI?</summary><p>Yes. <code>shipseo check --json</code> prints the full result and <code>shipseo diff</code> compares two runs, so you can fail a build when a deploy introduces a new critical finding.</p></details>
+      <details><summary>Can I run the crawler in CI?</summary><p>Yes, that is Watch mode. The GitHub Action checks the URL on every pull request, comments the diff since the baseline in <code>shipseo/before.json</code>, and fails the job on new findings at or above the severity you set. <code>shipseo watch</code> prints the workflow file. Elsewhere, <code>shipseo check --json</code> and <code>shipseo diff</code> do the same job by hand.</p></details>
+      <details><summary>Will the output format change under me?</summary><p>Not without a major version. Check ids, the finding shape, the baseline file, CLI commands, exit codes and the Action's inputs are frozen in a contract with a test that fails the build if any of it drifts.</p></details>
     </div>
   </div>
 </section>
