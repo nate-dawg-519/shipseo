@@ -39,9 +39,15 @@ export function htmlPages(ctx: SiteContext): PageData[] {
   });
 }
 
-/** HTML pages that are meant to rank: no noindex. Title, description and content checks use this set. */
+/**
+ * HTML pages that are meant to rank: no noindex, and not a copy whose canonical names another crawled,
+ * self-canonical page (a ?utm_ variant, say): Google indexes the target, which is in this set already.
+ * Canonical loops and canonicals to uncrawled URLs stay in. Title, description and content checks use this set.
+ */
 export function indexablePages(ctx: SiteContext): PageData[] {
-  return htmlPages(ctx).filter((p) => !hasNoindex(p));
+  const html = htmlPages(ctx);
+  const selfCanonical = new Set(html.filter((p) => !p.canonical || trimUrl(p.canonical) === trimUrl(p.url)).map((p) => trimUrl(p.url)));
+  return html.filter((p) => !hasNoindex(p) && (selfCanonical.has(trimUrl(p.url)) || !selfCanonical.has(trimUrl(p.canonical!))));
 }
 
 export function isHome(url: string, origin: string): boolean {

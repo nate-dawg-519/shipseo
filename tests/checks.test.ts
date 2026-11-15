@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { allChecks, audit, type CrawlResult } from "../src/index.js";
 import { badSite, goodSite } from "./fixtures/sites.js";
-import { serve, type Running } from "./helpers/server.js";
+import { page, serve, type Running } from "./helpers/server.js";
 
 const EXPECTED_ON_BAD = [
   "http.not-200",
@@ -292,6 +292,26 @@ describe("edge cases", () => {
       expect(r.findings.some((f) => f.id === "ai.bots-blocked")).toBe(false);
     } finally {
       await new Promise<void>((r) => server.close(() => r()));
+    }
+  });
+
+  it("treats a page whose canonical names another crawled page as a copy, not a duplicate", async () => {
+    const d = (s: string) => `${s} description, long enough to pass the length check for this test.`;
+    const s = await serve((o) => ({
+      "/robots.txt": { body: "User-agent: *\nAllow: /\n" },
+      "/": { body: page({ title: "Home page of the copy test site", description: d("Home"), canonical: `${o}/`, links: ["/a/", "/a/?utm_source=newsletter&utm_medium=email", "/loop-a/", "/loop-b/"] }) },
+      "/a/": { body: page({ title: "Article A with a title of its own", description: d("Article A"), canonical: `${o}/a/` }) },
+      "/loop-a/": { body: page({ title: "One title on two looping pages", description: d("Loop"), canonical: `${o}/loop-b/` }) },
+      "/loop-b/": { body: page({ title: "One title on two looping pages", description: d("Loop"), canonical: `${o}/loop-a/` }) },
+    }));
+    try {
+      const f = (await audit({ url: s.origin + "/", max: 10 })).findings;
+      const dup = (id: string) => f.filter((x) => x.id === id).map((x) => new URL(x.url).pathname + new URL(x.url).search).sort();
+      // the ?utm_ copy canonicals to /a/, which is crawled and self-canonical: Google indexes /a/ only
+      expect(dup("title.duplicate")).toEqual(["/loop-a/", "/loop-b/"]);
+      expect(dup("meta.description.duplicate")).toEqual(["/loop-a/", "/loop-b/"]);
+    } finally {
+      await s.close();
     }
   });
 

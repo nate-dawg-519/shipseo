@@ -1,5 +1,5 @@
 import { allChecks } from "./checks/index.js";
-import { hasNoindex } from "./checks/helpers.js";
+import { indexablePages } from "./checks/helpers.js";
 import type { BrokenLink } from "./checks/links.js";
 import type { CrawlResult, Finding, PageData, Severity, SiteContext } from "./types.js";
 
@@ -151,7 +151,7 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
   const origin = ctx.origin;
   const L: string[] = [];
   const html = ctx.pages.filter((p) => p.status === 200 && /html/i.test(p.contentType));
-  const indexable = html.filter((p) => !hasNoindex(p));
+  const indexable = indexablePages(ctx);
   const home = html.find((p) => new URL(p.url).pathname === "/");
 
   L.push(`# ShipSEO report: ${origin}`);

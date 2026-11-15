@@ -51,7 +51,7 @@ Then `context.crawl`: `linkTargetsChecked` against `linkTargets`, and `linkCheck
 | `fix.recipe` | What to change. |
 | `fix.safe` | `true` when the fix cannot hurt rankings (adding a missing tag, fixing a broken link). |
 | `verify` | What the re-crawl checks. |
-| `noindex` | `true` when the page carries noindex. Title, description and thin-content checks already skip these; structural ones (h1, canonical, links) keep them and set the flag so you can drop them in one filter. |
+| `noindex` | `true` when the page carries noindex. Title, description and thin-content checks already skip these, and also skip copies whose canonical names another crawled page (a `?utm_` variant); structural ones (h1, canonical, links) keep them and set the flag so you can drop them in one filter. |
 
 For `links.broken-internal`, `data.broken[]` carries `cause` (`tracking-suffix`, `wrong-path`, `deleted`) and, when the crawler can tell, `suggest`: the live URL that was meant. Entries with `suggest` are mechanical repoints. Entries without are editorial: remove the link, keep the anchor text, and log the removal where the editor will see it.
 

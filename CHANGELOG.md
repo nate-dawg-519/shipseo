@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `title.duplicate`, `meta.description.duplicate` and the other indexable-page checks no longer count a page whose canonical names another crawled, self-canonical page (a `?utm_` variant, say) as a separate page. On a 783-page news site this removed 194 false duplicate findings out of 201. The report's indexable count uses the same set.
+
 ## 0.3.0
 
 Security and privacy, so "nothing leaves your machine" is enforced rather than promised.
