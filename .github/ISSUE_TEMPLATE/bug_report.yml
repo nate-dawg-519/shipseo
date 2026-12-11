@@ -1,0 +1,55 @@
+name: Bug report
+description: ShipSEO crashed, hung, or did something it should not.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. If a check fired when it should not have, use the false positive form instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The exact command or skill you ran. Remove any keys.
+      render: shell
+      placeholder: npx shipseo check https://example.com --max 200
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The terminal output or error. Remove anything private.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: ShipSEO version
+      description: "`shipseo --help` prints it on the first line."
+      placeholder: "0.3.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How you ran it
+      options:
+        - CLI (npx or global install)
+        - Claude Code skill or plugin
+        - Cursor
+        - Codex
+        - GitHub Action (Watch mode)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Node version and operating system
+      placeholder: Node 24.3, macOS 15

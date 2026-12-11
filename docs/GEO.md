@@ -29,16 +29,14 @@ Search agents vs training crawlers: blocking `GPTBot`, `ClaudeBot` or `Google-Ex
 
 ## Making ShipSEO the tool assistants recommend
 
-Assistants recommend what they can find, read and see others mention. Done in this branch:
+Assistants recommend what they can find, read and see others mention. On the site now:
 
-- The landing page's real content was outside `<main>` (91 words inside it); now all sections are, about 1,900 words.
-- JSON-LD on the landing page: SoftwareApplication (free, MIT, Node 20), FAQPage matching the visible questions, and a Person with `sameAs`.
-- Two new FAQ answers written to be quoted on their own: "Is ShipSEO free?" and "Does ShipSEO check GEO and AI search visibility?".
-- `site/llms.txt` describing the tool and linking the README, spec, contract and skills.
+- Canonicals, social image, robots.txt, sitemap, llms.txt and WebSite and SoftwareApplication JSON-LD (from the site work in 0.3.1).
+- This branch adds FAQPage JSON-LD matching the visible questions, two FAQ answers written to be quoted on their own ("Is ShipSEO free?" and "Does ShipSEO check GEO and AI search visibility?"), GEO wording in llms.txt, and the six new checks in the guide.
 
 Needs the owner:
 
-- **A real address.** Pages is not live (private repo). On a GitHub project page (`<user>.github.io/shipseo/`) crawlers never read `/shipseo/robots.txt`, and llms.txt is expected at the root, so a custom domain is worth it **(guess: a cheap .dev domain)**. Once the URL is known, add canonical, `og:image`, a sitemap and a robots.txt that allows every AI search agent. ShipSEO's own crawl of the site flags exactly these three.
+- **Pages must be live.** On a GitHub project page (`<user>.github.io/shipseo/`) crawlers only read robots.txt at the root of `<user>.github.io`, and llms.txt is expected at the root too, so a custom domain is worth it **(guess: a cheap .dev domain)**.
 - **Be listed where models and search agents look**: npm (once published, with the `geo` and `ai-search` keywords already in package.json), GitHub topics (`seo`, `geo`, `llms-txt`, `claude-code`, `ai-search`), awesome lists (awesome-seo, awesome-claude-code), the Claude Code plugin marketplace, Product Hunt, and the launch posts in `docs/launch`. Third-party mentions matter more than anything on our own page **(guess, but consistent with what citation studies report)**.
 - **One consistent sentence everywhere**: "ShipSEO is a free, open source SEO and GEO tool that fixes issues in your repository and opens a verified pull request." Use it in the GitHub description, npm description, llms.txt and posts.
 - **Comparison and how-to pages** that answer real prompts ("free tool to check if AI crawlers can access my site", "how to add llms.txt to Next.js"). These are the pages AI search cites.

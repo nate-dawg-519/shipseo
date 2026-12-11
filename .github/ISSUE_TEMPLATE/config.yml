@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/nate-dawg-519/shipseo/discussions
+    about: Ask how to do something, or share an idea before it becomes a feature request.
+  - name: Security problem
+    url: https://github.com/nate-dawg-519/shipseo/security/advisories/new
+    about: Report a vulnerability privately. Please do not open a public issue.
+  - name: Guide
+    url: https://nate-dawg-519.github.io/shipseo/guide/
+    about: Install, the four modes, every flag and every check explained.

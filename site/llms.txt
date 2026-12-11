@@ -1,26 +1,20 @@
 # ShipSEO
 
-> ShipSEO is a free, open source (MIT) technical SEO and GEO (generative engine optimisation) tool. It crawls a live site, finds issues with evidence, fixes them in the site's own repository, rebuilds, re-crawls to prove each fix, and opens one pull request. It runs as a Node.js CLI and as skills for AI coding agents such as Claude Code, Cursor and Codex. No account or API key is needed.
+> ShipSEO is a free, open source technical SEO and GEO (generative engine optimisation) tool. It crawls a live site, runs 50 tested checks, and, through agent skills for Claude Code, Cursor and Codex, fixes each problem in the site's repository, rebuilds, re-crawls to prove the fix, and opens one pull request with the before and after. Node 22 or later, no API keys, no telemetry.
 
-ShipSEO has 50 tested checks across HTTP, titles and descriptions, canonicals, indexing, sitemaps, links, structured data, HTML basics, hreflang and AI search. The AI search checks cover robots.txt rules for AI search agents (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, bingbot, Applebot) and training crawlers (GPTBot, ClaudeBot, Google-Extended, CCBot), CDN blocks on AI crawlers, nosnippet tags that keep pages out of Google AI Overviews, llms.txt, sameAs and article structured data, and long pages without sections.
-
-It does not do backlink analysis or rank tracking on its own; optional providers add rankings, Core Web Vitals and AI citation checks with the user's own keys.
+The AI search checks cover robots.txt rules for AI search agents (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, bingbot, Applebot) and training crawlers (GPTBot, ClaudeBot, Google-Extended, CCBot), CDN blocks on AI crawlers, nosnippet tags that keep pages out of Google AI Overviews, llms.txt, sameAs and article structured data, and long pages without sections.
 
 ## Docs
 
-- [README](https://github.com/nate-dawg-519/shipseo/blob/main/README.md): what ShipSEO does, install, commands and the full list of checks
-- [Specification](https://github.com/nate-dawg-519/shipseo/blob/main/docs/SPEC.md): every check id, its severity, what triggers it and whether the fix is safe
-- [Contract](https://github.com/nate-dawg-519/shipseo/blob/main/docs/CONTRACT.md): the finding format and what stays stable between versions
-- [Watch mode](https://github.com/nate-dawg-519/shipseo/blob/main/docs/WATCH.md): run the crawl in GitHub Actions on every pull request
+- [Guide](https://nate-dawg-519.github.io/shipseo/guide/): install, the four modes (check, fix, watch, deep), CLI reference, configuration and every check explained
+- [README](https://github.com/nate-dawg-519/shipseo#readme): overview and quick start
+- [Contract](https://github.com/nate-dawg-519/shipseo/blob/main/docs/CONTRACT.md): the formats and interfaces that stay stable from 1.0
+- [Watch mode](https://github.com/nate-dawg-519/shipseo/blob/main/docs/WATCH.md): the GitHub Action
 
-## Agent skills
-
-- [shipseo](https://github.com/nate-dawg-519/shipseo/blob/main/skills/shipseo/SKILL.md): the full loop, from crawl to verified pull request
-- [shipseo-audit](https://github.com/nate-dawg-519/shipseo/blob/main/skills/shipseo-audit/SKILL.md): crawl and report only
-- [shipseo-fix](https://github.com/nate-dawg-519/shipseo/blob/main/skills/shipseo-fix/SKILL.md): apply fixes in the repository
-- [shipseo-verify](https://github.com/nate-dawg-519/shipseo/blob/main/skills/shipseo-verify/SKILL.md): rebuild, re-crawl and compare
+- [GEO plan](https://github.com/nate-dawg-519/shipseo/blob/main/docs/GEO.md): what the AI search checks cover and what comes next
 
 ## Optional
 
-- [Proof: 20 real sites](https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/20-sites.md): results from crawling twenty public sites
 - [Changelog](https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md)
+- [20-site proof run](https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/20-sites.md): what it found on 20 public sites and what it got wrong
+- [Security and privacy](https://github.com/nate-dawg-519/shipseo/blob/main/SECURITY.md)

@@ -3,12 +3,20 @@
 ## Checklist
 
 1. `npm test` green, `npm run build` clean.
-2. Version in five places: `package.json`, `src/version.ts`, `.claude-plugin/plugin.json`, the four `skills/*/SKILL.md`, the footer of `site/index.html`. `grep -rn "0\.3\.0" --include=*.json --include=*.ts --include=*.md --include=*.html . | grep -v node_modules` should list only those and the changelog.
-3. `CHANGELOG.md` heading for the version has no "(unreleased)".
-4. Commit, tag, push the tag: `git tag vX.Y.Z && git push origin main --tags`.
-5. `npm publish --access public` (first publish) or `npm publish`. The package ships `dist/`, `skills/` and `agents/`; `prepublishOnly` runs the build and the tests.
-6. GitHub release from the tag with the notes below. The Action runs `shipseo@latest` from npm by default, so Watch users get the release as soon as npm has it; `action.yml` itself is fetched from the tag they reference.
-7. Move the `v1` tag (from 1.0.0 onwards) so `uses: nate-dawg-519/shipseo@v1` tracks the latest 1.x: `git tag -f v1 && git push -f origin v1`.
+2. Version in every place it appears: `package.json` (and `package-lock.json` via `npm install --package-lock-only`), `src/version.ts`, `.claude-plugin/plugin.json`, the four `skills/*/SKILL.md`, the footer of `site/index.html`, the header and footer of `site/guide/index.html`, and `softwareVersion` in the home page JSON-LD. `grep -rn "0\.3\.1" --include=*.json --include=*.ts --include=*.md --include=*.html . | grep -v node_modules` should list only those and the changelog.
+3. `CHANGELOG.md` has a `## X.Y.Z` heading for the version. The release notes on GitHub are taken from that section.
+4. Merge to `main`, then tag and push the tag: `git tag vX.Y.Z origin/main && git push origin vX.Y.Z`.
+5. The Publish workflow (`.github/workflows/publish.yml`) does the rest: it checks the tag, `package.json`, `src/version.ts` and the changelog agree and that the tag is on `main`, runs lint, tests, build and `npm pack --dry-run`, publishes with `npm publish --access public`, then creates the GitHub release. The Action runs `shipseo@latest` from npm by default, so Watch users get the release as soon as npm has it; `action.yml` itself is fetched from the tag they reference.
+6. Move the `v1` tag (from 1.0.0 onwards) so `uses: nate-dawg-519/shipseo@v1` tracks the latest 1.x: `git tag -f v1 && git push -f origin v1`.
+
+To rehearse without publishing, run the Publish workflow by hand from the Actions tab with "dry-run" ticked (the default).
+
+## npm authentication
+
+The workflow works with either of these. Trusted publishing is preferred: no long-lived secret to leak or rotate.
+
+- **First publish (once):** npm will only let you set up a trusted publisher for a package that already exists. Either publish 0.3.1 from your own machine (`npm login`, then `npm publish --access public` on a clean checkout of the tag), or create a granular access token on npmjs.com with publish rights and two-factor bypass, save it as the `NPM_TOKEN` repository secret, and push the tag.
+- **Trusted publishing (from then on):** on npmjs.com, package `shipseo`, Settings, Trusted Publisher, GitHub Actions: owner `nate-dawg-519`, repository `shipseo`, workflow `publish.yml`, no environment. Then delete the `NPM_TOKEN` secret and, under Publishing access, require two-factor and disallow tokens. Provenance statements are added automatically once the repository is public.
 
 ## Release notes: 0.3.0
 

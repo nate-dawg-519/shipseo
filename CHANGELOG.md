@@ -2,7 +2,22 @@
 
 ## Unreleased
 
+- Relicensed from MIT to the Apache License 2.0, which adds an explicit patent grant. A `NOTICE` file and a short name and logo policy (`TRADEMARKS.md`) come with it. Everything released under MIT stays available under MIT.
+- New website guide at [nate-dawg-519.github.io/shipseo/guide](https://nate-dawg-519.github.io/shipseo/guide/): install, the four modes, CLI and config reference, all 44 checks with severity and fix type, output files, troubleshooting.
+- The website now has a social image, favicon, canonical URLs, structured data, `robots.txt`, `sitemap.xml`, `llms.txt` and a 404 page, and passes its own checks.
+- Community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, issue forms (bug, false positive, feature), a pull request template and `CODEOWNERS`.
+- README: badges, a quick start, and links to the guide and community files.
+
+## 0.3.1
+
+First release on npm, so `npx shipseo` and the Watch Action work for everyone.
+
 - `title.duplicate`, `meta.description.duplicate` and the other indexable-page checks no longer count a page whose canonical names another crawled, self-canonical page (a `?utm_` variant, say) as a separate page. On a 783-page news site this removed 194 false duplicate findings out of 201. The report's indexable count uses the same set.
+- Releases publish to npm from a tag (`.github/workflows/publish.yml`), with the tests run first and a GitHub release made from this changelog.
+- Needs Node 22 or later. Node 20 reached end of life in April 2026 and gets no security fixes. CI runs on 22, 24 and 26; the Watch Action runs on 24.
+- Every GitHub Action used by CI, Pages, publishing and the Watch Action is on its latest major and pinned to a full commit SHA, so a moved tag cannot change what runs. Checkouts no longer keep the token on disk.
+- `npm audit` runs in CI and before every publish. The `css-what` advisories (reached through cheerio) are cleared with an override to 8.1.0; ShipSEO only ever passes its own fixed selectors to cheerio, so they were not reachable from a crawled page.
+- Dependabot keeps npm packages and Actions current, with a seven-day cooldown on new versions.
 
 ## 0.3.0
 
