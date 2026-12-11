@@ -1,0 +1,30 @@
+# Draft: pull request to 11ty/11ty-website
+
+Not submitted. For the owner to review and open.
+
+## Title
+
+Add rel="canonical" to the base layout
+
+## Body
+
+Every page on 11ty.dev sets `og:url`, but none sets `<link rel="canonical">`. Without one, search engines pick the canonical URL themselves, and the site is reachable with query strings and through the http and apex variants, so they have several candidates to choose from.
+
+This adds one line to `src/_includes/layouts/base.njk`, next to `og:url`, using the same `productionUrl` filter, so the two always agree:
+
+```njk
+<link rel="canonical" href="{{ page.url | productionUrl }}">
+```
+
+**How it was checked.** I crawled the live site with [ShipSEO](https://github.com/nate-dawg-519/shipseo) (an open-source SEO checker I maintain), applied this change, built the site locally, and re-crawled the same URLs against the build. `canonical.missing` went from 119 pages to 2, and nothing new appeared. Fresh crawl of production on 11 December: 120 of 120 sampled pages without a canonical.
+
+**The two left** are `/imports/facepile.html` and `/imports/supporters.html`. They are fragments other pages embed, so they cannot carry a canonical, but `sitemap.xml` lists them (and `/imports/docs-facepile.html`, `/imports/logo-cloud.html`) as pages. If that is unintended, `"excludeFromSitemap": true` in `src/imports/imports.json` drops them. Left out of this PR so it stays a one-line change; happy to add it.
+
+**Preview deploys:** `productionUrl` uses `VERCEL_BRANCH_URL` outside production, so on previews the canonical points at the preview URL, matching `og:url` today. If you would rather previews point at www.11ty.dev, `{{ config.origin }}{{ page.url }}` does that instead.
+
+<details>
+<summary>Before and after, from the re-crawl</summary>
+
+(paste docs/proof/11ty/diff.md here, trimmed to the "Fixed in this change" table)
+
+</details>

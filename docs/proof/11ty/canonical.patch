@@ -1,5 +1,5 @@
 diff --git a/src/_includes/layouts/base.njk b/src/_includes/layouts/base.njk
-index 3b2a38f..fd4ed98 100644
+index aed4f7a..ada8c84 100644
 --- a/src/_includes/layouts/base.njk
 +++ b/src/_includes/layouts/base.njk
 @@ -60,6 +60,8 @@ let eleventyComputed = {
