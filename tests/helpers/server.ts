@@ -18,10 +18,11 @@ export interface Running {
  * Serve an in-memory site. Pass a function to receive the origin before the routes are built,
  * so fixtures can use absolute URLs. Paths are matched exactly, then with the trailing slash toggled.
  */
-export async function serve(siteOrFactory: Site | ((origin: string) => Site)): Promise<Running> {
+export async function serve(siteOrFactory: Site | ((origin: string) => Site), onRequest?: (path: string) => void): Promise<Running> {
   let site: Site = {};
   const server = createServer((req, res) => {
     const path = new URL(req.url ?? "/", "http://localhost").pathname;
+    onRequest?.(path);
     const route = site[path] ?? site[path.endsWith("/") ? path.slice(0, -1) : path + "/"];
     if (!route) {
       res.writeHead(404, { "content-type": "text/html" });

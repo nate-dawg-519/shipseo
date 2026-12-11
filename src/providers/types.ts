@@ -52,8 +52,25 @@ export interface DeepProvider {
   run(args: ProviderRunArgs): Promise<ProviderResult>;
 }
 
+/**
+ * The provider's API base. SHIPSEO_PROVIDER_BASE_<ID> overrides it (for tests and self-hosted proxies): it is read
+ * from the real environment only, never from .env, and must be https, or http on this machine.
+ */
 export function baseUrl(p: DeepProvider, env: NodeJS.ProcessEnv): string {
-  return env[`SHIPSEO_PROVIDER_BASE_${p.id.toUpperCase()}`] ?? p.defaultBase;
+  const override = env[`SHIPSEO_PROVIDER_BASE_${p.id.toUpperCase()}`];
+  if (!override) return p.defaultBase;
+  if (!isSafeBase(override)) throw new Error(`SHIPSEO_PROVIDER_BASE_${p.id.toUpperCase()} must be an https URL, or http on localhost`);
+  return override;
+}
+
+export function isSafeBase(url: string): boolean {
+  try {
+    const u = new URL(url);
+    if (u.protocol === "https:") return true;
+    return u.protocol === "http:" && /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(u.hostname);
+  } catch {
+    return false;
+  }
 }
 
 /** The pages worth spending money on: indexable, 200, the home page first, then by section breadth. */

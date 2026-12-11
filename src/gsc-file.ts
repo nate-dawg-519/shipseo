@@ -27,6 +27,8 @@ export interface GscFileData {
   files: string[];
 }
 
+const MAX_ENTRY_BYTES = 200 * 1024 * 1024;
+
 /** Minimal zip reader: stored and deflated entries, which is all Search Console produces. */
 export function unzip(buf: Buffer): Map<string, Buffer> {
   const out = new Map<string, Buffer>();
@@ -57,7 +59,8 @@ export function unzip(buf: Buffer): Map<string, Buffer> {
     const start = local + 30 + lNameLen + lExtraLen;
     const raw = buf.subarray(start, start + compSize);
     if (method === 0) out.set(name, Buffer.from(raw));
-    else if (method === 8) out.set(name, inflateRawSync(raw));
+    // Search Console exports are a few MB at most; the cap stops a crafted zip from filling memory.
+    else if (method === 8) out.set(name, inflateRawSync(raw, { maxOutputLength: MAX_ENTRY_BYTES }));
     // Other methods are skipped; Search Console does not use them.
   }
   return out;

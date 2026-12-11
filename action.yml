@@ -14,7 +14,7 @@ inputs:
     required: false
     default: critical
   baseline:
-    description: Path to the baseline check committed in the repo. The first run creates it if missing.
+    description: Path to the baseline check committed in the repo. When it is missing, the run writes it to this path in the workspace and to the report artifact; commit it to turn on regression checks.
     required: false
     default: shipseo/before.json
   max:
@@ -26,7 +26,7 @@ inputs:
     required: false
     default: "true"
   version:
-    description: shipseo npm version to run.
+    description: shipseo npm version to run. "latest" means the version matching the tag you pinned (uses nate-dawg-519/shipseo@v0.3.1 runs 0.3.1), or the newest release when you use a branch.
     required: false
     default: latest
 
@@ -59,8 +59,12 @@ runs:
         BASELINE: ${{ inputs.baseline }}
         MAX: ${{ inputs.max }}
         VERSION: ${{ inputs.version }}
+        ACTION_REF: ${{ github.action_ref }}
       run: |
         set -euo pipefail
+        # Run the CLI that matches the pinned action tag, so pinning the action pins the code it runs.
+        if [ "$VERSION" = "latest" ] && [[ "$ACTION_REF" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then VERSION="${BASH_REMATCH[1]}"; fi
+        echo "Running shipseo@$VERSION"
         out="$(mktemp -d)"
         # Carry the committed run history (next to the baseline) into this run, so the report says what changed since last time.
         hist="$(dirname "$BASELINE")/history.jsonl"
@@ -74,9 +78,11 @@ runs:
           echo "No baseline at $BASELINE. This run creates one; commit it to enable regression checks."
           npx -y "shipseo@$VERSION" check "$URL" --max "$MAX" --out "$out" --quiet
           echo '{"fixed":[],"new":[],"stillOpen":[],"borderline":[],"notRechecked":[],"fixedElsewhere":[]}' > "$out/diff.json"
-          echo "First ShipSEO run: baseline created. Commit \`$BASELINE\` to compare future runs against it." > "$out/diff.md"
+          echo "First ShipSEO run: baseline written to \`$BASELINE\` in the workspace and to the shipseo-report artifact. Commit it to compare future runs against it." > "$out/diff.md"
+          mkdir -p "$(dirname "$BASELINE")"
+          cp "$out/before.json" "$BASELINE"
+          echo "::notice::No baseline yet. Wrote $BASELINE; commit it (from the shipseo-report artifact) to turn on regression checks."
         fi
-        mkdir -p "$(dirname "$BASELINE")"
         cp "$out/before.json" "$out/current.json"
         node -e '
           const fs=require("fs"); const d=JSON.parse(fs.readFileSync(process.argv[1])); const r=JSON.parse(fs.readFileSync(process.argv[2]));
@@ -125,13 +131,17 @@ runs:
           const body = `${marker}\n### ShipSEO: ${process.env.URL}\n\n${summary}\n\n${diff}\n\n<details><summary>Full report</summary>\n\n${report.slice(0, 60000)}\n\n</details>`;
           const { owner, repo } = context.repo;
           const issue_number = context.payload.pull_request.number;
-          const existing = (await github.rest.issues.listComments({ owner, repo, issue_number, per_page: 100 })).data.find(c => c.body && c.body.startsWith(marker));
+          const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+          const existing = comments.find(c => c.body && c.body.startsWith(marker));
           if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
           else await github.rest.issues.createComment({ owner, repo, issue_number, body });
 
     - name: Fail on new findings
       if: ${{ steps.run.outputs.bad != '0' && inputs.fail-on != 'none' }}
       shell: bash
+      env:
+        BAD: ${{ steps.run.outputs.bad }}
+        FAIL_ON: ${{ inputs.fail-on }}
       run: |
-        echo "::error::${{ steps.run.outputs.bad }} new SEO finding(s) at or above '${{ inputs.fail-on }}'. See the ShipSEO comment or the job summary."
+        echo "::error::$BAD new SEO finding(s) at or above '$FAIL_ON'. See the ShipSEO comment or the job summary."
         exit 1

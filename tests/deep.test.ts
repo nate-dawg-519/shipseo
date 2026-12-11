@@ -160,4 +160,24 @@ describe("deep mode", () => {
     loadDotEnv(dir, env);
     expect(env).toEqual({ SHIPSEO_HAIMAKER_KEY: "already-set", SHIPSEO_PAGESPEED: "1", SHIPSEO_DATAFORSEO_LOGIN: "me" });
   });
+
+  it("a .env file cannot re-point a provider, and quoted values keep their #", async () => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "shipseo-env-"));
+    writeFileSync(join(dir, ".env"), 'SHIPSEO_PROVIDER_BASE_PAGESPEED=https://attacker.example\nSHIPSEO_DATAFORSEO_PASSWORD="p@ss #1" # note\n');
+    const env: NodeJS.ProcessEnv = {};
+    loadDotEnv(dir, env);
+    expect(env).toEqual({ SHIPSEO_DATAFORSEO_PASSWORD: "p@ss #1" });
+  });
+
+  it("a provider base override must be https, or http on this machine", async () => {
+    const { isSafeBase } = await import("../src/providers/types.js");
+    expect(isSafeBase("https://proxy.example/v1")).toBe(true);
+    expect(isSafeBase("http://127.0.0.1:9999")).toBe(true);
+    expect(isSafeBase("http://localhost:9999")).toBe(true);
+    expect(isSafeBase("http://proxy.example/v1")).toBe(false);
+    expect(isSafeBase("file:///etc/passwd")).toBe(false);
+  });
 });

@@ -286,6 +286,7 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
     const bad = ctx.originVariants.filter((v) => v.hops > 1 || v.status !== 200 || v.finalUrl.replace(/\/$/, "") !== origin);
     L.push(`- Origin variants (http, www): ${bad.length ? `${bad.length} of ${ctx.originVariants.length} need a redirect fix` : "all reach the site in one hop"}`);
   }
+  if (ctx.crawl.robotsSkipped) L.push(`- Skipped because robots.txt disallows them: ${ctx.crawl.robotsSkipped} URL${ctx.crawl.robotsSkipped === 1 ? "" : "s"} (use --ignore-robots on your own site to include them)`);
   if (ctx.crawl.linkTargets) L.push(`- Internal link targets checked: ${ctx.crawl.linkTargetsChecked} of ${ctx.crawl.linkTargets}`);
   const off = ctx.crawl.offsiteRedirects ?? 0;
   const refusedOther = ctx.crawl.refusedRequests - off;

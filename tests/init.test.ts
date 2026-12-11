@@ -20,9 +20,10 @@ describe("shipseo init", () => {
     const cfg = JSON.parse(readFileSync(join(dir, CONFIG_FILE), "utf8"));
     expect(cfg).toEqual({ url: "https://example.com", profile: "news", failOn: "high", max: 500 });
     const wf = readFileSync(join(dir, WORKFLOW_FILE), "utf8");
-    expect(wf).toContain("url: https://example.com");
+    expect(wf).toContain('url: "https://example.com"');
     expect(wf).toContain("fail-on: high");
-    expect(wf).toContain("uses: nate-dawg-519/shipseo@v1");
+    expect(wf).toMatch(/uses: nate-dawg-519\/shipseo@v\d+\.\d+\.\d+/);
+    expect(wf).not.toContain("checkout@v4");
   });
 
   it("never overwrites without --force, and merges into an existing config", () => {

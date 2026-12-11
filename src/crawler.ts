@@ -1,5 +1,5 @@
-import { parseRobots } from "./robots.js";
-import { guardedFetch, HostNotAllowedError, NetworkPolicy } from "./network.js";
+import { isAllowed as robotsAllow, parseRobots } from "./robots.js";
+import { guardedFetch, HostNotAllowedError, NetworkPolicy, PrivateAddressError } from "./network.js";
 import { looksLikeAsset, normaliseUrl, parsePage, sameSite } from "./page.js";
 import type { CrawlOptions, CrawlMeta, OriginVariant, PageData, RobotsTxt, SiteContext, SitemapInfo } from "./types.js";
 
@@ -128,6 +128,9 @@ async function fetchFollowing(f: FetchImpl, url: string, ua: string, timeoutMs: 
       };
     } catch (e) {
       clearTimeout(timer);
+      if (e instanceof PrivateAddressError) {
+        return { finalUrl: current, status: 0, chain, headers: null, body: "", ms: Date.now() - started, error: `refused: ${new URL(current).hostname} resolves to an internal address (${e.address})` };
+      }
       if (e instanceof HostNotAllowedError) {
         // A redirect that leaves the site (/chat -> discord.gg, /login -> github.com, a PDF on a CDN) is the
         // site's choice, not a dead link. Report the redirect itself and stop there; we never contact the other host.
@@ -202,13 +205,14 @@ async function loadSitemap(
 ): Promise<SitemapInfo> {
   // A sitemap is allowed to live on another host (robots.txt "Sitemap:" line, or a redirect to a CDN); Google follows both.
   // We follow it too, for the sitemap only, and the host shows up in "Hosts contacted".
+  // The other host is allowed for sitemap files only (policy.scopedTo), never for pages, and the usual
+  // private-address guard still applies to it, so a robots.txt line cannot point the crawler at an internal service.
   const fetchSitemap = async (url: string): Promise<FetchResult> => {
     let res = await fetchFollowing(f, swapOrigin(url, origin, fetchOrigin), ua, timeoutMs);
     if (policy && res.error && (res.error.startsWith("redirects off-site") || res.error === "refused: host not allowed")) {
       const host = new URL(res.finalUrl).hostname;
       log(`sitemap is served from ${host}; fetching it from there`);
-      policy.allow(res.finalUrl);
-      res = await fetchFollowing(f, res.finalUrl, ua, timeoutMs);
+      res = await fetchFollowing(guardedFetch(policy.scopedTo(res.finalUrl)), res.finalUrl, ua, timeoutMs);
     }
     return res;
   };
@@ -314,8 +318,8 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
 
   // The network boundary: the target site, the local build if any, and nothing else.
   const policy = opts.policy ?? new NetworkPolicy();
-  policy.allow(origin);
-  policy.allow(fetchOrigin);
+  policy.trust(origin);
+  policy.trust(fetchOrigin);
   const f = guardedFetch(policy);
 
   progress(`crawling ${origin}${fetchOrigin !== origin ? ` via ${fetchOrigin}` : ""}`);
@@ -348,11 +352,21 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const sitemapSet = new Set(sitemap.urls.map((u) => u.replace(/\/$/, "")));
   const inSitemap = (u: string) => sitemapSet.has(u.replace(/\/$/, ""));
 
+  // Discovery honours robots.txt for ShipSEO's own token (falling back to the * group). The start URL is always
+  // fetched because the user asked for it. --ignore-robots lifts this for owners checking their own site.
+  const robotsSkippedSet = new Set<string>();
+  const mayFetch = (u: string) => {
+    if (opts.ignoreRobots || !discoveryMode || robotsAllow(robots, u, "shipseo")) return true;
+    robotsSkippedSet.add(u.replace(/\/$/, ""));
+    return false;
+  };
+
   const queue: string[] = [];
   const queued = new Set<string>();
   const enqueue = (u: string) => {
     const key = u.replace(/\/$/, "");
     if (queued.has(key)) return false;
+    if (u !== start.toString() && !mayFetch(u)) return false;
     queued.add(key);
     queue.push(u);
     return true;
@@ -450,12 +464,12 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     );
   }
   const hitMax = discoveryMode && pages.length >= max && (queue.length > 0 || sitemap.urlCount > sitemapSampled);
-  progress(`${pages.length} pages fetched${hitMax ? ` (hit --max ${max}, ${queue.length} queued urls not crawled)` : ""}`);
+  progress(`${pages.length} pages fetched${hitMax ? ` (hit --max ${max}, ${queue.length} queued urls not crawled)` : ""}${robotsSkippedSet.size ? `, ${robotsSkippedSet.size} skipped by robots.txt` : ""}`);
 
   // Status-check every internal link target and og:image we have not already fetched.
   const targets = new Set<string>();
   for (const p of pages) {
-    for (const l of p.internalLinks) if (!(l in linkStatus)) targets.add(l);
+    for (const l of p.internalLinks) if (!(l in linkStatus) && mayFetch(l)) targets.add(l);
     if (p.og.image && sameSite(p.og.image, origin) && !(p.og.image in linkStatus)) targets.add(p.og.image);
     for (const h of p.hreflang) if (sameSite(h.href, origin) && !(h.href in linkStatus)) targets.add(h.href);
   }
@@ -517,6 +531,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     refusedRequests: policy.refused.length,
     offsiteRedirects,
     requestsByHost: Object.fromEntries(policy.counts),
+    robotsSkipped: robotsSkippedSet.size,
   };
 
   return {
