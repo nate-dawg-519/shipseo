@@ -97,7 +97,7 @@ A 600-page site crawls in under 30 seconds. The crawler starts from the sitemap 
 
 ## Checks
 
-44 checks. Each one has a fixture test that makes it fire and a clean fixture that makes it stay silent.
+50 checks. Each one has a fixture test that makes it fire and a clean fixture that makes it stay silent.
 
 | Area | Checks |
 |---|---|
@@ -108,10 +108,10 @@ A 600-page site crawls in under 30 seconds. The crawler starts from the sitemap 
 | Canonicals | missing, relative, mismatched (loops, non-200 targets, sitemap conflicts) |
 | Indexing | noindex pages in the sitemap, robots-blocked pages in the sitemap, no Sitemap line, declared sitemap that 404s, sitemap missing, invalid, no lastmod, orphan pages (pagination excluded) |
 | Links | broken internal links, with the cause (tracking suffix, wrong path, deleted) and a replacement URL when the crawl can tell; internal links through redirects |
-| Structured data | invalid JSON-LD, missing `@context`, no Organization or WebSite on the home page |
+| Structured data | invalid JSON-LD, missing `@context`, no Organization or WebSite on the home page, Organization without `sameAs`, articles without headline, dates or author |
 | HTML | missing Open Graph, og:image that 404s, `lang`, viewport, thin server HTML, images without alt or without width and height |
 | International | hreflang codes, self-reference, reciprocity and dead alternates (only on sites that use hreflang) |
-| AI search | citation bots blocked in robots.txt (GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot, Google-Extended), bots blocked at the edge (home page fetched as each bot and compared), `llms.txt` missing or thin |
+| AI search (GEO) | AI search and user-fetch agents blocked in robots.txt (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, bingbot, Applebot and more, including blocks inherited from `User-agent: *`), pages blocked for AI agents but open to Google, training crawlers blocked (reported separately, as a choice), bots blocked at the edge (home page fetched as each bot and compared), `nosnippet` keeping pages out of AI Overviews, long pages with no sections to quote, `llms.txt` missing or thin |
 
 Every finding looks like this:
 
@@ -150,7 +150,7 @@ The fix skill knows where metadata lives in Next.js (app and pages router), Astr
 |---|---|---|---|
 | Output | A verified pull request | Audit reports, scores, PDFs | Rewritten copy and plans |
 | Runtime | Node, no browser | Python venv, Playwright, Chromium | None (prompts) |
-| Checks are tested | 44, each with fire and silent fixtures (111 tests) | 1,000+ tests across 26 skills | No |
+| Checks are tested | 50, each with fire and silent fixtures (121 tests) | 1,000+ tests across 26 skills | No |
 | Works in Cursor and Codex | Yes | Claude Code only | Yes |
 | Breadth | Technical SEO and AI crawler access | Everything, including local, e-commerce, Google APIs | Content and copywriting |
 

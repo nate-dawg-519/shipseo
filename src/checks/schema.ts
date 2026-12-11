@@ -1,5 +1,5 @@
 import type { Check, Finding } from "../types.js";
-import { finding, pageFinding, htmlPages, isHome } from "./helpers.js";
+import { finding, pageFinding, htmlPages, indexablePages, isHome } from "./helpers.js";
 
 function typesIn(parsed: unknown): string[] {
   const out: string[] = [];
@@ -16,6 +16,28 @@ function typesIn(parsed: unknown): string[] {
   walk(parsed);
   return out;
 }
+
+function nodesIn(parsed: unknown): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  const walk = (node: unknown) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (node && typeof node === "object") {
+      const o = node as Record<string, unknown>;
+      if (o["@type"]) out.push(o);
+      if (Array.isArray(o["@graph"])) walk(o["@graph"]);
+    }
+  };
+  walk(parsed);
+  return out;
+}
+
+const typeList = (n: Record<string, unknown>): string[] => {
+  const t = n["@type"];
+  return typeof t === "string" ? [t] : Array.isArray(t) ? t.filter((x): x is string => typeof x === "string") : [];
+};
+const isOrg = (t: string) => /^(Organization|LocalBusiness|NewsMediaOrganization|Corporation|Person)$/.test(t) || /Business$|Store$|Organization$/.test(t);
+const isArticle = (t: string) => /^(Article|BlogPosting|NewsArticle|TechArticle|Report|ScholarlyArticle)$/.test(t);
+const filled = (v: unknown) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length);
 
 export const schemaChecks: Check[] = [
   {
@@ -88,6 +110,61 @@ export const schemaChecks: Check[] = [
           { types },
         ),
       ];
+    },
+  },
+  {
+    id: "schema.org-no-sameas",
+    run(ctx) {
+      const home = htmlPages(ctx).find((p) => isHome(p.url, ctx.origin));
+      if (!home) return [];
+      const orgs = home.jsonLd.flatMap((b) => nodesIn(b.parsed)).filter((n) => typeList(n).some(isOrg));
+      if (!orgs.length || orgs.some((n) => filled(n.sameAs))) return [];
+      return [
+        finding(
+          "schema.org-no-sameas",
+          "low",
+          home.url,
+          `${typeList(orgs[0]).join(", ")} structured data on the home page has no sameAs, so search and answer engines cannot tie the site to its other profiles`,
+          {
+            kind: "schema",
+            recipe:
+              "Add sameAs with the real URLs of the organisation's own profiles (GitHub, LinkedIn, X, Wikipedia or Wikidata, app stores, package registries). Take them from the footer or ask the owner. Never guess a URL.",
+            safe: true,
+          },
+          "Re-crawl: the home page Organization or Person has a non-empty sameAs",
+          { types: typeList(orgs[0]) },
+        ),
+      ];
+    },
+  },
+  {
+    id: "schema.article-incomplete",
+    run(ctx) {
+      const out: Finding[] = [];
+      for (const p of indexablePages(ctx)) {
+        const articles = p.jsonLd.flatMap((b) => nodesIn(b.parsed)).filter((n) => typeList(n).some(isArticle));
+        for (const a of articles.slice(0, 1)) {
+          const missing = ["headline", "datePublished", "dateModified", "author"].filter((k) => !filled(a[k]));
+          if (!missing.length) continue;
+          out.push(
+            pageFinding(
+              p,
+              "schema.article-incomplete",
+              "low",
+              `${typeList(a).join(", ")} structured data is missing ${missing.join(", ")}: answer engines weigh who wrote a page and how fresh it is`,
+              {
+                kind: "schema",
+                recipe:
+                  "Fill the missing properties from what the page already shows: headline from the h1, author as a Person with name and url, datePublished and dateModified in ISO 8601 from the CMS. If the page shows no date or author, ask the owner rather than invent one.",
+                safe: true,
+              },
+              "Re-crawl: the Article node has headline, datePublished, dateModified and author",
+              { missing },
+            ),
+          );
+        }
+      }
+      return out;
     },
   },
 ];

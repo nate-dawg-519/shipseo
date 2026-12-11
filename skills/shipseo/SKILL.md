@@ -71,7 +71,7 @@ Connected providers (see `shipseo connect`) run automatically during the check a
 - **No PR without a passing re-crawl.** If the build fails or cannot be served locally, stop, revert, and report exactly what blocked you.
 - **Never invent facts** for metadata or schema. Titles and descriptions come from the page's own content. Organization schema comes from the footer, about page and social links. If a value is not on the site, leave the property out.
 - **Respect the site's conventions.** Use the framework's own metadata mechanism, match existing formatting, do not add dependencies.
-- **Policy decisions are not yours.** `ai.bots-blocked` and `robots.noindex-in-sitemap` go in the PR body under "Needs a decision" unless the user has said what they want.
+- **Policy decisions are not yours.** `ai.bots-blocked`, `ai.training-bots-blocked`, `ai.pages-blocked-for-ai`, `ai.snippet-blocked` and `robots.noindex-in-sitemap` go in the PR body under "Needs a decision" unless the user has said what they want.
 - **Say what you did not do.** The PR lists deferred findings with the reason: unsafe in review mode, source not located, still failing after fix, needs a decision.
 
 ## Stop conditions

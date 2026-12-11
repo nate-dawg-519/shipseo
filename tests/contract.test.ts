@@ -54,6 +54,12 @@ const RELEASED_CHECKS = [
   "ai.bots-blocked-at-edge",
   "ai.llms-txt-missing",
   "ai.llms-txt-thin",
+  "ai.training-bots-blocked",
+  "ai.pages-blocked-for-ai",
+  "ai.snippet-blocked",
+  "ai.content-unstructured",
+  "schema.org-no-sameas",
+  "schema.article-incomplete",
 ];
 
 /** Deep provider ids are part of the contract too, even though they are not in allChecks. */

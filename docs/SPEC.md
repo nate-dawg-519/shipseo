@@ -114,14 +114,14 @@ If the build fails, the fix is reverted and recorded as deferred. If a finding s
 | `html.viewport-missing` | medium | No viewport meta | yes |
 | `html.thin-server-html` | low (medium when client-rendered) | Under 100 words in server HTML; client-rendered when under 50 words in over 100 KB | no |
 | `images.alt-missing` | low | Images without alt (count and first three) | yes |
-| `ai.bots-blocked` | medium | robots.txt disallows GPTBot, ClaudeBot, PerplexityBot or Google-Extended | no |
+| `ai.bots-blocked` | medium | robots.txt blocks an AI search or user-fetch agent (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, bingbot, Applebot, DuckAssistBot, MistralAI-User) from the whole site, including through `User-agent: *` | no |
 | `ai.llms-txt-missing` | low | No /llms.txt | yes |
 | `http.origin-redirect` | medium (low for a plain two-hop http://www) | http, www or non-www variant takes extra hops or lands somewhere other than the home page; www twins only checked on apex domains | no |
 | `robots.sitemap-404` | medium | robots.txt declares a sitemap that is not 200 | yes |
 | `sitemap.no-lastmod` | low | Valid sitemap with no lastmod on any entry | yes |
 | `links.redirected-internal` | low | Internal link goes through a redirect | yes |
 | `og.image-unreachable` | medium | og:image URL is not 200 | yes |
-| `ai.bots-blocked-at-edge` | medium | Home page 200 to a browser UA, not to GPTBot, ClaudeBot or PerplexityBot | no |
+| `ai.bots-blocked-at-edge` | medium | Home page 200 to a browser UA, not to GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot or Claude-SearchBot | no |
 | `ai.llms-txt-thin` | low | llms.txt exists but has no H1 or no links | yes |
 
 | `images.dimensions-missing` | low | Images without width and height or aspect-ratio | yes |
@@ -129,8 +129,14 @@ If the build fails, the fix is reverted and recorded as deferred. If a finding s
 | `hreflang.no-self` | medium | Page lists alternates but not itself | yes |
 | `hreflang.not-reciprocal` | high | An alternate does not link back | yes |
 | `hreflang.target-not-200` | high | An alternate returns non-200 | yes |
+| `ai.training-bots-blocked` | low | robots.txt blocks a training crawler (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, meta-externalagent, Amazonbot, CCBot) from the whole site | no |
+| `ai.pages-blocked-for-ai` | medium | Indexable pages Googlebot may fetch are disallowed for an AI search agent (one finding per site) | no |
+| `ai.snippet-blocked` | medium (high on the home page) | `nosnippet` or `max-snippet:0` in robots meta, googlebot meta or X-Robots-Tag: excluded from AI Overviews and AI Mode | no |
+| `ai.content-unstructured` | low | 600 or more words with fewer than two h2 or h3 headings | no |
+| `schema.org-no-sameas` | low | Home page Organization or Person has no `sameAs` | yes |
+| `schema.article-incomplete` | low | Article-type JSON-LD without headline, datePublished, dateModified or author | yes |
 
-Forty-four checks (0.3.0). `--profile news` raises the title length limit to 110. Each one has a fixture test that makes it fire and a fixture test that makes it pass.
+Fifty checks. `--profile news` raises the title length limit to 110. Each one has a fixture test that makes it fire and a fixture test that makes it pass.
 
 ## Framework adapters
 

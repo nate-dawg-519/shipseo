@@ -48,8 +48,14 @@ const LABELS: Record<string, string> = {
   "hreflang.no-self": "hreflang sets include the page itself",
   "hreflang.not-reciprocal": "hreflang links are reciprocal",
   "hreflang.target-not-200": "hreflang alternates resolve",
-  "ai.bots-blocked": "AI citation bots allowed in robots.txt",
-  "ai.bots-blocked-at-edge": "AI citation bots not blocked at the edge",
+  "ai.bots-blocked": "AI search agents allowed in robots.txt",
+  "ai.bots-blocked-at-edge": "AI crawlers not blocked at the edge",
+  "ai.training-bots-blocked": "AI training crawlers allowed in robots.txt",
+  "ai.pages-blocked-for-ai": "AI search agents may fetch every page Google may",
+  "ai.snippet-blocked": "No nosnippet keeping pages out of AI Overviews",
+  "ai.content-unstructured": "Long pages are split into sections",
+  "schema.org-no-sameas": "Home Organization lists its other profiles (sameAs)",
+  "schema.article-incomplete": "Articles carry headline, dates and author",
   "ai.llms-txt-missing": "llms.txt present",
   "ai.llms-txt-thin": "llms.txt has an H1 and links",
 };
@@ -169,7 +175,9 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
   for (const p of html) sections.set(section(p.url), (sections.get(section(p.url)) ?? 0) + 1);
   const topSections = [...sections.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   const inSitemap = indexable.filter((p) => p.inSitemap).length;
-  const aiRobots = ctx.robots.found ? (findings.some((f) => f.id === "ai.bots-blocked") ? "blocked in robots.txt" : "allowed in robots.txt") : "no robots.txt";
+  const aiRobots = ctx.robots.found
+    ? `search agents ${findings.some((f) => f.id === "ai.bots-blocked") ? "blocked" : findings.some((f) => f.id === "ai.pages-blocked-for-ai") ? "partly blocked" : "allowed"} in robots.txt, training crawlers ${findings.some((f) => f.id === "ai.training-bots-blocked") ? "blocked" : "allowed"}`
+    : "no robots.txt";
   const aiEdge = ctx.uaProbe.default === undefined ? "" : findings.some((f) => f.id === "ai.bots-blocked-at-edge") ? ", blocked at the edge" : ", allowed at the edge";
   L.push("## Site");
   L.push("");
