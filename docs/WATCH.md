@@ -42,6 +42,8 @@ On pull requests you usually want to check the preview build, not production. Mo
 
 The action compares each run against `shipseo/before.json` in the repo. The first run creates one and only reports. Commit that file (it is the output of `shipseo check` on your live site) and every later run diffs against it: fixed, still open, new, borderline.
 
+Commit `shipseo/history.jsonl` alongside it and each report also says what changed since the last recorded run. To add real-user Core Web Vitals, pass a key from your repo secrets on the step (`env: SHIPSEO_CRUX_KEY: ${{ secrets.SHIPSEO_CRUX_KEY }}`).
+
 To refresh the baseline after a batch of fixes: `npx shipseo check https://your-site.com` locally and commit the new `shipseo/before.json`.
 
 ## Inputs

@@ -62,6 +62,9 @@ runs:
       run: |
         set -euo pipefail
         out="$(mktemp -d)"
+        # Carry the committed run history (next to the baseline) into this run, so the report says what changed since last time.
+        hist="$(dirname "$BASELINE")/history.jsonl"
+        if [ -f "$hist" ]; then cp "$hist" "$out/history.jsonl"; fi
         if [ -f "$BASELINE" ]; then
           echo "Baseline found at $BASELINE, re-checking its URLs plus discovery."
           npx -y "shipseo@$VERSION" check "$URL" --max "$MAX" --out "$out" --quiet
@@ -102,6 +105,7 @@ runs:
           ${{ steps.run.outputs.dir }}/report.md
           ${{ steps.run.outputs.dir }}/before.json
           ${{ steps.run.outputs.dir }}/diff.md
+          ${{ steps.run.outputs.dir }}/history.jsonl
         if-no-files-found: ignore
 
     - name: Comment on pull request

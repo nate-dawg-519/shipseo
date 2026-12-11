@@ -13,6 +13,8 @@ export interface ShipseoConfig {
   delay?: number;
   profile?: "default" | "news";
   budget?: number;
+  /** Search Console Performance export to join to every check (zip, folder or CSV). */
+  gsc?: string;
   /** Watch mode: fail the job on new findings at or above this severity. */
   failOn?: "critical" | "high" | "none";
 }
@@ -20,7 +22,7 @@ export interface ShipseoConfig {
 export const CONFIG_FILE = ".shipseo.json";
 export const WORKFLOW_FILE = join(".github", "workflows", "shipseo.yml");
 
-const KEYS: (keyof ShipseoConfig)[] = ["url", "out", "max", "concurrency", "delay", "profile", "budget", "failOn"];
+const KEYS: (keyof ShipseoConfig)[] = ["url", "out", "max", "concurrency", "delay", "profile", "budget", "failOn", "gsc"];
 
 /** Read `.shipseo.json` from a directory. Missing file: empty config. Unknown keys are ignored, bad types throw. */
 export function loadConfig(dir: string): ShipseoConfig {
@@ -38,7 +40,7 @@ export function loadConfig(dir: string): ShipseoConfig {
   for (const k of KEYS) {
     const v = obj[k];
     if (v === undefined) continue;
-    if (k === "url" || k === "out") {
+    if (k === "url" || k === "out" || k === "gsc") {
       if (typeof v !== "string") throw new Error(`${CONFIG_FILE}: ${k} must be a string`);
       cfg[k] = v;
     } else if (k === "profile") {

@@ -21,6 +21,10 @@ export interface Provider {
   hosts: string[];
   /** Order in the ladder: 0 free, 1 pay as you go, 2 subscription */
   tier: 0 | 1 | 2;
+  /** When any one of several setups works. Default: every envVar is set. */
+  isConnected?: (env: NodeJS.ProcessEnv) => boolean;
+  /** Extra setup lines shown under the provider */
+  setup?: string[];
 }
 
 export const PROVIDERS: Provider[] = [
@@ -33,6 +37,33 @@ export const PROVIDERS: Provider[] = [
     url: "https://developers.google.com/speed/docs/insights/v5/get-started",
     hosts: ["www.googleapis.com"],
     tier: 0,
+  },
+  {
+    id: "crux",
+    name: "Chrome UX Report",
+    unlocks: "Real-user Core Web Vitals for the whole site and its key pages, plus how they moved over the last six months",
+    cost: "Free. Same kind of Google Cloud key as PageSpeed: enable the Chrome UX Report API on it. A PageSpeed key works if that API is enabled on its project",
+    envVars: ["SHIPSEO_CRUX_KEY"],
+    url: "https://developer.chrome.com/docs/crux/api",
+    hosts: ["chromeuxreport.googleapis.com"],
+    tier: 0,
+    isConnected: (env) => Boolean(env.SHIPSEO_CRUX_KEY || env.SHIPSEO_PAGESPEED_KEY),
+  },
+  {
+    id: "gsc",
+    name: "Google Search Console",
+    unlocks: "Your real clicks, impressions and positions, joined to the crawl: pages that earn traffic but now break, noindex pages that used to rank, titles that under-perform, pages losing clicks",
+    cost: "Free. Easiest: export the Performance report and pass it with --gsc. Or connect the API with a service account",
+    envVars: ["SHIPSEO_GSC_CREDENTIALS"],
+    url: "https://search.google.com/search-console",
+    hosts: ["oauth2.googleapis.com", "searchconsole.googleapis.com"],
+    tier: 0,
+    isConnected: (env) => Boolean(env.SHIPSEO_GSC_FILE || env.SHIPSEO_GSC_TOKEN || env.SHIPSEO_GSC_CREDENTIALS),
+    setup: [
+      "No API: Performance > Search results > Export > Download CSV, then shipseo check <url> --gsc ~/Downloads/<export>.zip",
+      "API: create a service account in Google Cloud, enable the Search Console API, add its email as a user on your property,",
+      "     then set SHIPSEO_GSC_CREDENTIALS to the key file's path (and SHIPSEO_GSC_SITE if the property is not the crawled origin)",
+    ],
   },
   {
     id: "dataforseo",
@@ -68,8 +99,10 @@ export const PROVIDERS: Provider[] = [
 ];
 
 export function connectedProviders(env: NodeJS.ProcessEnv = process.env): Provider[] {
-  return PROVIDERS.filter((p) => p.envVars.every((v) => Boolean(env[v])));
+  return PROVIDERS.filter((p) => isOn(p, env));
 }
+
+const isOn = (p: Provider, env: NodeJS.ProcessEnv) => (p.isConnected ? p.isConnected(env) : p.envVars.every((v) => Boolean(env[v])));
 
 const TIER_LABEL = ["Free", "Pay as you go", "Subscription"];
 
@@ -83,11 +116,12 @@ export function renderConnect(env: NodeJS.ProcessEnv = process.env): string {
     if (!ps.length) continue;
     L.push(`${TIER_LABEL[tier]}`);
     for (const p of ps) {
-      const on = p.envVars.every((v) => Boolean(env[v]));
+      const on = isOn(p, env);
       L.push(`  ${on ? "[connected]" : "[ ]"} ${p.name}`);
       L.push(`      ${p.unlocks}`);
       L.push(`      Cost: ${p.cost}`);
-      L.push(`      Set: ${p.envVars.join(", ")}`);
+      if (p.setup) for (const s of p.setup) L.push(`      ${s}`);
+      else L.push(`      Set: ${p.envVars.join(", ")}`);
       L.push(`      Sign up: ${p.url}`);
       if (p.referral) L.push(`      Sign up and support ShipSEO: ${p.referral}`);
     }

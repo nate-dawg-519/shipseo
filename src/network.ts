@@ -151,6 +151,9 @@ export function redact(text: string): string {
 /** Names of environment variables ShipSEO reads keys from. Values are never logged. */
 export const KEY_ENV_VARS = [
   "SHIPSEO_PAGESPEED_KEY",
+  "SHIPSEO_CRUX_KEY",
+  "SHIPSEO_GSC_TOKEN",
+  "SHIPSEO_GSC_CREDENTIALS",
   "SHIPSEO_DATAFORSEO_LOGIN",
   "SHIPSEO_DATAFORSEO_PASSWORD",
   "SHIPSEO_HAIMAKER_KEY",

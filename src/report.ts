@@ -2,6 +2,9 @@ import { allChecks } from "./checks/index.js";
 import { indexablePages } from "./checks/helpers.js";
 import type { BrokenLink } from "./checks/links.js";
 import type { CrawlResult, Finding, PageData, Severity, SiteContext } from "./types.js";
+import { renderTrend, type Trend } from "./history.js";
+import { fmt, rating, THRESHOLDS, type CruxData, type MetricName } from "./providers/crux.js";
+import type { GscData } from "./providers/gsc.js";
 
 const SEV: Severity[] = ["critical", "high", "medium", "low"];
 const SEV_RANK: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -144,6 +147,99 @@ function byTarget(fs: Finding[]): Map<string, { status: number; cause?: string; 
 export interface ReportOptions {
   /** List every row instead of the first 25 per check */
   full?: boolean;
+  /** Comparison with the previous run, from history.jsonl */
+  trend?: Trend | null;
+}
+
+/** A tiny text sparkline for a weekly series: lower is better for every CrUX metric. */
+function spark(series: (number | null)[]): string {
+  const vs = series.filter((v): v is number => v !== null);
+  if (vs.length < 2) return "";
+  const lo = Math.min(...vs);
+  const hi = Math.max(...vs);
+  const bars = "▁▂▃▄▅▆▇█";
+  return series.map((v) => (v === null ? " " : bars[hi === lo ? 3 : Math.round(((v - lo) / (hi - lo)) * 7)])).join("");
+}
+
+export function renderCrux(c: CruxData, origin: string): string {
+  const L: string[] = [];
+  L.push("## Real users: Chrome UX Report");
+  L.push("");
+  if (c.origin) {
+    const o = c.origin;
+    L.push(`What real Chrome users on phones experienced, 75th percentile, 28-day windows. ${o.periods.length} weekly windows from ${o.periods[0] ?? "-"} to ${o.periods.at(-1) ?? "-"}.`);
+    L.push("");
+    L.push("| Metric | Now | Rating | Six months ago | Trend (oldest to newest) |");
+    L.push("|---|---:|---|---:|---|");
+    for (const m of ["lcp", "inp", "cls", "fcp", "ttfb"] as MetricName[]) {
+      const s = o.p75[m];
+      if (!s) continue;
+      const now = [...s].reverse().find((v) => v !== null) ?? null;
+      const then = s.find((v) => v !== null) ?? null;
+      L.push(`| ${THRESHOLDS[m].label}${THRESHOLDS[m].core ? "" : " (diagnostic)"} | ${fmt(m, now)} | ${now === null ? "-" : rating(m, now)} | ${fmt(m, then)} | \`${spark(s)}\` |`);
+    }
+    L.push("");
+  } else {
+    L.push("No site-wide data: CrUX publishes only once a site has enough Chrome visitors over 28 days.");
+    L.push("");
+  }
+  const pages = Object.entries(c.pages);
+  if (pages.length) {
+    L.push("| Page | LCP | INP | CLS |");
+    L.push("|---|---:|---:|---:|");
+    const worst = (r: Partial<Record<MetricName, number>>) => Math.max(...(["lcp", "inp", "cls"] as const).map((m) => (r[m] === undefined ? 0 : r[m]! / THRESHOLDS[m].good)));
+    for (const [u, r] of pages.sort((a, b) => worst(b[1]) - worst(a[1]))) L.push(`| \`${shortUrl(u, origin)}\` | ${fmt("lcp", r.lcp)} | ${fmt("inp", r.inp)} | ${fmt("cls", r.cls)} |`);
+    L.push("");
+  }
+  if (c.noData.length) {
+    L.push(`${c.noData.length} key page${c.noData.length === 1 ? " has" : "s have"} too few Chrome visitors for page-level data.`);
+    L.push("");
+  }
+  return L.join("\n");
+}
+
+/** Path only when the URL is on the site (www or not), the full URL otherwise. */
+function pathOf(url: string, origin: string): string {
+  try {
+    const u = new URL(url);
+    const bare = (h: string) => h.replace(/^www\./, "");
+    return bare(u.hostname) === bare(new URL(origin).hostname) ? u.pathname + u.search : url;
+  } catch {
+    return url;
+  }
+}
+
+export function renderGsc(g: GscData, origin: string): string {
+  const L: string[] = [];
+  const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
+  L.push("## Search: Google Search Console");
+  L.push("");
+  L.push(
+    `${g.source === "file" ? "From your Performance export" : `From the API, property \`${g.site}\``}${g.range ? `, ${g.range.start} to ${g.range.end}` : ""}: ` +
+      `**${g.totals.clicks} clicks**, ${g.totals.impressions} impressions, ${pct(g.totals.ctr)} click-through, average position ${g.totals.position.toFixed(1)}. ${g.pagesWithTraffic} pages earned at least one click.`,
+  );
+  if (g.previousTotals) {
+    const p = g.previousTotals;
+    const ch = (a: number, b: number) => (a ? `${b >= a ? "+" : ""}${Math.round(((b - a) / a) * 100)}%` : "new");
+    L.push("");
+    L.push(`Against the 28 days before: clicks ${ch(p.clicks, g.totals.clicks)}, impressions ${ch(p.impressions, g.totals.impressions)}, position ${p.position.toFixed(1)} to ${g.totals.position.toFixed(1)}.`);
+  }
+  L.push("");
+  if (g.topPages.length) {
+    L.push("| Top page | Clicks | Impressions | CTR | Position |");
+    L.push("|---|---:|---:|---:|---:|");
+    for (const r of g.topPages.slice(0, 10)) L.push(`| \`${pathOf(r.key, origin)}\` | ${r.clicks}${r.previousClicks !== undefined ? ` (was ${r.previousClicks})` : ""} | ${r.impressions} | ${pct(r.ctr)} | ${r.position.toFixed(1)} |`);
+    L.push("");
+  }
+  if (g.strikingDistance.length) {
+    L.push("Striking distance: queries where the site sits on positions 8 to 20. A better title, a clearer section or an internal link from a strong page can move these onto page one.");
+    L.push("");
+    L.push("| Query | Impressions | Position | Clicks |");
+    L.push("|---|---:|---:|---:|");
+    for (const q of g.strikingDistance.slice(0, 10)) L.push(`| ${q.key.replace(/\|/g, "\\|")} | ${q.impressions} | ${q.position.toFixed(1)} | ${q.clicks} |`);
+    L.push("");
+  }
+  return L.join("\n");
 }
 
 export function renderReport(result: CrawlResult, opts: ReportOptions = {}): string {
@@ -200,10 +296,14 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
     L.push("|---|---|---:|---:|---:|---|");
     for (const d of result.deep.providers) L.push(`| ${d.provider} | ${d.ran ? "yes" : "no"} | ${d.requests} | ${d.usdSpent ? `$${d.usdSpent.toFixed(3)}` : "free"} | ${d.findings} | ${d.notes.slice(0, 3).join("; ").replace(/\|/g, "\\|")}${d.notes.length > 3 ? ` (+${d.notes.length - 3} more)` : ""} |`);
     L.push("");
+    if (result.deep.data.crux) L.push(renderCrux(result.deep.data.crux as CruxData, origin));
+    if (result.deep.data.gsc) L.push(renderGsc(result.deep.data.gsc as GscData, origin));
   } else {
-    L.push("Deeper checks (real Core Web Vitals, rankings, AI search citations) are available with your own keys: run `shipseo connect`.");
+    L.push("Deeper checks are available, most of them free: real-user Core Web Vitals and their trend (Chrome UX Report), your own clicks and queries joined to this crawl (Search Console, or just pass an export with `--gsc`), rankings and AI search citations. Run `shipseo connect`.");
     L.push("");
   }
+
+  if (opts.trend) L.push(renderTrend(opts.trend));
 
   const byId = groupById(findings);
   const rows = [...byId.entries()].map(([id, fs]) => ({ id, fs, sev: fs[0].severity, safe: fs[0].fix.safe, scope: scopeOf(fs, ctx.pages) }));
