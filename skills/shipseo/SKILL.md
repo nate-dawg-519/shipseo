@@ -3,7 +3,7 @@ name: shipseo
 description: "Fix-first technical SEO. Crawls a live site, finds issues with evidence, fixes them in the site's repository, rebuilds, re-crawls to prove each fix, and opens one pull request with a before/after table. Use when the user says /shipseo, asks to fix SEO issues, fix titles, meta descriptions, canonicals, sitemap, robots.txt, structured data, broken links or AI crawler access, or wants an SEO PR rather than an SEO report. For a report only, use shipseo-audit."
 user-invocable: true
 argument-hint: "<url> [--repo path] [--mode review|merge]"
-license: MIT
+license: Apache-2.0
 metadata:
   author: nate-dawg-519
   version: "0.3.1"

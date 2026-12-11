@@ -6,7 +6,7 @@
     "name": "nate-dawg-519",
     "url": "https://github.com/nate-dawg-519"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "repository": "https://github.com/nate-dawg-519/shipseo",
   "keywords": [
     "seo",
@@ -20,5 +20,6 @@
     "geo",
     "ai-search",
     "llms-txt"
-  ]
+  ],
+  "homepage": "https://nate-dawg-519.github.io/shipseo/"
 }
