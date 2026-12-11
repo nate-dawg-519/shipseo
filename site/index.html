@@ -6,7 +6,7 @@
 <title>ShipSEO: SEO fixes as pull requests</title>
 <meta name="description" content="ShipSEO crawls your site, fixes technical SEO in your repository, rebuilds it, re-crawls to prove every fix, and opens one pull request. Free and open source.">
 <meta property="og:title" content="ShipSEO produces a pull request.">
-<meta property="og:description" content="Crawl, fix in the repo, verify, ship. 44 tested checks. Node only, no API keys.">
+<meta property="og:description" content="Crawl, fix in the repo, verify, ship. 50 tested checks. Node only, no API keys.">
 <link rel="canonical" href="https://nate-dawg-519.github.io/shipseo/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#18202b">
@@ -31,7 +31,7 @@
     {
       "@type": "SoftwareApplication",
       "name": "ShipSEO",
-      "description": "Free, open source technical SEO tool. Crawls a site, fixes problems in its repository, re-crawls to prove each fix, and opens one pull request.",
+      "description": "Free, open source technical SEO and GEO tool. Crawls a site, fixes problems in its repository, re-crawls to prove each fix, and opens one pull request. Checks AI crawler access, llms.txt and structured data for AI search.",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "macOS, Linux, Windows (Node.js 22 or later)",
       "softwareVersion": "0.3.1",
@@ -39,8 +39,103 @@
       "url": "https://nate-dawg-519.github.io/shipseo/",
       "downloadUrl": "https://www.npmjs.com/package/shipseo",
       "codeRepository": "https://github.com/nate-dawg-519/shipseo",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
-      "author": { "@type": "Person", "name": "Nath", "url": "https://github.com/nate-dawg-519" }
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "GBP"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "Nath",
+        "url": "https://github.com/nate-dawg-519"
+      },
+      "isAccessibleForFree": true,
+      "keywords": "technical SEO, GEO, generative engine optimisation, AI search, llms.txt, robots.txt, structured data, pull request, Claude Code"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is ShipSEO free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. ShipSEO is free and open source under the Apache 2.0 licence. The 50 built-in checks need no account, no API key and no paid SEO tool. Optional providers for rankings, Core Web Vitals and AI citations use keys you hold, with a spending cap you set."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does ShipSEO check GEO and AI search visibility?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It checks whether AI search and answer engines can reach and quote your site: robots.txt rules for OAI-SearchBot, ChatGPT-User, Claude-SearchBot, PerplexityBot, bingbot, Applebot and the training crawlers, CDN rules that block AI crawlers while robots.txt allows them, nosnippet tags that keep pages out of Google's AI Overviews, llms.txt, structured data that ties your site to its other profiles, and long pages with no sections an answer engine can quote."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will it rewrite my content?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It changes titles, descriptions, canonicals, robots rules, sitemaps, redirects, structured data, alt text, share tags and llms.txt. Your articles and page copy stay as they are unless you ask."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What stops it making things worse?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Each finding is marked safe or not. Safe means adding something missing or repointing something broken. By default only safe fixes are made; anything that changes an existing value goes in the pull request as a recommendation for you to decide. And nothing is opened until a fresh crawl of your build shows the problem gone and nothing new broken."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which frameworks does it understand?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Next.js, Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom build scripts. WordPress sites get a report with the exact fixes, since the settings live in the database rather than a repository."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need API keys or a paid SEO tool?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The 50 checks only talk to your own site. No Search Console, no Ahrefs, no headless browser, so it runs anywhere Node does, including a Raspberry Pi. If you want Core Web Vitals, rankings or AI citations as well, shipseo connect shows which providers it can use with a key you hold, what each costs, and lets you cap the spend per run."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where does my data go?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nowhere. Every request the crawler makes goes through an allowlist of your site, your local build and any provider you connected; anything else is refused before it is sent, and the report lists the hosts contacted. No telemetry, no account. Keys are scrubbed from every report and log. When you run the skills inside an AI coding agent, that agent sends the results to its model provider as part of your session, as it does with everything else in the session; the CLI on its own sends nothing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What if my site is too big to crawl in one go?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It tells you. If the crawl stops at its page limit, the report says how many pages were left, so a partial crawl is never presented as the whole site. Raise the limit with --max."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I run the crawler in CI?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, that is Watch mode. The GitHub Action checks the URL on every pull request, comments the diff since the baseline in shipseo/before.json, and fails the job on new findings at or above the severity you set. shipseo init https://your-site.com writes the workflow and a .shipseo.json of defaults into the repo. Elsewhere, shipseo check --json and shipseo diff do the same job by hand."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will the output format change under me?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not without a major version. Check ids, the finding shape, the baseline file, CLI commands, exit codes and the Action's inputs are frozen in a contract with a test that fails the build if any of it drifts."
+          }
+        }
+      ]
     }
   ]
 }
@@ -409,7 +504,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
     <ol class="timeline">
       <li class="done">
         <h3>Crawl the live site</h3>
-        <p>Starts from your sitemap and home page, follows internal links, and checks every link target it finds. Also asks your server for the home page as GPTBot and ClaudeBot to see whether AI search can read you.</p>
+        <p>Starts from your sitemap and home page, follows internal links, and checks every link target it finds. Also asks your server for the home page as GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot and Claude-SearchBot to see whether AI search can read you.</p>
         <pre><span class="d">$</span> shipseo check https://your-site.com</pre>
       </li>
       <li class="done">
@@ -457,7 +552,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
 <section class="sec" id="checks" aria-labelledby="checks-h">
   <div class="wrap split">
     <div>
-      <h2 id="checks-h">44 checks, each one tested</h2>
+      <h2 id="checks-h">50 checks, each one tested</h2>
       <p class="intro">Every check has a test site that makes it fire and a clean one that keeps it quiet. Each finding says what was seen, how to fix it, and how the re-crawl will confirm it.</p>
     </div>
     <div>
@@ -467,8 +562,8 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
         <div><dt>Titles and descriptions <small>7</small></dt><dd>Missing, duplicated, too long, too short or generic. Pages you've marked noindex are left alone.</dd></div>
         <div><dt>Canonicals <small>3</small></dt><dd>Missing or relative canonicals, and the ones that matter: loops, broken targets, and sitemap pages that point elsewhere.</dd></div>
         <div><dt>Redirects <small>4</small></dt><dd>Dead pages, redirect chains, mixed http and https, and www or http addresses that take more than one hop to reach you.</dd></div>
-        <div><dt>AI search <small>4</small></dt><dd>AI crawlers blocked in robots.txt, or blocked by your CDN while robots.txt says yes. A missing or empty llms.txt.</dd></div>
-        <div><dt>Structured data <small>3</small></dt><dd>JSON-LD that doesn't parse or has no context. No Organization or WebSite markup on the home page.</dd></div>
+        <div><dt>AI search <small>8</small></dt><dd>AI search agents and training crawlers blocked in robots.txt, pages open to Google but closed to AI agents, crawlers blocked by your CDN while robots.txt says yes, nosnippet tags that keep pages out of AI Overviews, long pages with no sections to quote, and a missing or empty llms.txt.</dd></div>
+        <div><dt>Structured data <small>5</small></dt><dd>JSON-LD that doesn't parse or has no context. No Organization or WebSite markup on the home page, or no sameAs linking it to your other profiles. Articles without a headline, dates or author.</dd></div>
         <div><dt>Sharing <small>2</small></dt><dd>Missing Open Graph tags, and share images that return 404 so links show up blank.</dd></div>
         <div><dt>Page basics <small>7</small></dt><dd>Missing or doubled h1, language, mobile viewport, pages that render their content in the browser only, images without alt text or without width and height.</dd></div>
         <div><dt>International <small>4</small></dt><dd>hreflang codes that are not real codes (en-UK), sets that leave out the page itself, links that do not point back, and alternates that 404. Only on sites that use hreflang.</dd></div>
@@ -547,10 +642,12 @@ cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</
   <div class="wrap split">
     <div><h2 id="faq-h">Questions</h2></div>
     <div class="faq">
+      <details><summary>Is ShipSEO free?</summary><p>Yes. ShipSEO is free and open source under the Apache 2.0 licence. The 50 built-in checks need no account, no API key and no paid SEO tool. Optional providers for rankings, Core Web Vitals and AI citations use keys you hold, with a spending cap you set.</p></details>
+      <details><summary>Does ShipSEO check GEO and AI search visibility?</summary><p>Yes. It checks whether AI search and answer engines can reach and quote your site: robots.txt rules for OAI-SearchBot, ChatGPT-User, Claude-SearchBot, PerplexityBot, bingbot, Applebot and the training crawlers, CDN rules that block AI crawlers while robots.txt allows them, nosnippet tags that keep pages out of Google's AI Overviews, llms.txt, structured data that ties your site to its other profiles, and long pages with no sections an answer engine can quote.</p></details>
       <details><summary>Will it rewrite my content?</summary><p>No. It changes titles, descriptions, canonicals, robots rules, sitemaps, redirects, structured data, alt text, share tags and llms.txt. Your articles and page copy stay as they are unless you ask.</p></details>
       <details><summary>What stops it making things worse?</summary><p>Each finding is marked safe or not. Safe means adding something missing or repointing something broken. By default only safe fixes are made; anything that changes an existing value goes in the pull request as a recommendation for you to decide. And nothing is opened until a fresh crawl of your build shows the problem gone and nothing new broken.</p></details>
       <details><summary>Which frameworks does it understand?</summary><p>Next.js, Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom build scripts. WordPress sites get a report with the exact fixes, since the settings live in the database rather than a repository.</p></details>
-      <details><summary>Do I need API keys or a paid SEO tool?</summary><p>No. The 44 checks only talk to your own site. No Search Console, no Ahrefs, no headless browser, so it runs anywhere Node does, including a Raspberry Pi. If you want Core Web Vitals, rankings or AI citations as well, <code>shipseo connect</code> shows which providers it can use with a key you hold, what each costs, and lets you cap the spend per run.</p></details>
+      <details><summary>Do I need API keys or a paid SEO tool?</summary><p>No. The 50 checks only talk to your own site. No Search Console, no Ahrefs, no headless browser, so it runs anywhere Node does, including a Raspberry Pi. If you want Core Web Vitals, rankings or AI citations as well, <code>shipseo connect</code> shows which providers it can use with a key you hold, what each costs, and lets you cap the spend per run.</p></details>
       <details><summary>Where does my data go?</summary><p>Nowhere. Every request the crawler makes goes through an allowlist of your site, your local build and any provider you connected; anything else is refused before it is sent, and the report lists the hosts contacted. No telemetry, no account. Keys are scrubbed from every report and log. When you run the skills inside an AI coding agent, that agent sends the results to its model provider as part of your session, as it does with everything else in the session; the CLI on its own sends nothing.</p></details>
       <details><summary>What if my site is too big to crawl in one go?</summary><p>It tells you. If the crawl stops at its page limit, the report says how many pages were left, so a partial crawl is never presented as the whole site. Raise the limit with <code>--max</code>.</p></details>
       <details><summary>Can I run the crawler in CI?</summary><p>Yes, that is Watch mode. The GitHub Action checks the URL on every pull request, comments the diff since the baseline in <code>shipseo/before.json</code>, and fails the job on new findings at or above the severity you set. <code>shipseo init https://your-site.com</code> writes the workflow and a <code>.shipseo.json</code> of defaults into the repo. Elsewhere, <code>shipseo check --json</code> and <code>shipseo diff</code> do the same job by hand.</p></details>

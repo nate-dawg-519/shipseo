@@ -12,7 +12,7 @@ Free, open source technical SEO that fixes your site in its own repository, re-c
 [![npm](https://img.shields.io/npm/v/shipseo?color=1c7440&label=npm)](https://www.npmjs.com/package/shipseo)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522-1c7440)](https://nodejs.org/)
 [![Licence](https://img.shields.io/github/license/nate-dawg-519/shipseo?color=1c7440&label=licence)](LICENSE)
-[![Checks](https://img.shields.io/badge/checks-44%20tested-1c7440)](https://nate-dawg-519.github.io/shipseo/guide/#checks)
+[![Checks](https://img.shields.io/badge/checks-50%20tested-1c7440)](https://nate-dawg-519.github.io/shipseo/guide/#checks)
 [![Stars](https://img.shields.io/github/stars/nate-dawg-519/shipseo?style=flat&color=1c7440)](https://github.com/nate-dawg-519/shipseo/stargazers)
 
 **[Website](https://nate-dawg-519.github.io/shipseo/)** · **[Guide](https://nate-dawg-519.github.io/shipseo/guide/)** · [Quick start](#quick-start) · [Install](#install) · [Checks](#what-it-checks) · [Proof](#proof-not-promises) · [FAQ](#faq)
@@ -40,7 +40,7 @@ ShipSEO does the second half. Point it at your live site from inside the site's 
 
 ```mermaid
 flowchart LR
-    A["Crawl the live site<br/>44 tested checks"] --> B["Fix the source<br/>the template, not 150 pages"]
+    A["Crawl the live site<br/>50 tested checks"] --> B["Fix the source<br/>the template, not 150 pages"]
     B --> C["Build and re-crawl<br/>every URL, locally"]
     C -->|"still failing or<br/>something new broke"| B
     C -->|"all clear"| D["Open one PR<br/>before/after as its body"]
@@ -60,7 +60,7 @@ Three rules hold for every run:
 | **Proves its work** | Rebuilds your site, serves it locally and re-checks every URL from the first crawl before anything is opened. |
 | **Thinks in templates** | 300 article pages without a description become *template: /article/ (300 of 300 pages)* and one fix, not 300. |
 | **Safe by default** | Only fixes that cannot make rankings worse are applied unless you say otherwise. Judgement calls go under *Needs a decision*. |
-| **Ready for AI search** | Checks whether GPTBot, ClaudeBot, PerplexityBot and friends can read you, both in robots.txt and at the CDN, and whether you publish `llms.txt`. |
+| **Ready for AI search (GEO)** | Checks whether AI search agents (OAI-SearchBot, Claude-SearchBot, PerplexityBot, bingbot and friends) can read and quote you, in robots.txt, at the CDN and through `nosnippet`, separates them from training crawlers, and checks `llms.txt`, `sameAs` and article structured data. |
 | **Private by design** | Talks only to your site, enforced by a host allowlist. No telemetry, no account, no API keys needed. |
 | **Light** | Node 22 or later and one dependency. No Python, no headless browser. Runs on a Raspberry Pi. |
 | **Stays fixed** | A GitHub Action comments on every pull request and fails the build when a regression appears. |
@@ -221,7 +221,7 @@ cp -r skills/* ~/.claude/skills/
 
 ## What it checks
 
-**44 checks, each with a test site that makes it fire and a clean one that keeps it quiet.** Every check only talks to your own site.
+**50 checks, each with a test site that makes it fire and a clean one that keeps it quiet.** Every check only talks to your own site.
 
 | Area | What it catches |
 |---|---|
@@ -230,17 +230,17 @@ cp -r skills/* ~/.claude/skills/
 | **Titles and descriptions** | Missing, duplicated, too long, too short or generic. Pages you've marked noindex are left alone |
 | **Canonicals** | Missing or relative, plus the ones that matter: loops, broken targets, sitemap conflicts |
 | **Redirects and HTTP** | Dead pages, redirect chains, mixed http and https, www variants that take more than one hop |
-| **AI search** | AI crawlers blocked in robots.txt or at the CDN. Missing or thin `llms.txt` |
-| **Structured data** | JSON-LD that does not parse or has no context. No Organization or WebSite on the home page |
+| **AI search** | AI search agents blocked in robots.txt (including through `User-agent: *`) or at the CDN. Pages open to Google but closed to AI agents. Training crawlers blocked, reported as a choice. `nosnippet` keeping pages out of AI Overviews. Long pages with no sections to quote. Missing or thin `llms.txt` |
+| **Structured data** | JSON-LD that does not parse or has no context. No Organization or WebSite on the home page. Organization without `sameAs`. Articles without headline, dates or author |
 | **Page basics** | h1s, `lang`, viewport, content only rendered in the browser, images without alt or dimensions, Open Graph and share images |
 | **International** | hreflang codes, self-reference, reciprocity and dead alternates (only on sites that use hreflang) |
 
 <details>
-<summary><b>All 44 check ids</b></summary>
+<summary><b>All 50 check ids</b></summary>
 
 <br>
 
-`http.not-200` `http.redirect-chain` `http.mixed-host` `http.origin-redirect` `title.missing` `title.duplicate` `title.length` `title.generic` `meta.description.missing` `meta.description.duplicate` `meta.description.length` `h1.missing` `h1.multiple` `canonical.missing` `canonical.relative` `canonical.mismatch` `robots.noindex-in-sitemap` `robots.blocked-in-sitemap` `robots.no-sitemap-directive` `robots.sitemap-404` `sitemap.missing` `sitemap.invalid` `sitemap.no-lastmod` `sitemap.orphan` `links.broken-internal` `links.redirected-internal` `schema.invalid-json` `schema.missing-context` `schema.home-missing-org` `og.missing` `og.image-unreachable` `html.lang-missing` `html.viewport-missing` `html.thin-server-html` `images.alt-missing` `images.dimensions-missing` `hreflang.invalid-code` `hreflang.no-self` `hreflang.not-reciprocal` `hreflang.target-not-200` `ai.bots-blocked` `ai.bots-blocked-at-edge` `ai.llms-txt-missing` `ai.llms-txt-thin`
+`http.not-200` `http.redirect-chain` `http.mixed-host` `http.origin-redirect` `title.missing` `title.duplicate` `title.length` `title.generic` `meta.description.missing` `meta.description.duplicate` `meta.description.length` `h1.missing` `h1.multiple` `canonical.missing` `canonical.relative` `canonical.mismatch` `robots.noindex-in-sitemap` `robots.blocked-in-sitemap` `robots.no-sitemap-directive` `robots.sitemap-404` `sitemap.missing` `sitemap.invalid` `sitemap.no-lastmod` `sitemap.orphan` `links.broken-internal` `links.redirected-internal` `schema.invalid-json` `schema.missing-context` `schema.home-missing-org` `og.missing` `og.image-unreachable` `html.lang-missing` `html.viewport-missing` `html.thin-server-html` `images.alt-missing` `images.dimensions-missing` `hreflang.invalid-code` `hreflang.no-self` `hreflang.not-reciprocal` `hreflang.target-not-200` `ai.bots-blocked` `ai.bots-blocked-at-edge` `ai.llms-txt-missing` `ai.llms-txt-thin` `ai.training-bots-blocked` `ai.pages-blocked-for-ai` `ai.snippet-blocked` `ai.content-unstructured` `schema.org-no-sameas` `schema.article-incomplete`
 
 The [guide](https://nate-dawg-519.github.io/shipseo/guide/#checks) gives the severity, fix type and description of each, with a filter.
 
@@ -287,7 +287,7 @@ The [guide](https://nate-dawg-519.github.io/shipseo/guide/#checks) gives the sev
 |---|---|---|
 | **You get** | A pull request you can merge | A report, a score or advice |
 | **Checks its own work** | Yes. It rebuilds and re-crawls before opening anything | No |
-| **Every check tested** | 44, each with a fire and a silent fixture (112 tests) | Varies |
+| **Every check tested** | 50, each with a fire and a silent fixture (121 tests) | Varies |
 | **Needs** | Node | Often Python, a headless browser, paid APIs |
 | **Your data goes to** | Your site only, enforced in code | Varies |
 | **Covers** | Technical SEO and AI crawler access. Vitals, rankings and AI citations with your own keys | Often broader: keywords, content, local |
@@ -326,7 +326,7 @@ One honest caveat: when you run the skills inside an AI coding agent, the agent 
 <details>
 <summary><b>Do I need API keys or a paid SEO tool?</b></summary>
 
-<br>No. All 44 checks work with no keys. If you want Core Web Vitals, rankings or AI citations too, <code>shipseo connect</code> lists the providers it can use with a key you hold, what each costs, and lets you cap spend per run.
+<br>No. All 50 checks work with no keys. If you want Core Web Vitals, rankings or AI citations too, <code>shipseo connect</code> lists the providers it can use with a key you hold, what each costs, and lets you cap spend per run.
 
 </details>
 
