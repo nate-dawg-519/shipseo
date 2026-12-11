@@ -1,0 +1,75 @@
+name: Publish
+
+# Push a tag such as v0.3.1 on main to publish that version to npm.
+# Auth: npm trusted publishing (OIDC) once it is set up on npmjs.com,
+# otherwise the NPM_TOKEN repository secret. See docs/RELEASE.md.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Pack and check everything without publishing.
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # create the GitHub release
+  id-token: write # npm trusted publishing and provenance
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@^11.5.1
+
+      - name: Tag, package.json and src/version.ts agree
+        if: github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          pkg="$(node -p 'require("./package.json").version')"
+          src="$(sed -n 's/.*VERSION = "\(.*\)".*/\1/p' src/version.ts)"
+          echo "tag=$tag package.json=$pkg src/version.ts=$src"
+          [ "$tag" = "$pkg" ] && [ "$tag" = "$src" ] || { echo "::error::Versions disagree"; exit 1; }
+          grep -q "^## $tag\$" CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## $tag' heading"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Tag is not on main"; exit 1; }
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: node dist/cli.js checks | wc -l
+      - run: npm pack --dry-run
+
+      - name: Publish to npm
+        if: github.ref_type == 'tag' || inputs.dry-run == false
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
+
+      - name: GitHub release from the changelog
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          awk -v h="## $tag" '$0==h{on=1;next} /^## /{if(on)exit} on' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --title "ShipSEO $tag" --notes-file notes.md --verify-tag

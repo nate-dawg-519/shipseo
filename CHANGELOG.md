@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
+
+First release on npm, so `npx shipseo` and the Watch Action work for everyone.
 
 - `title.duplicate`, `meta.description.duplicate` and the other indexable-page checks no longer count a page whose canonical names another crawled, self-canonical page (a `?utm_` variant, say) as a separate page. On a 783-page news site this removed 194 false duplicate findings out of 201. The report's indexable count uses the same set.
+- Releases publish to npm from a tag (`.github/workflows/publish.yml`), with the tests run first and a GitHub release made from this changelog.
+- Workflows use `actions/checkout@v5` and `actions/setup-node@v5`, which run on Node 24, ahead of GitHub removing Node 20 from runners.
 
 ## 0.3.0
 
