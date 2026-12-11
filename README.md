@@ -27,7 +27,7 @@ ShipSEO does the second half. Three rules make it different:
 2. **Fixes are verified, not assumed.** The PR opens only after the site has been rebuilt and re-crawled locally and the finding no longer fires. Regressions block the PR.
 3. **Metadata, not prose.** It changes titles, descriptions, canonicals, robots directives, sitemaps, redirects, structured data, alt text, Open Graph and `llms.txt`. It never rewrites your copy unless you ask.
 
-No Python. No headless browser. No API keys. Node 20 and the site itself.
+No Python. No headless browser. No API keys. Node 22 or later and the site itself.
 
 ## Four ways to use it
 
