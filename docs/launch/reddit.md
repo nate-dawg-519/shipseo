@@ -10,7 +10,7 @@ I crawled 20 well-known sites with an open-source SEO tool I built. Five have no
 
 Background: I run a 600-page news site and got tired of SEO audits that end in a PDF. The hard part was never the audit. It was working out which template sets the broken thing, changing it, deploying, and checking it worked. So I built a tool that does that part: it crawls the live site, fixes the source in your repo, rebuilds, re-crawls the local build, and opens one pull request with the before/after as the description. Report-only mode exists if you just want the findings.
 
-It is called ShipSEO, it is MIT, it is Node only (no Python, no headless browser), and the free checks never need an API key. Repo: https://github.com/nate-dawg-519/shipseo
+It is called ShipSEO, it is Apache 2.0, it is Node only (no Python, no headless browser), and the free checks never need an API key. Repo: https://github.com/nate-dawg-519/shipseo
 
 I pointed it at 20 sites people here will recognise, 150 pages each, to see what breaks. Here is what came back. Everything below was checked by hand against the live site afterwards, and the full table is in the repo.
 

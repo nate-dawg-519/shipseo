@@ -28,7 +28,7 @@ The first pass of that run also found four bugs in my crawler (it called Svelte'
 
 Privacy: it only contacts the site you point it at. There is a host allowlist in front of every request, the report lists every host it talked to, no telemetry, no account. Optional "deep" providers (PageSpeed, DataForSEO, haimaker) use your own keys and run under a per-run budget. One of those has a referral link in the connect screen, marked as such, next to the plain link.
 
-MIT. Happy to answer anything.
+Apache 2.0. Happy to answer anything.
 
 ## If it gets traction
 
