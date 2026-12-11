@@ -112,12 +112,14 @@ export function parsePage(html: string, finalUrl: string): Omit<
   return {
     title: text("head > title") ?? text("title"),
     description: attr('meta[name="description" i]', "content"),
+    subheadings: $("h2, h3").length,
     h1s: $("h1")
       .map((_, el) => $(el).text().replace(/\s+/g, " ").trim())
       .get(),
     canonical: attr('link[rel="canonical" i]', "href"),
     canonicalRaw: attr('link[rel="canonical" i]', "href"),
     robotsMeta: attr('meta[name="robots" i]', "content") ?? attr('meta[name="googlebot" i]', "content"),
+    googlebotMeta: attr('meta[name="googlebot" i]', "content"),
     lang: attr("html", "lang"),
     viewport: attr('meta[name="viewport" i]', "content"),
     og: {

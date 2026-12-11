@@ -33,6 +33,11 @@ const EXPECTED_ON_BAD = [
   "images.alt-missing",
   "ai.bots-blocked",
   "ai.llms-txt-missing",
+  "ai.training-bots-blocked",
+  "ai.pages-blocked-for-ai",
+  "ai.snippet-blocked",
+  "ai.content-unstructured",
+  "schema.article-incomplete",
   "sitemap.no-lastmod",
   "links.redirected-internal",
   "og.image-unreachable",
@@ -51,6 +56,7 @@ const COVERED_ELSEWHERE = [
   "robots.sitemap-404",
   "ai.bots-blocked-at-edge",
   "ai.llms-txt-thin",
+  "schema.org-no-sameas",
 ];
 
 describe("bad fixture", () => {
@@ -100,7 +106,15 @@ describe("bad fixture", () => {
 
   it("lists the blocked bots", () => {
     const f = result.findings.find((f) => f.id === "ai.bots-blocked");
-    expect(f?.data?.blocked).toEqual(["GPTBot", "PerplexityBot"]);
+    expect(f?.data?.blocked).toEqual(["PerplexityBot"]);
+    const t = result.findings.find((f) => f.id === "ai.training-bots-blocked");
+    expect(t?.data?.blocked).toEqual(["GPTBot"]);
+  });
+
+  it("names the pages a named AI agent group blocks by accident", () => {
+    const f = result.findings.find((f) => f.id === "ai.pages-blocked-for-ai");
+    expect(Object.keys(f?.data?.byBot as object)).toEqual(["OAI-SearchBot"]);
+    expect((f?.data?.byBot as Record<string, string[]>)["OAI-SearchBot"][0]).toContain("/dup-a/");
   });
 
   it("skips noindex pages for title, description and thin-content checks", () => {
@@ -266,6 +280,50 @@ describe("edge cases", () => {
       const ids = (await audit({ url: s.origin + "/", max: 5 })).findings.map((f) => f.id);
       expect(ids).toContain("ai.llms-txt-thin");
       expect(ids).not.toContain("ai.llms-txt-missing");
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("ai.bots-blocked counts AI agents that inherit Disallow: / from the * group", async () => {
+    const s = await serve({
+      "/robots.txt": { body: "User-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n" },
+      "/": { body: page({ title: "Only Google may crawl this test page" }) },
+    });
+    try {
+      const r = await audit({ url: s.origin + "/", max: 5 });
+      const blocked = r.findings.find((f) => f.id === "ai.bots-blocked")?.data?.blocked as string[];
+      expect(blocked).toContain("OAI-SearchBot");
+      expect(blocked).toContain("bingbot");
+      expect(blocked).not.toContain("Claude-SearchBot");
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("schema.org-no-sameas when the home Organization lists no other profiles", async () => {
+    const s = await serve({
+      "/robots.txt": { body: "User-agent: *\nAllow: /\n" },
+      "/": { body: page({ title: "Organisation without sameAs, test page", jsonLd: ['{"@context":"https://schema.org","@type":"Organization","name":"X","url":"https://x.test"}'] }) },
+    });
+    try {
+      const ids = (await audit({ url: s.origin + "/", max: 5 })).findings.map((f) => f.id);
+      expect(ids).toContain("schema.org-no-sameas");
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("ai.snippet-blocked reads the googlebot meta tag and the X-Robots-Tag header", async () => {
+    const s = await serve((o) => ({
+      "/robots.txt": { body: "User-agent: *\nAllow: /\n" },
+      "/": { body: page({ title: "Home page with a googlebot nosnippet", canonical: `${o}/`, links: ["/b/"] }).replace("<head>", '<head><meta name="googlebot" content="nosnippet">') },
+      "/b/": { headers: { "x-robots-tag": "max-snippet:0" }, body: page({ title: "Second page with a header snippet block", canonical: `${o}/b/` }) },
+    }));
+    try {
+      const f = (await audit({ url: s.origin + "/", max: 5 })).findings.filter((f) => f.id === "ai.snippet-blocked");
+      expect(f.map((x) => x.data?.directive).sort()).toEqual(["max-snippet:0", "nosnippet"]);
+      expect(f.find((x) => x.data?.directive === "nosnippet")?.severity).toBe("high");
     } finally {
       await s.close();
     }

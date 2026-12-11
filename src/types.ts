@@ -52,6 +52,8 @@ export interface PageData {
   /** Canonical exactly as written in the HTML */
   canonicalRaw: string | null;
   robotsMeta: string | null;
+  /** <meta name="googlebot"> as written, kept separately because it can add nosnippet on top of a plain robots tag */
+  googlebotMeta?: string | null;
   xRobotsTag: string | null;
   lang: string | null;
   viewport: string | null;
@@ -66,6 +68,8 @@ export interface PageData {
   /** <link rel="alternate" hreflang> entries, resolved to absolute URLs */
   hreflang: { lang: string; href: string }[];
   wordCount: number;
+  /** Number of h2 and h3 elements: how far the text is broken into sections an answer engine can quote */
+  subheadings?: number;
   /** <meta name="generator"> as written */
   generator: string | null;
   /** Framework or platform guess from the generator tag or HTML markers */

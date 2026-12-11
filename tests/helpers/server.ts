@@ -57,6 +57,8 @@ export function page(opts: {
   words?: number;
   ogImage?: string;
   hreflang?: { lang: string; href: string }[];
+  /** h2 headings, placed after the body text */
+  h2?: string[];
 }): string {
   const head: string[] = [];
   if (opts.title !== null) head.push(`<title>${opts.title ?? "A sensible page title for testing | Brand"}</title>`);
@@ -75,6 +77,7 @@ export function page(opts: {
   const body: string[] = h1s.map((h) => `<h1>${h}</h1>`);
   const words = opts.words ?? 250;
   body.push(`<p>${Array.from({ length: words }, (_, i) => `word${i}`).join(" ")}</p>`);
+  for (const h of opts.h2 ?? []) body.push(`<h2>${h}</h2><p>A short section under this heading.</p>`);
   for (const l of opts.links ?? []) body.push(`<a href="${l}">link</a>`);
   for (const img of opts.images ?? []) body.push(img);
   for (const h of opts.hreflang ?? []) head.push(`<link rel="alternate" hreflang="${h.lang}" href="${h.href}">`);

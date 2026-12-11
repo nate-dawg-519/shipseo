@@ -3,10 +3,10 @@ name: shipseo
 description: "Fix-first technical SEO. Crawls a live site, finds issues with evidence, fixes them in the site's repository, rebuilds, re-crawls to prove each fix, and opens one pull request with a before/after table. Use when the user says /shipseo, asks to fix SEO issues, fix titles, meta descriptions, canonicals, sitemap, robots.txt, structured data, broken links or AI crawler access, or wants an SEO PR rather than an SEO report. For a report only, use shipseo-audit."
 user-invocable: true
 argument-hint: "<url> [--repo path] [--mode review|merge]"
-license: MIT
+license: Apache-2.0
 metadata:
   author: nate-dawg-519
-  version: "0.3.0"
+  version: "0.3.1"
   source: https://github.com/nate-dawg-519/shipseo
 ---
 
@@ -43,7 +43,7 @@ If that fails because the package is not published yet, use the repository direc
 npx -y github:nate-dawg-519/shipseo check <url> --out shipseo
 ```
 
-Commands: `crawl` (baseline), `recheck <url> --base <local-url>` (every URL from the baseline against a local build), `diff before.json after.json --attempted attempted.json` (PR body), `checks` (list ids). Node 20+ only, no Python, no browser.
+Commands: `crawl` (baseline), `recheck <url> --base <local-url>` (every URL from the baseline against a local build), `diff before.json after.json --attempted attempted.json` (PR body), `checks` (list ids). Node 22+ only, no Python, no browser.
 
 Exit code 2 means the origin was unreachable and no report was written. Do not treat that as "no findings". Under Claude Code's sandbox, Node's `fetch` does not use the sandbox proxy, so every request fails with `ENOTFOUND`; run the crawl outside the sandbox (`dangerouslyDisableSandbox: true` on the Bash call) or set `HTTPS_PROXY` and `NODE_USE_ENV_PROXY=1` so Node picks it up. If a crawl reports `robots.txt: not found` and `sitemap: not found` on a site you know has both, this is what happened.
 
@@ -71,7 +71,7 @@ Connected providers (see `shipseo connect`) run automatically during the check a
 - **No PR without a passing re-crawl.** If the build fails or cannot be served locally, stop, revert, and report exactly what blocked you.
 - **Never invent facts** for metadata or schema. Titles and descriptions come from the page's own content. Organization schema comes from the footer, about page and social links. If a value is not on the site, leave the property out.
 - **Respect the site's conventions.** Use the framework's own metadata mechanism, match existing formatting, do not add dependencies.
-- **Policy decisions are not yours.** `ai.bots-blocked` and `robots.noindex-in-sitemap` go in the PR body under "Needs a decision" unless the user has said what they want.
+- **Policy decisions are not yours.** `ai.bots-blocked`, `ai.training-bots-blocked`, `ai.pages-blocked-for-ai`, `ai.snippet-blocked` and `robots.noindex-in-sitemap` go in the PR body under "Needs a decision" unless the user has said what they want.
 - **Say what you did not do.** The PR lists deferred findings with the reason: unsafe in review mode, source not located, still failing after fix, needs a decision.
 
 ## Stop conditions
