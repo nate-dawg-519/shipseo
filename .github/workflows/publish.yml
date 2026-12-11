@@ -1,6 +1,7 @@
 name: Publish
 
-# Push a tag such as v0.3.1 on main to publish that version to npm.
+# Push a tag such as v0.3.1 on main, or publish a release with that tag from
+# the Releases page, to publish that version to npm.
 # Auth: npm trusted publishing (OIDC) once it is set up on npmjs.com,
 # otherwise the NPM_TOKEN secret. See docs/RELEASE.md.
 #
@@ -119,4 +120,9 @@ jobs:
           set -euo pipefail
           tag="${GITHUB_REF_NAME#v}"
           awk -v h="## $tag" '$0==h{on=1;next} /^## /{if(on)exit} on' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" --title "ShipSEO $tag" --notes-file notes.md --verify-tag
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # Made from the Releases page, which also created the tag: fill in the notes.
+            gh release edit "$GITHUB_REF_NAME" --title "ShipSEO $tag" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --title "ShipSEO $tag" --notes-file notes.md --verify-tag
+          fi
