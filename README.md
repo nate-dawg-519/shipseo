@@ -1,152 +1,255 @@
 <div align="center">
 
-<a href="https://nate-dawg-519.github.io/shipseo/"><img src="site/favicon.svg" width="72" height="72" alt="ShipSEO logo"></a>
+<a href="https://nate-dawg-519.github.io/shipseo/"><img src="site/favicon.svg" width="76" height="76" alt="ShipSEO logo"></a>
 
 # ShipSEO
 
-**Every SEO tool produces a report. ShipSEO produces a pull request.**
+### Every SEO tool produces a report. ShipSEO produces a pull request.
 
-Free, open source technical SEO for your repository: crawl, fix, re-crawl to prove it, ship.
+Free, open source technical SEO that fixes your site in its own repository, re-crawls the build to prove every fix, and opens one pull request you can merge.
 
 [![CI](https://github.com/nate-dawg-519/shipseo/actions/workflows/ci.yml/badge.svg)](https://github.com/nate-dawg-519/shipseo/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/shipseo?color=1c7440&label=npm)](https://www.npmjs.com/package/shipseo)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522-1c7440)](https://nodejs.org/)
 [![Licence](https://img.shields.io/github/license/nate-dawg-519/shipseo?color=1c7440&label=licence)](LICENSE)
 [![Checks](https://img.shields.io/badge/checks-44%20tested-1c7440)](https://nate-dawg-519.github.io/shipseo/guide/#checks)
+[![Stars](https://img.shields.io/github/stars/nate-dawg-519/shipseo?style=flat&color=1c7440)](https://github.com/nate-dawg-519/shipseo/stargazers)
 
-[Website](https://nate-dawg-519.github.io/shipseo/) · [Guide](https://nate-dawg-519.github.io/shipseo/guide/) · [Quick start](#quick-start) · [Checks](#checks) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+**[Website](https://nate-dawg-519.github.io/shipseo/)** · **[Guide](https://nate-dawg-519.github.io/shipseo/guide/)** · [Quick start](#quick-start) · [Install](#install) · [Checks](#what-it-checks) · [Proof](#proof-not-promises) · [FAQ](#faq)
+
+<sub>Works in <b>Claude Code</b>, <b>Cursor</b>, <b>Codex</b> and any agent that reads <code>SKILL.md</code>, plus a plain CLI and a GitHub Action.</sub>
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-hero-dark.png">
+  <img src="docs/assets/readme-hero-light.png" width="820" alt="A ShipSEO pull request. Its body is a before and after table: pages with broken internal links 16 to 0, leaked tracking tags 333 to 0, dead links in article sources 61 to 0, total findings 79 to 64, each verified by a re-crawl, with no regressions.">
+</picture>
 
 </div>
 
----
+## The problem
 
-ShipSEO is a crawler and a set of agent skills for Claude Code, Cursor and Codex. It crawls a live site, finds technical SEO problems with evidence, fixes them in the site's repository, rebuilds, re-crawls to prove each fix, and opens one pull request whose body is a before/after table.
+You run an SEO audit and get a list of 400 URLs. Then someone has to work out which template sets each title, change it, deploy, and check it actually worked. **That second half is the real work, and it is where most SEO advice goes to die.**
 
+On the 20 well-known sites ShipSEO was tested on, the same pattern showed up again and again. Five had no canonical tag on almost any page. Three had no sitemap. Eighteen had images without dimensions. Every one of those is **one line in one template**, yet a typical audit tool lists it 150 times and leaves the rest to you.
+
+## What ShipSEO does about it
+
+ShipSEO does the second half. Point it at your live site from inside the site's repository:
+
+```mermaid
+flowchart LR
+    A["Crawl the live site<br/>44 tested checks"] --> B["Fix the source<br/>the template, not 150 pages"]
+    B --> C["Build and re-crawl<br/>every URL, locally"]
+    C -->|"still failing or<br/>something new broke"| B
+    C -->|"all clear"| D["Open one PR<br/>before/after as its body"]
 ```
-$ npx shipseo check https://example.com
-60 pages, 14 findings (critical 1, high 4, medium 6, low 3), 9 safe fixes
-wrote shipseo/before.json and shipseo/report.md
 
-> /shipseo https://example.com
-Opened PR #42: seo: 9 fixes across 31 pages (shipseo)
-```
+Three rules hold for every run:
 
-Built and tested on a 600-page production site. The first real run found 61 dead internal links, 17 wrong path prefixes and 333 leaked tracking tags in the article sources, and the fix was four lines in the generator. It has since been run against 20 public sites (Next.js, Astro, Svelte, Hugo, Docusaurus, WordPress, Shopify, Squarespace, Webflow, GOV.UK, the NHS, MDN, Stripe and more): 3,000 pages, no crashes, and [a write-up of what it found and what it got wrong](docs/proof/20-sites.md).
+1. **Every finding carries a fix recipe and a verification test.** A check that cannot say how to fix the problem and how to prove it is fixed does not ship.
+2. **No pull request without a passing re-crawl.** Anything still failing is dropped from the change. Anything newly broken blocks it.
+3. **Metadata, not prose.** It changes titles, descriptions, canonicals, robots rules, sitemaps, redirects, structured data, alt text, Open Graph and `llms.txt`. It never rewrites your copy unless you ask.
+
+## Highlights
+
+| | |
+|---|---|
+| **Fixes, not findings** | Finds where each value is generated (a Next.js layout, an Astro component, a Hugo partial, your own build script) and changes it there. |
+| **Proves its work** | Rebuilds your site, serves it locally and re-checks every URL from the first crawl before anything is opened. |
+| **Thinks in templates** | 300 article pages without a description become *template: /article/ (300 of 300 pages)* and one fix, not 300. |
+| **Safe by default** | Only fixes that cannot make rankings worse are applied unless you say otherwise. Judgement calls go under *Needs a decision*. |
+| **Ready for AI search** | Checks whether GPTBot, ClaudeBot, PerplexityBot and friends can read you, both in robots.txt and at the CDN, and whether you publish `llms.txt`. |
+| **Private by design** | Talks only to your site, enforced by a host allowlist. No telemetry, no account, no API keys needed. |
+| **Light** | Node 22 or later and one dependency. No Python, no headless browser. Runs on a Raspberry Pi. |
+| **Stays fixed** | A GitHub Action comments on every pull request and fails the build when a regression appears. |
 
 ## Quick start
 
-A report on any site, with nothing to install but Node 22 or later:
+**See what is wrong with any site.** Nothing to install but Node, and nothing is changed:
 
 ```bash
 npx shipseo check https://your-site.com
 ```
 
-The fixes, as one verified pull request, from your site's repository in Claude Code, Cursor or Codex:
+```
+60 pages, 14 findings (critical 1, high 4, medium 6, low 3), 9 safe fixes
+wrote shipseo/before.json and shipseo/report.md
+```
+
+**Get the fixes as a pull request.** In your site's repository, in Claude Code, Cursor or Codex:
 
 ```
 npx skills add nate-dawg-519/shipseo
 /shipseo https://your-site.com
 ```
 
-The [guide](https://nate-dawg-519.github.io/shipseo/guide/) walks through every mode, flag and check.
+**Keep it fixed.** Add the Watch workflow and a `.shipseo.json` of defaults in one go:
 
-## Why this exists
+```bash
+npx shipseo init https://your-site.com --fail-on high
+```
 
-Audit tools hand you a list. Then someone has to find where each title lives in the codebase, change it, deploy, and check it worked. That second half is the actual work, and it is where most SEO recommendations go to die.
-
-ShipSEO does the second half. Three rules make it different:
-
-1. **Every finding carries a fix recipe and a verification test.** A check that cannot say how to fix the problem and how to prove it is fixed does not ship.
-2. **Fixes are verified, not assumed.** The PR opens only after the site has been rebuilt and re-crawled locally and the finding no longer fires. Regressions block the PR.
-3. **Metadata, not prose.** It changes titles, descriptions, canonicals, robots directives, sitemaps, redirects, structured data, alt text, Open Graph and `llms.txt`. It never rewrites your copy unless you ask.
-
-No Python. No headless browser. No API keys. Node 22 or later and the site itself.
+> [!TIP]
+> Run `shipseo` with no arguments and it asks which of the four modes you want. The [guide](https://nate-dawg-519.github.io/shipseo/guide/) walks through each one.
 
 ## Four ways to use it
 
-| | Who it's for | What you get |
-|---|---|---|
-| **Check** `shipseo check <url>` | Anyone, no repo needed | A report: ship today, needs a decision, passed. Changes nothing |
-| **Fix** `/shipseo <url>` | Developers with the site's repo | One pull request with the before/after proof |
-| **Watch** `shipseo init <url>` | Teams who deploy often | A GitHub Actions workflow: comment on every PR, fail the build on regressions. See [docs/WATCH.md](docs/WATCH.md) |
-| **Deep** `shipseo connect` | Anyone who wants more than the free checks | Rankings, Core Web Vitals and AI search citations with your own keys, cheapest first |
-
-Run `shipseo` on its own and it asks which you want.
+| Mode | For | Command | You get |
+|---|---|---|---|
+| **Check** | Anyone, no repo needed | `shipseo check <url>` | A report that opens with *ship today*, *needs a decision* and *passed*. Changes nothing |
+| **Fix** | Developers with the site's repo | `/shipseo <url>` | One pull request with the before/after proof |
+| **Watch** | Teams who deploy often | `shipseo init <url>` | A GitHub Action that comments on every PR and fails on regressions |
+| **Deep** | Anyone who wants more | `shipseo connect` | Core Web Vitals, rankings and AI search citations, with your own keys, cheapest first, capped by `--budget` |
 
 ## Install
 
-As a Claude Code plugin:
+Pick your setup. Every route needs **Node.js 22 or later** and nothing else.
+
+<details open>
+<summary><b>Claude Code</b></summary>
+
+<br>
+
+As a plugin, with the helper agent that splits fixes across files on large sites:
 
 ```
 /plugin marketplace add nate-dawg-519/shipseo
 /plugin install shipseo@shipseo
 ```
 
-As skills for Claude Code, Cursor, Codex or any agent that reads `SKILL.md`:
+Or as plain skills: `npx skills add nate-dawg-519/shipseo`.
+
+**Run:** open your site's repository and type `/shipseo https://your-site.com`. For a report only, `/shipseo-audit https://your-site.com`.
+
+**Check it worked:** `/shipseo` appears in the slash command list.
+
+</details>
+
+<details>
+<summary><b>Cursor</b></summary>
+
+<br>
 
 ```bash
 npx skills add nate-dawg-519/shipseo
 ```
 
-The crawler on its own:
+**Run:** in Agent mode, in your site's repository, ask: *use the shipseo skill on https://your-site.com*.
+
+</details>
+
+<details>
+<summary><b>Codex</b></summary>
+
+<br>
 
 ```bash
-npx shipseo check https://example.com
+npx skills add nate-dawg-519/shipseo
 ```
 
-## Use
+**Run:** in your site's repository, ask Codex to *run shipseo on https://your-site.com*.
 
-In your site's repository, with the live URL:
+</details>
 
+<details>
+<summary><b>Any other agent</b></summary>
+
+<br>
+
+The skills are plain `SKILL.md` files in [`skills/`](skills/). `npx skills add nate-dawg-519/shipseo` installs them for most agents. Otherwise copy the folders into wherever your agent reads skills from.
+
+</details>
+
+<details>
+<summary><b>CLI only</b></summary>
+
+<br>
+
+```bash
+npx shipseo check https://your-site.com   # one-off
+npm install -g shipseo                     # or keep it installed
 ```
-/shipseo https://example.com
+
+The CLI works in any shell, script or CI system. See the [CLI reference](https://nate-dawg-519.github.io/shipseo/guide/#cli).
+
+</details>
+
+<details>
+<summary><b>GitHub Actions</b></summary>
+
+<br>
+
+```yaml
+# .github/workflows/shipseo.yml
+name: ShipSEO
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nate-dawg-519/shipseo@main   # @v1 from the 1.0 release
+        with:
+          url: https://your-site.com
+          fail-on: high
 ```
 
-The agent will:
+Inputs, outputs, deploy previews and baselines are covered in [docs/WATCH.md](docs/WATCH.md).
 
-1. Crawl the live site and write `shipseo/before.json` and `shipseo/report.md`
-2. Pick the findings to fix (all safe fixes by default) and write `shipseo/attempted.json`
-3. Branch, locate the source of each finding using the framework adapters, apply the recipe
-4. Build, serve locally, re-crawl the same URLs, diff against the baseline
-5. Open one PR with the diff as the body, plus a "Needs a decision" list for anything it deliberately did not touch
+</details>
 
-Ship modes: `--mode review` (default) applies only safe fixes and stops at the PR. `--mode merge` also applies judgement fixes and merges when CI is green.
+<details>
+<summary><b>From source</b></summary>
 
-For a report with no repo changes: `/shipseo-audit https://example.com`.
+<br>
 
-## The CLI
+```bash
+git clone https://github.com/nate-dawg-519/shipseo.git
+cd shipseo && npm install && npm link
+cp -r skills/* ~/.claude/skills/
+```
 
-| Command | Does |
+</details>
+
+## What it checks
+
+**44 checks, each with a test site that makes it fire and a clean one that keeps it quiet.** Every check only talks to your own site.
+
+| Area | What it catches |
 |---|---|
-| `shipseo check <url>` | Crawl, run every check, write `before.json` and `report.md` (`crawl` still works) |
-| `shipseo recheck <url> --base http://localhost:3100` | Fetch every URL from the baseline from a local build (any port), report them as the live site, write `after.json` |
-| `shipseo diff before.json after.json --attempted attempted.json` | Markdown table: fixed, fixed elsewhere, still open, new, borderline, not re-checked |
-| `shipseo checks` | List every check id |
-| `shipseo init <url>` | Write `.shipseo.json` (defaults for every command) and the Watch workflow into the repo. Never overwrites without `--force` |
+| **Links** | Broken internal links, with the cause (tracking suffix, wrong path, deleted) and the live URL to use. Links through redirects |
+| **Indexing** | Sitemap pages that are noindex or blocked by robots.txt. Missing, invalid or out-of-date sitemaps. Pages left out of the sitemap |
+| **Titles and descriptions** | Missing, duplicated, too long, too short or generic. Pages you've marked noindex are left alone |
+| **Canonicals** | Missing or relative, plus the ones that matter: loops, broken targets, sitemap conflicts |
+| **Redirects and HTTP** | Dead pages, redirect chains, mixed http and https, www variants that take more than one hop |
+| **AI search** | AI crawlers blocked in robots.txt or at the CDN. Missing or thin `llms.txt` |
+| **Structured data** | JSON-LD that does not parse or has no context. No Organization or WebSite on the home page |
+| **Page basics** | h1s, `lang`, viewport, content only rendered in the browser, images without alt or dimensions, Open Graph and share images |
+| **International** | hreflang codes, self-reference, reciprocity and dead alternates (only on sites that use hreflang) |
 
-Options: `--max 500`, `--concurrency 8`, `--delay 500`, `--out shipseo`, `--profile news`, `--budget 1.00`, `--estimate`, `--no-deep`, `--full`, `--json`, `--quiet`. Any of these, and the URL, can be set once in `.shipseo.json`; after `shipseo init https://example.com`, plain `shipseo check` does the right thing. Exit code 2 means the origin was unreachable and nothing was written; a partial crawl (hit `--max`, sampled sitemap) is flagged in the summary and the report, never passed off as complete.
+<details>
+<summary><b>All 44 check ids</b></summary>
 
-A 600-page site crawls in under 30 seconds. The crawler starts from the sitemap and the home page, follows internal links breadth-first, and status-checks every internal link target it finds.
+<br>
 
-## Checks
+`http.not-200` `http.redirect-chain` `http.mixed-host` `http.origin-redirect` `title.missing` `title.duplicate` `title.length` `title.generic` `meta.description.missing` `meta.description.duplicate` `meta.description.length` `h1.missing` `h1.multiple` `canonical.missing` `canonical.relative` `canonical.mismatch` `robots.noindex-in-sitemap` `robots.blocked-in-sitemap` `robots.no-sitemap-directive` `robots.sitemap-404` `sitemap.missing` `sitemap.invalid` `sitemap.no-lastmod` `sitemap.orphan` `links.broken-internal` `links.redirected-internal` `schema.invalid-json` `schema.missing-context` `schema.home-missing-org` `og.missing` `og.image-unreachable` `html.lang-missing` `html.viewport-missing` `html.thin-server-html` `images.alt-missing` `images.dimensions-missing` `hreflang.invalid-code` `hreflang.no-self` `hreflang.not-reciprocal` `hreflang.target-not-200` `ai.bots-blocked` `ai.bots-blocked-at-edge` `ai.llms-txt-missing` `ai.llms-txt-thin`
 
-44 checks. Each one has a fixture test that makes it fire and a clean fixture that makes it stay silent.
+The [guide](https://nate-dawg-519.github.io/shipseo/guide/#checks) gives the severity, fix type and description of each, with a filter.
 
-| Area | Checks |
-|---|---|
-| HTTP | non-200 pages in the sitemap or linked, redirect chains, mixed host or scheme in internal links, http and www variants that take more than one hop |
-| Titles | missing, duplicate, too long or short, generic |
-| Descriptions | missing, duplicate, too long or short |
-| Headings | missing h1, multiple h1 |
-| Canonicals | missing, relative, mismatched (loops, non-200 targets, sitemap conflicts) |
-| Indexing | noindex pages in the sitemap, robots-blocked pages in the sitemap, no Sitemap line, declared sitemap that 404s, sitemap missing, invalid, no lastmod, orphan pages (pagination excluded) |
-| Links | broken internal links, with the cause (tracking suffix, wrong path, deleted) and a replacement URL when the crawl can tell; internal links through redirects |
-| Structured data | invalid JSON-LD, missing `@context`, no Organization or WebSite on the home page |
-| HTML | missing Open Graph, og:image that 404s, `lang`, viewport, thin server HTML, images without alt or without width and height |
-| International | hreflang codes, self-reference, reciprocity and dead alternates (only on sites that use hreflang) |
-| AI search | citation bots blocked in robots.txt (GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot, Google-Extended), bots blocked at the edge (home page fetched as each bot and compared), `llms.txt` missing or thin |
+</details>
 
-Every finding looks like this:
+<details>
+<summary><b>What a finding looks like</b></summary>
+
+<br>
 
 ```json
 {
@@ -163,58 +266,120 @@ Every finding looks like this:
 }
 ```
 
-`fix.safe` is true when the change cannot make rankings worse (adding a missing tag, fixing a broken link). Unsafe findings are listed in the PR under "Needs a decision" unless you run in merge mode or approve them. Title, description and thin-content checks skip `noindex` pages; structural checks keep them and set `noindex: true` on the finding.
+`fix.safe` is true when the change cannot make rankings worse, such as adding a missing tag or fixing a broken link. Everything else is listed under *Needs a decision* unless you run in merge mode or approve it.
 
-The report leads with actions, not findings: **Ship today** (safe), **Needs a decision**, **Low priority**, then what passed. Each row says whether the problem is one template or a handful of pages, so 300 article pages with no description becomes "template: /article/ (300 of 300 pages)" and one fix, not 300. Link findings are also grouped by target, since a dozen dead URLs usually explain every affected page.
+</details>
 
-## Privacy and security
+## Proof, not promises
 
-ShipSEO only ever contacts the site you point it at (and your local build, if you pass `--base`). No telemetry, no analytics, no account, nothing sent to the authors. Every request goes through a host allowlist in the crawler, so anything off-site is refused before it is sent and counted in the report. Provider keys, when you add them, go to that provider alone and are scrubbed from every report, log and error. Reports are files in a folder you choose. Details and how to report a problem: [SECURITY.md](SECURITY.md).
+| Run | What happened |
+|---|---|
+| **futuretechnologyhq.com**, 600 pages | First real run. Found 61 dead links, 17 wrong path prefixes and 333 leaked tracking tags, all from one build script. The fix was four lines. Broken-link pages went from 16 to 0. [Details](docs/proof/README.md) |
+| **20 well-known sites**, 3,000 pages | GOV.UK, the NHS, MDN, Stripe, Shopify, Next.js, Astro, Hugo, WordPress and more. No crashes and no off-site requests. [The write-up](docs/proof/20-sites.md), including what ShipSEO got wrong first and how that was fixed |
+| **11ty.dev**, Eleventy | No canonical on 119 of 120 pages. A two-line template fix cleared 117 of them on a local rebuild. [The proof log](docs/proof/README.md) |
 
-One honest caveat: when you run the skills through an AI coding agent, the agent reads the crawl results and sends them to its model provider as part of the session. The CLI on its own sends nothing anywhere.
-
-## Frameworks
-
-The fix skill knows where metadata lives in Next.js (app and pages router), Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom generators. WordPress sites get a report with recipes, since the fixes live in the database. See [`skills/shipseo/references/frameworks.md`](skills/shipseo/references/frameworks.md).
+> [!NOTE]
+> The 20-site run is a stress test of the crawler, not an audit of anyone's SEO. Every number in it can be checked against the raw reports in [`docs/proof/`](docs/proof/).
 
 ## How it compares
 
-| | ShipSEO | claude-seo | seo-skills (Illyism) |
-|---|---|---|---|
-| Output | A verified pull request | Audit reports, scores, PDFs | Rewritten copy and plans |
-| Runtime | Node, no browser | Python venv, Playwright, Chromium | None (prompts) |
-| Checks are tested | 44, each with fire and silent fixtures (112 tests) | 1,000+ tests across 26 skills | No |
-| Works in Cursor and Codex | Yes | Claude Code only | Yes |
-| Breadth | Technical SEO and AI crawler access | Everything, including local, e-commerce, Google APIs | Content and copywriting |
+| | ShipSEO | Audit tools and SEO skill packs |
+|---|---|---|
+| **You get** | A pull request you can merge | A report, a score or advice |
+| **Checks its own work** | Yes. It rebuilds and re-crawls before opening anything | No |
+| **Every check tested** | 44, each with a fire and a silent fixture (112 tests) | Varies |
+| **Needs** | Node | Often Python, a headless browser, paid APIs |
+| **Your data goes to** | Your site only, enforced in code | Varies |
+| **Covers** | Technical SEO and AI crawler access. Vitals, rankings and AI citations with your own keys | Often broader: keywords, content, local |
 
-If you want a broad audit with Core Web Vitals, local SEO and Search Console data, use [claude-seo](https://github.com/AgriciDaniel/claude-seo). If you want the fixes shipped, use this.
+ShipSEO deliberately does one job. For keyword research, content strategy or local listings, use it alongside a broader tool such as [claude-seo](https://github.com/AgriciDaniel/claude-seo).
+
+## Privacy
+
+ShipSEO only ever contacts the site you point it at, plus your local build if you pass `--base`. There is no telemetry, no analytics and no account, and nothing is sent to the authors. Every request goes through a host allowlist, so anything off-site is refused before it is sent and counted in the report. Provider keys, if you add any, go to that provider alone and are scrubbed from every report, log and error.
+
+One honest caveat: when you run the skills inside an AI coding agent, the agent sends what it reads, crawl results included, to its model provider as part of your session. The CLI on its own sends nothing anywhere. Details are in [SECURITY.md](SECURITY.md).
+
+## FAQ
+
+<details>
+<summary><b>Will it rewrite my content?</b></summary>
+
+<br>No. It changes metadata and plumbing only. Your articles and page copy stay as they are unless you ask in the same conversation.
+
+</details>
+
+<details>
+<summary><b>What stops it making things worse?</b></summary>
+
+<br>By default only safe fixes are made: adding something missing or repointing something broken. Anything that changes an existing value goes in the pull request as a recommendation. Nothing is opened until a fresh crawl of your build shows the problem gone and nothing new broken.
+
+</details>
+
+<details>
+<summary><b>Which frameworks does it understand?</b></summary>
+
+<br>Next.js (app and pages router), Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom build scripts. WordPress sites get a report with exact recipes, since their metadata lives in the database. See <a href="skills/shipseo/references/frameworks.md">frameworks.md</a>.
+
+</details>
+
+<details>
+<summary><b>Do I need API keys or a paid SEO tool?</b></summary>
+
+<br>No. All 44 checks work with no keys. If you want Core Web Vitals, rankings or AI citations too, <code>shipseo connect</code> lists the providers it can use with a key you hold, what each costs, and lets you cap spend per run.
+
+</details>
+
+<details>
+<summary><b>My site is huge. Will it cope?</b></summary>
+
+<br>A 600-page site crawls in under 30 seconds. For bigger sites, raise <code>--max</code>. If a crawl stops early, the report says how much was left out, so a partial crawl is never passed off as the whole site.
+
+</details>
+
+<details>
+<summary><b>Will the output format change under me?</b></summary>
+
+<br>Not without a major version. Check ids, the finding shape, the result files, CLI commands, exit codes and the Action's inputs are frozen in <a href="docs/CONTRACT.md">a contract</a>, and a test fails the build if any of it drifts.
+
+</details>
 
 ## Roadmap
 
-- v0.4: scheduled runs with state in the repo, trend since last run, GSC coverage import and Indexing API push
-- v0.5: content checks that need a model (intent match, duplicate paragraphs), kept behind a flag
+- [x] 44 tested checks, the fix loop, Watch mode and deep mode (0.3)
+- [ ] First npm release, publishing from a tag, pinned Actions, Node 22+ (0.3.1, in progress)
+- [ ] Scheduled runs with history in the repo, trends since the last run, Search Console import (0.4)
+- [ ] Content checks that need a model, such as intent match and duplicate paragraphs, behind a flag (0.5)
+- [ ] 1.0: the contract is frozen and `@v1` is tagged for the Action
 
-Not planned: backlinks, rank tracking, anything that needs a paid API to be useful.
-
-## What will not change
-
-Check ids, the finding shape, `before.json`, the finding key, CLI commands and exit codes, the Action's inputs and the `SHIPSEO_*` variables are frozen from 1.0 and only change with a major version. The full list is in [docs/CONTRACT.md](docs/CONTRACT.md); a test fails the build if any of it drifts.
+Not planned: backlinks, rank tracking, or anything that needs a paid API to be useful.
 
 ## Contributing
 
-Bug reports, false positives, framework notes and new checks are all welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get set up, and the [code of conduct](CODE_OF_CONDUCT.md). For help, see [SUPPORT.md](SUPPORT.md). Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
-
-## Development
+Bug reports, false positives, framework notes and new checks are all welcome, and false positives are the most useful report of all. Start with [CONTRIBUTING.md](CONTRIBUTING.md), which covers setup, how the code is laid out and how to add a check.
 
 ```bash
+git clone https://github.com/nate-dawg-519/shipseo.git && cd shipseo
 npm install
-npm test          # vitest, fixture sites served on localhost
-npm run build     # tsc to dist/
-npm run dev -- crawl https://example.com
+npm test          # 112 tests against fixture sites served on localhost
+npm run dev -- check https://example.com
 ```
 
-The crawler is `src/crawler.ts`. Checks live in `src/checks/`, one file per area, each exporting an array of `{ id, run(ctx) }`. Add a check, add it to both fixtures in `tests/fixtures/sites.ts`, add its id to `EXPECTED_ON_BAD`. The full steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Please read the [code of conduct](CODE_OF_CONDUCT.md). For help, see [SUPPORT.md](SUPPORT.md). Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
+
+If ShipSEO saved you an afternoon, a star helps other people find it.
+
+<a href="https://star-history.com/#nate-dawg-519/shipseo&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=nate-dawg-519/shipseo&type=Date&theme=dark">
+    <img alt="Star history of ShipSEO" src="https://api.star-history.com/svg?repos=nate-dawg-519/shipseo&type=Date" width="600">
+  </picture>
+</a>
 
 ## Licence
 
-[Apache License 2.0](LICENSE). Free to use, change and share, for personal or commercial work, with an explicit patent grant. Keep the licence and [NOTICE](NOTICE) with copies you share, and do not use the ShipSEO name or logo to suggest your fork or product is ShipSEO or endorsed by it ([name and logo policy](TRADEMARKS.md)).
+[Apache License 2.0](LICENSE). Free to use, change and share, for personal or commercial work, with an explicit patent grant. Keep the licence and [NOTICE](NOTICE) with copies you share, and do not use the ShipSEO name or logo to suggest your fork or product is ShipSEO or is endorsed by it. See the [name and logo policy](TRADEMARKS.md).
+
+<div align="center">
+<sub>Made in Leeds by <a href="https://github.com/nate-dawg-519">Nath</a> and <a href="https://github.com/nate-dawg-519/shipseo/graphs/contributors">contributors</a>.</sub>
+</div>
