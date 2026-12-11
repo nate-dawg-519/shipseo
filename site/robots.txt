@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nate-dawg-519.github.io/shipseo/sitemap.xml
