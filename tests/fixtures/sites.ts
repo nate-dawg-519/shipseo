@@ -1,6 +1,14 @@
 import { page, type Site } from "../helpers/server.js";
 
-const ORG = JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Brand", url: "https://example.com" });
+const ORG = JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Brand", url: "https://example.com", sameAs: ["https://github.com/example"] });
+const ARTICLE = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: "About the Brand",
+  datePublished: "2026-09-01",
+  dateModified: "2026-10-01",
+  author: { "@type": "Person", name: "A Person" },
+});
 
 export function goodSite(origin: string): Site {
   const urls = ["/", "/about/", "/pricing/", "/zh-hans/", "/zh-hant-tw/", "/sr-latn-rs/"];
@@ -32,6 +40,9 @@ export function goodSite(origin: string): Site {
     "/about/": {
       body: page({
         title: "About the Brand test fixture | Brand",
+        jsonLd: [ARTICLE],
+        words: 700,
+        h2: ["Who runs the Brand?", "Why does the fixture exist?"],
         description: "Who is behind the test fixture and why it exists, written to be unique and long enough for the check.",
         canonical: `${origin}/about/`,
         links: ["/", "/pricing/"],
@@ -82,7 +93,7 @@ export function badSite(origin: string): Site {
   const sitemapUrls = ["/", "/dup-a/", "/dup-b/", "/noindex/", "/blocked/page/", "/missing/", "/canon-loop-a/", "/short/", "/generic/"];
   return {
     "/robots.txt": {
-      body: `User-agent: *\nDisallow: /blocked/\n\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: PerplexityBot\nDisallow: /\n`,
+      body: `User-agent: *\nDisallow: /blocked/\n\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: PerplexityBot\nDisallow: /\n\nUser-agent: OAI-SearchBot\nDisallow: /dup-a/\n`,
     },
     "/sitemap.xml": {
       body: `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemapUrls.map((u) => `<url><loc>${origin}${u}</loc></url>`).join("")}</urlset>`,
@@ -108,6 +119,7 @@ export function badSite(origin: string): Site {
         description: "This exact description is shared by two different pages on purpose for testing.",
         h1: ["One", "Two"],
         canonical: "/dup-a/",
+        jsonLd: ['{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "One"}'],
       }),
     },
     "/dup-b/": {
@@ -115,6 +127,7 @@ export function badSite(origin: string): Site {
         title: "Same Title Here For Two Pages",
         description: "This exact description is shared by two different pages on purpose for testing.",
         canonical: `${origin}/dup-b/`,
+        words: 700,
         ogImage: `${origin}/missing-og.png`,
       }),
     },
@@ -137,7 +150,7 @@ export function badSite(origin: string): Site {
     "/chain2/": { status: 301, headers: { location: "/chain-final/" } },
     "/chain-final/": { body: page({ title: "The final page of a redirect chain", canonical: `${origin}/chain-final/` }) },
     "/short/": { body: page({ title: "Hi", canonical: `${origin}/short/` }) },
-    "/generic/": { body: page({ title: "Home", canonical: `${origin}/generic/` }) },
+    "/generic/": { body: page({ title: "Home", canonical: `${origin}/generic/`, robots: "nosnippet" }) },
     "/long-title/": {
       body: page({ title: "This title is deliberately far too long for a search result and will certainly be truncated by Google", canonical: `${origin}/long-title/` }),
     },
