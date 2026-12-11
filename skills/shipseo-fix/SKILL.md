@@ -1,10 +1,10 @@
 ---
 name: shipseo-fix
 description: "Apply ShipSEO findings to a site's source code: locate where each title, meta description, canonical, robots.txt, sitemap, JSON-LD or link is generated for the framework in use (Next.js, Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML, custom generators) and edit it. Use when the user has findings and wants them fixed in the repo. Step 2 of the shipseo loop."
-license: MIT
+license: Apache-2.0
 metadata:
   author: nate-dawg-519
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 # ShipSEO fix

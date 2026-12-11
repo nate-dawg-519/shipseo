@@ -26,6 +26,8 @@ jobs:
           fail-on: critical
 ```
 
+> **Before 1.0:** the `v1` tag is created with the 1.0 release. Until then, use `nate-dawg-519/shipseo@main`, or pin a release tag such as `@v0.3.1`.
+
 `shipseo init https://your-site.com` writes this file, with the URL filled in, plus `.shipseo.json` holding the same defaults for local runs (`--fail-on high` and `--profile news` carry through). `shipseo watch` prints the block without writing anything.
 
 ## Deploy previews

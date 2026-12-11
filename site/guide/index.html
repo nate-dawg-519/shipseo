@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShipSEO guide: install, check, fix, watch and every check explained</title>
+<meta name="description" content="How to install ShipSEO, check a site, turn findings into a verified pull request, add it to CI, and what each of the 44 checks looks for.">
+<link rel="canonical" href="https://nate-dawg-519.github.io/shipseo/guide/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#18202b">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="ShipSEO">
+<meta property="og:title" content="The ShipSEO guide">
+<meta property="og:description" content="Install, check, fix, watch and deep mode, plus a reference for every check, flag and file.">
+<meta property="og:url" content="https://nate-dawg-519.github.io/shipseo/guide/">
+<meta property="og:image" content="https://nate-dawg-519.github.io/shipseo/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ShipSEO: every SEO tool produces a report, ShipSEO produces a pull request.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../fonts/SchibstedGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/MartianMono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<script>try{var t=localStorage.getItem("shipseo-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "The ShipSEO guide",
+      "description": "How to install and use ShipSEO, with a reference for every check, flag and output file.",
+      "url": "https://nate-dawg-519.github.io/shipseo/guide/",
+      "inLanguage": "en-GB",
+      "author": { "@type": "Person", "name": "Nath", "url": "https://github.com/nate-dawg-519" },
+      "isPartOf": { "@type": "WebSite", "name": "ShipSEO", "url": "https://nate-dawg-519.github.io/shipseo/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "ShipSEO", "item": "https://nate-dawg-519.github.io/shipseo/" },
+        { "@type": "ListItem", "position": 2, "name": "Guide", "item": "https://nate-dawg-519.github.io/shipseo/guide/" }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the guide</a>
+
+<header class="bar">
+  <div class="in">
+    <a class="brand" href="../" aria-label="ShipSEO home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M6 8v8"/><path d="M18 16V11a4 4 0 0 0-4-4h-3.5"/><path d="m12.5 4.5-2.5 2.5 2.5 2.5"/></svg>
+      ShipSEO <span class="tag">v0.3.1</span>
+    </a>
+    <nav aria-label="Site">
+      <a href="../">Home</a>
+      <a href="./" aria-current="page">Guide</a>
+      <a href="#checks">Checks</a>
+      <a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a>
+    </nav>
+    <a class="gh" href="https://github.com/nate-dawg-519/shipseo">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
+    <button class="theme" id="theme" aria-label="Switch light or dark">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="docs">
+  <aside class="side" aria-label="Guide contents">
+    <details id="sidebox" open>
+      <summary>Contents</summary>
+      <ol>
+        <li class="grp">Start here</li>
+        <li><a href="#overview">What ShipSEO does</a></li>
+        <li><a href="#quick-start">Quick start</a></li>
+        <li><a href="#install">Install</a></li>
+        <li class="grp">Use it</li>
+        <li><a href="#check">Check a site</a></li>
+        <li><a href="#report">Read the report</a></li>
+        <li><a href="#fix">Fix with a pull request</a></li>
+        <li><a href="#watch">Watch in GitHub Actions</a></li>
+        <li><a href="#deep">Deep mode and your own keys</a></li>
+        <li class="grp">Reference</li>
+        <li><a href="#cli">CLI commands and flags</a></li>
+        <li><a href="#config">.shipseo.json</a></li>
+        <li><a href="#checks">All 44 checks</a></li>
+        <li><a href="#findings">The finding format</a></li>
+        <li><a href="#files">Output files</a></li>
+        <li><a href="#frameworks">Frameworks</a></li>
+        <li class="grp">More</li>
+        <li><a href="#privacy">Privacy and security</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+        <li><a href="#contributing">Contributing</a></li>
+        <li><a href="#licence">Licence</a></li>
+      </ol>
+    </details>
+  </aside>
+
+  <main id="main" class="doc">
+    <p class="crumb"><a href="../">ShipSEO</a> / Guide</p>
+    <h1>The ShipSEO guide</h1>
+    <p class="lede">Everything you need to go from a live URL to a merged pull request: how to install ShipSEO, the four ways to run it, what every check looks for, and the files it writes.</p>
+
+    <div class="cards">
+      <a href="#quick-start"><b>Quick start</b><span>A report on any site in one command.</span></a>
+      <a href="#fix"><b>Fix with a pull request</b><span>Let your coding agent ship the fixes, proven.</span></a>
+      <a href="#watch"><b>Watch in CI</b><span>Catch SEO regressions on every pull request.</span></a>
+      <a href="#checks"><b>Check reference</b><span>All 44 checks, their severity and fix.</span></a>
+    </div>
+
+    <section id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h">What ShipSEO does<a class="anchor" href="#overview" aria-label="Link to this section">#</a></h2>
+      <p>ShipSEO is a free, open source technical SEO tool. It has two parts:</p>
+      <ul>
+        <li><strong>A crawler and checker</strong> (the <code>shipseo</code> command). It crawls a live site from its sitemap and home page, runs 44 deterministic checks, and writes a report that leads with what you can fix today. It never changes anything.</li>
+        <li><strong>A set of agent skills</strong> for Claude Code, Cursor, Codex and any agent that reads <code>SKILL.md</code>. Given the site's repository, the agent finds where each problem is generated, fixes it there, rebuilds the site, re-crawls the build to prove the fix worked, and opens one pull request with the before and after.</li>
+      </ul>
+      <p>Most SEO tools stop at the report. The hard part is everything after: finding which template sets the title, changing it, deploying, and checking it worked. ShipSEO is built around that second half, with three rules:</p>
+      <ol>
+        <li><strong>Every finding carries a fix recipe and a verification test.</strong> A check that cannot say how to fix the problem and how to prove it is fixed does not ship.</li>
+        <li><strong>Fixes are verified, not assumed.</strong> The pull request opens only after a fresh crawl of the local build shows the problem gone and nothing new broken.</li>
+        <li><strong>Metadata, not prose.</strong> It changes titles, descriptions, canonicals, robots rules, sitemaps, redirects, structured data, alt text, Open Graph and <code>llms.txt</code>. It never rewrites your copy unless you ask.</li>
+      </ol>
+      <div class="note good"><p><b>Free, with no keys.</b> The checks only talk to your own site. No account, no telemetry, no Search Console, no headless browser. Node 22 or later is the only requirement.</p></div>
+    </section>
+
+    <section id="quick-start" aria-labelledby="qs-h">
+      <h2 id="qs-h">Quick start<a class="anchor" href="#quick-start" aria-label="Link to this section">#</a></h2>
+      <p>Get a report on any public site. Nothing to install beyond Node:</p>
+      <div class="code"><pre id="q1"><span class="d">$</span> npx shipseo check https://your-site.com</pre><button class="copy" data-copy="q1">Copy</button></div>
+      <p>In a minute or so you will see a summary, and two files in a new <code>shipseo/</code> folder:</p>
+      <div class="code"><pre>60 pages, 14 findings (critical 1, high 4, medium 6, low 3), 9 safe fixes
+wrote shipseo/before.json and shipseo/report.md</pre></div>
+      <p>Open <code>shipseo/report.md</code>. To have the fixes made for you, install the skills and run <code>/shipseo</code> in your site's repository:</p>
+      <div class="code"><pre id="q2"><span class="d">$</span> npx skills add nate-dawg-519/shipseo
+<span class="d">&gt;</span> /shipseo https://your-site.com</pre><button class="copy" data-copy="q2">Copy</button></div>
+      <p>Run <code>shipseo</code> with no arguments and it asks which of the four modes you want.</p>
+    </section>
+
+    <section id="install" aria-labelledby="install-h">
+      <h2 id="install-h">Install<a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
+      <p><strong>Requirements:</strong> Node.js 22 or later. Nothing else: no Python, no Chromium, no API keys. It runs on macOS, Linux, Windows and a Raspberry Pi.</p>
+
+      <h3 id="install-skills">Skills for any agent</h3>
+      <p>Adds the four skills to Claude Code, Cursor, Codex or any agent that reads <code>SKILL.md</code> files:</p>
+      <div class="code"><pre id="i1">npx skills add nate-dawg-519/shipseo</pre><button class="copy" data-copy="i1">Copy</button></div>
+
+      <h3 id="install-plugin">Claude Code plugin</h3>
+      <p>The same skills plus a helper agent, <code>shipseo-fixer</code>, that splits fixes across files on large sites:</p>
+      <div class="code"><pre id="i2">/plugin marketplace add nate-dawg-519/shipseo
+/plugin install shipseo@shipseo</pre><button class="copy" data-copy="i2">Copy</button></div>
+
+      <h3 id="install-cli">The crawler on its own</h3>
+      <p>Run it with <code>npx</code> each time, or install it globally:</p>
+      <div class="code"><pre id="i3">npx shipseo check https://your-site.com
+# or
+npm install -g shipseo</pre><button class="copy" data-copy="i3">Copy</button></div>
+
+      <h3 id="install-source">From source</h3>
+      <div class="code"><pre id="i4">git clone https://github.com/nate-dawg-519/shipseo.git
+cd shipseo
+npm install
+npm link                          # puts shipseo on your PATH
+cp -r skills/* ~/.claude/skills/  # optional: the skills, for Claude Code</pre><button class="copy" data-copy="i4">Copy</button></div>
+      <p>The skills are: <code>shipseo</code> (the full loop), <code>shipseo-audit</code> (report only), <code>shipseo-fix</code> and <code>shipseo-verify</code> (the middle steps, used by the loop).</p>
+    </section>
+
+    <section id="check" aria-labelledby="check-h">
+      <h2 id="check-h">Check a site<a class="anchor" href="#check" aria-label="Link to this section">#</a></h2>
+      <p><code>shipseo check</code> is the starting point for every mode. It changes nothing and needs no repository.</p>
+      <div class="code"><pre id="c1"><span class="d">$</span> shipseo check https://your-site.com --max 1000</pre><button class="copy" data-copy="c1">Copy</button></div>
+      <h3 id="how-crawl">How the crawl works</h3>
+      <ol class="steps">
+        <li>Reads <code>robots.txt</code> and every sitemap it can find (including sitemap indexes and sitemaps on other hosts).</li>
+        <li>Starts from the sitemap and the home page and follows internal links breadth first, up to <code>--max</code> pages (500 by default).</li>
+        <li>Status-checks every internal link target it found, so a dead link is caught even when the page it points at was never crawled.</li>
+        <li>Fetches the home page as GPTBot, ClaudeBot and the other AI crawlers and compares, to spot bots blocked at the CDN.</li>
+        <li>Runs the checks and writes <code>before.json</code> and <code>report.md</code> to <code>--out</code> (default <code>shipseo/</code>).</li>
+      </ol>
+      <p>A 600-page site takes under 30 seconds at the default concurrency of 8. For sites that rate-limit, add <code>--delay 500</code> to fetch one page at a time with a pause between.</p>
+      <div class="note warn"><p><b>Partial crawls are always declared.</b> If the crawl hit <code>--max</code> or sampled a large sitemap, the summary and report say how much was left out. A partial crawl is never passed off as the whole site.</p></div>
+      <h3 id="profiles">Profiles</h3>
+      <p><code>--profile news</code> allows headline-length titles (up to 110 characters, as Google shows them in Top Stories). Everything else is the same as the default profile.</p>
+    </section>
+
+    <section id="report" aria-labelledby="report-h">
+      <h2 id="report-h">Read the report<a class="anchor" href="#report" aria-label="Link to this section">#</a></h2>
+      <p><code>report.md</code> leads with actions, not a score:</p>
+      <dl class="defs">
+        <dt>Ship today</dt><dd>Safe fixes: adding something missing or repointing something broken. These cannot make rankings worse.</dd>
+        <dt>Needs a decision</dt><dd>Changes to an existing value, or policy calls such as whether to let AI crawlers in. You decide.</dd>
+        <dt>Low priority</dt><dd>Real but minor, such as a title a few characters too long.</dd>
+        <dt>Passed</dt><dd>Every check that found nothing, so you can see what was covered.</dd>
+      </dl>
+      <p>Each row says whether the problem is one template or a handful of pages. Three hundred article pages without a description become <em>template: /article/ (300 of 300 pages)</em> and one fix, not three hundred. Broken links are grouped by target, since a dozen dead URLs usually explain every affected page. Add <code>--full</code> to list every row instead of the first 25 per check.</p>
+      <h3 id="severity">Severity</h3>
+      <div class="tw"><table>
+        <thead><tr><th>Severity</th><th>Means</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill sev-critical">critical</span></td><td>Pages you want indexed cannot be</td><td>A sitemap page marked noindex or blocked by robots.txt</td></tr>
+          <tr><td><span class="pill sev-high">high</span></td><td>Search engines or users hit a wall</td><td>Broken internal links, missing titles, no sitemap</td></tr>
+          <tr><td><span class="pill sev-medium">medium</span></td><td>Weaker results than you should get</td><td>Missing descriptions, redirect chains, AI crawlers blocked</td></tr>
+          <tr><td><span class="pill sev-low">low</span></td><td>Polish</td><td>Missing alt text, no lastmod, title length</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="fix" aria-labelledby="fix-h">
+      <h2 id="fix-h">Fix with a pull request<a class="anchor" href="#fix" aria-label="Link to this section">#</a></h2>
+      <p>Open your site's repository in Claude Code, Cursor or Codex, with the skills installed, and give it the live URL:</p>
+      <div class="code"><pre id="f1">/shipseo https://your-site.com</pre><button class="copy" data-copy="f1">Copy</button></div>
+      <p>The agent tells you its plan in a few lines, then works through the loop:</p>
+      <ol class="steps">
+        <li><strong>Audit.</strong> Crawls the live site, writes <code>shipseo/before.json</code>, picks the findings to fix and writes their keys to <code>shipseo/attempted.json</code>.</li>
+        <li><strong>Fix.</strong> Creates a <code>shipseo/&lt;date&gt;</code> branch, finds the file that generates each value (a Next.js layout, an Astro component, a Hugo partial, your own build script) and changes it there.</li>
+        <li><strong>Verify.</strong> Builds the site, serves it locally, and runs <code>shipseo recheck</code> against every URL from the first crawl. Anything still failing is dropped from the change; anything newly broken blocks it.</li>
+        <li><strong>Ship.</strong> Commits, pushes and opens one pull request whose body is the before/after table from <code>shipseo diff</code>, plus a <em>Needs a decision</em> list for anything it deliberately left alone.</li>
+      </ol>
+      <h3 id="ship-modes">Ship modes</h3>
+      <div class="tw"><table>
+        <thead><tr><th>Mode</th><th>Applies</th><th>Stops at</th></tr></thead>
+        <tbody>
+          <tr><td><code>--mode review</code> (default)</td><td>Safe fixes, plus any you approved</td><td>An open pull request for you to review</td></tr>
+          <tr><td><code>--mode merge</code></td><td>Safe fixes and judgement fixes</td><td>Merges when CI is green</td></tr>
+        </tbody>
+      </table></div>
+      <h3 id="fix-rules">What the agent will not do</h3>
+      <ul>
+        <li>Change body copy, unless you ask in the same conversation.</li>
+        <li>Invent facts. Titles and descriptions come from the page's own content; Organization schema comes from your footer, about page and social links.</li>
+        <li>Open more than one pull request per run, or open one without a passing re-crawl.</li>
+        <li>Decide policy for you: blocking AI crawlers and noindex in the sitemap always go under <em>Needs a decision</em>.</li>
+      </ul>
+      <p>No repository? <code>/shipseo-audit https://your-site.com</code> gives you the report with exact recipes instead. WordPress sites get this too, since their metadata lives in the database.</p>
+      <h3 id="fix-by-hand">Running the loop by hand</h3>
+      <p>The agent uses three CLI commands you can run yourself, in any CI or script:</p>
+      <div class="code"><pre id="f2">shipseo check https://your-site.com                       <span class="d"># baseline: shipseo/before.json</span>
+<span class="d"># ...make your changes, build, and serve the build locally on port 3100...</span>
+shipseo recheck https://your-site.com --base http://localhost:3100   <span class="d"># shipseo/after.json</span>
+shipseo diff shipseo/before.json shipseo/after.json       <span class="d"># Markdown table for the PR</span></pre><button class="copy" data-copy="f2">Copy</button></div>
+      <p><code>--base</code> fetches every page from your local build but reports the URLs as the live site, so the two crawls line up finding for finding.</p>
+    </section>
+
+    <section id="watch" aria-labelledby="watch-h">
+      <h2 id="watch-h">Watch in GitHub Actions<a class="anchor" href="#watch" aria-label="Link to this section">#</a></h2>
+      <p>Watch mode checks your site on every pull request and push, comments the before/after table on the pull request, and fails the job when a new finding appears at or above the severity you choose. It runs on your own Actions minutes.</p>
+      <p>The quickest way is to let ShipSEO write the files for you, in the site's repository:</p>
+      <div class="code"><pre id="w1"><span class="d">$</span> npx shipseo init https://your-site.com --fail-on high</pre><button class="copy" data-copy="w1">Copy</button></div>
+      <p>That writes <code>.shipseo.json</code> and <code>.github/workflows/shipseo.yml</code>, and never overwrites without <code>--force</code>. Or add the workflow yourself:</p>
+      <div class="code"><span class="lang">.github/workflows/shipseo.yml</span><pre id="w2">name: ShipSEO
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nate-dawg-519/shipseo@v1
+        with:
+          url: https://your-site.com
+          fail-on: critical</pre><button class="copy" data-copy="w2">Copy</button></div>
+      <div class="note warn"><p><b>Before 1.0:</b> the <code>@v1</code> tag is created with the 1.0 release. Until then, use <code>@main</code> or pin a release tag such as <code>@v0.3.1</code>.</p></div>
+      <h3 id="watch-inputs">Inputs and outputs</h3>
+      <div class="tw"><table>
+        <thead><tr><th>Input</th><th>Default</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>url</code></td><td>required</td><td>Site or preview URL to check</td></tr>
+          <tr><td><code>fail-on</code></td><td><code>critical</code></td><td>Fail on new findings at or above this: <code>critical</code>, <code>high</code>, <code>medium</code>, <code>low</code>, <code>none</code></td></tr>
+          <tr><td><code>baseline</code></td><td><code>shipseo/before.json</code></td><td>Where the baseline lives in the repo</td></tr>
+          <tr><td><code>max</code></td><td><code>500</code></td><td>Page limit</td></tr>
+          <tr><td><code>comment</code></td><td><code>true</code></td><td>Comment on the pull request (needs <code>pull-requests: write</code>)</td></tr>
+          <tr><td><code>version</code></td><td><code>latest</code></td><td>Pin a ShipSEO version from npm</td></tr>
+        </tbody>
+      </table></div>
+      <p>Outputs: <code>findings</code>, <code>new</code>, <code>fixed</code> and <code>report</code> (the path to the Markdown report). The report and JSON are also uploaded as a workflow artifact named <code>shipseo-report</code>.</p>
+      <h3 id="baseline">The baseline</h3>
+      <p>Each run compares against <code>shipseo/before.json</code> in the repository. The first run creates it and only reports. Commit that file and every later run diffs against it: fixed, still open, new and borderline. A finding is new when its check id and URL were not in the baseline. Length checks that flip within a few characters of their limit are reported as borderline and never fail the build.</p>
+      <p>After a batch of fixes, refresh the baseline: run <code>npx shipseo check https://your-site.com</code> and commit the new <code>shipseo/before.json</code>.</p>
+      <h3 id="previews">Deploy previews</h3>
+      <p>On pull requests you usually want to check the preview, not production. Cloudflare Pages, Vercel and Netlify deploy actions all expose the preview URL as an output:</p>
+      <div class="code"><pre>      - uses: nate-dawg-519/shipseo@v1
+        with:
+          url: ${{ steps.deploy.outputs.url }}</pre></div>
+    </section>
+
+    <section id="deep" aria-labelledby="deep-h">
+      <h2 id="deep-h">Deep mode and your own keys<a class="anchor" href="#deep" aria-label="Link to this section">#</a></h2>
+      <p>The free checks cover technical SEO. If you also want Core Web Vitals, rankings or AI search citations, connect a provider with a key you hold. Run <code>shipseo connect</code> to see what is available, what each costs and which keys are set:</p>
+      <div class="tw"><table>
+        <thead><tr><th>Provider</th><th>Adds</th><th>Cost</th><th>Environment variable</th></tr></thead>
+        <tbody>
+          <tr><td>Google PageSpeed Insights</td><td>Real Core Web Vitals (LCP, INP, CLS) per page</td><td>Free with a Google Cloud key</td><td><code>SHIPSEO_PAGESPEED_KEY</code></td></tr>
+          <tr><td>Firecrawl</td><td>Renders JavaScript-heavy pages</td><td>Free plan, 1,000 pages a month</td><td><code>SHIPSEO_FIRECRAWL_KEY</code></td></tr>
+          <tr><td>DataForSEO</td><td>Rankings, AI Overview presence, mentions in ChatGPT and Gemini</td><td>Pay as you go</td><td><code>SHIPSEO_DATAFORSEO_LOGIN</code>, <code>SHIPSEO_DATAFORSEO_PASSWORD</code></td></tr>
+          <tr><td>haimaker</td><td>Whether GPT, Claude and Gemini cite your site for your buyers' questions</td><td>A few pence a run</td><td><code>SHIPSEO_HAIMAKER_KEY</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Keys are read from environment variables or a <code>.env</code> file in the current directory. Once set, connected providers run automatically during <code>shipseo check</code>, cheapest first.</p>
+      <div class="code"><pre id="d1">shipseo check https://your-site.com --estimate     <span class="d"># price the run, call nothing</span>
+shipseo check https://your-site.com --budget 0.50  <span class="d"># cap paid spend for this run (default 1.00 USD)</span>
+shipseo check https://your-site.com --no-deep      <span class="d"># local checks only</span></pre><button class="copy" data-copy="d1">Copy</button></div>
+      <p>Deep findings are always listed under <em>Needs a decision</em>; the agent never acts on them alone. Some providers pay a commission when you sign up through a <em>support ShipSEO</em> link; the plain link is always shown too, and which you use never changes a report.</p>
+    </section>
+
+    <section id="cli" aria-labelledby="cli-h">
+      <h2 id="cli-h">CLI commands and flags<a class="anchor" href="#cli" aria-label="Link to this section">#</a></h2>
+      <div class="tw"><table>
+        <thead><tr><th>Command</th><th>Does</th></tr></thead>
+        <tbody>
+          <tr><td><code>shipseo</code></td><td>Asks which of the four modes you want</td></tr>
+          <tr><td><code>shipseo check &lt;url&gt;</code></td><td>Crawl, run every check, write <code>before.json</code> and <code>report.md</code>. Alias: <code>crawl</code></td></tr>
+          <tr><td><code>shipseo recheck &lt;url&gt; --base &lt;local&gt;</code></td><td>Fetch every URL from an earlier check from a local build, report them as the live site, write <code>after.json</code></td></tr>
+          <tr><td><code>shipseo diff &lt;before&gt; &lt;after&gt;</code></td><td>Markdown table: fixed, fixed elsewhere, still open, new, borderline, not re-checked. <code>--json</code> for machines</td></tr>
+          <tr><td><code>shipseo checks</code></td><td>List every check id</td></tr>
+          <tr><td><code>shipseo init &lt;url&gt;</code></td><td>Write <code>.shipseo.json</code> and the Watch workflow. <code>--no-workflow</code>, <code>--force</code></td></tr>
+          <tr><td><code>shipseo watch</code></td><td>Print the Watch workflow without writing anything</td></tr>
+          <tr><td><code>shipseo connect</code></td><td>List deep-mode providers, their cost and which keys are set</td></tr>
+        </tbody>
+      </table></div>
+      <h3 id="flags">Flags</h3>
+      <div class="tw"><table>
+        <thead><tr><th>Flag</th><th>Default</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>--out &lt;dir&gt;</code></td><td><code>shipseo</code></td><td>Output directory</td></tr>
+          <tr><td><code>--max &lt;n&gt;</code></td><td><code>500</code></td><td>Maximum pages to discover. Ignored by <code>recheck</code></td></tr>
+          <tr><td><code>--concurrency &lt;n&gt;</code></td><td><code>8</code></td><td>Parallel requests</td></tr>
+          <tr><td><code>--delay &lt;ms&gt;</code></td><td>none</td><td>Pause between requests, one at a time, for sites that rate-limit</td></tr>
+          <tr><td><code>--base &lt;url&gt;</code></td><td>none</td><td>Fetch from this origin (a local build) but report URLs as the live site</td></tr>
+          <tr><td><code>--from &lt;file&gt;</code></td><td><code>&lt;out&gt;/before.json</code></td><td>For <code>recheck</code>: the check to take URLs from</td></tr>
+          <tr><td><code>--attempted &lt;file&gt;</code></td><td>none</td><td>For <code>diff</code>: JSON array of <code>"id url"</code> keys that were meant to be fixed</td></tr>
+          <tr><td><code>--profile &lt;name&gt;</code></td><td><code>default</code></td><td><code>news</code> allows headline-length titles</td></tr>
+          <tr><td><code>--budget &lt;usd&gt;</code></td><td><code>1.00</code></td><td>Most that paid providers may spend this run</td></tr>
+          <tr><td><code>--estimate</code></td><td>off</td><td>Show what providers would cost, call nothing</td></tr>
+          <tr><td><code>--no-deep</code></td><td>off</td><td>Skip connected providers</td></tr>
+          <tr><td><code>--full</code></td><td>off</td><td>List every row in the report, not the first 25 per check</td></tr>
+          <tr><td><code>--quiet</code></td><td>off</td><td>Phase lines only, no per-URL output</td></tr>
+          <tr><td><code>--json</code></td><td>off</td><td>Print the result to stdout instead of writing files</td></tr>
+        </tbody>
+      </table></div>
+      <h3 id="exit-codes">Exit codes</h3>
+      <div class="tw"><table>
+        <thead><tr><th>Code</th><th>Means</th></tr></thead>
+        <tbody>
+          <tr><td><code>0</code></td><td>Success</td></tr>
+          <tr><td><code>1</code></td><td>Usage or internal error</td></tr>
+          <tr><td><code>2</code></td><td>The site could not be reached; nothing was written. Never read this as "no findings"</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="config" aria-labelledby="config-h">
+      <h2 id="config-h">.shipseo.json<a class="anchor" href="#config" aria-label="Link to this section">#</a></h2>
+      <p>Set defaults once per repository so plain <code>shipseo check</code> does the right thing. Flags always win over the file. Every key is optional.</p>
+      <div class="code"><span class="lang">.shipseo.json</span><pre id="cfg">{
+  <span class="k">"url"</span>: <span class="s">"https://your-site.com"</span>,
+  <span class="k">"out"</span>: <span class="s">"shipseo"</span>,
+  <span class="k">"max"</span>: <span class="b">1000</span>,
+  <span class="k">"concurrency"</span>: <span class="b">8</span>,
+  <span class="k">"delay"</span>: <span class="b">0</span>,
+  <span class="k">"profile"</span>: <span class="s">"default"</span>,
+  <span class="k">"budget"</span>: <span class="b">1.00</span>,
+  <span class="k">"failOn"</span>: <span class="s">"high"</span>
+}</pre><button class="copy" data-copy="cfg">Copy</button></div>
+      <p><code>failOn</code> is used by Watch mode and accepts <code>critical</code>, <code>high</code> or <code>none</code>. Unknown keys are ignored; a value of the wrong type is an error, so typos do not pass silently.</p>
+    </section>
+
+    <section id="checks" aria-labelledby="checks-h">
+      <h2 id="checks-h">All 44 checks<a class="anchor" href="#checks" aria-label="Link to this section">#</a></h2>
+      <p>Every check has a test site that makes it fire and a clean one that keeps it quiet. <span class="pill safe-yes">safe</span> means the fix cannot make rankings worse, so it is applied by default; the others go under <em>Needs a decision</em>. Title, description and thin-content checks skip <code>noindex</code> pages. hreflang checks only run on sites that use hreflang.</p>
+      <div class="filter">
+        <label for="q" class="mono" style="font-size:13px;color:var(--ink-3)">Filter</label>
+        <input id="q" type="search" placeholder="Try canonical, sitemap, high, safe" autocomplete="off">
+        <output id="qn" for="q" aria-live="polite">44 checks</output>
+      </div>
+      <div class="tw"><table id="checktable">
+        <thead><tr><th>Check</th><th>Severity</th><th>Fix</th><th>Looks for</th></tr></thead>
+        <tbody>
+          <tr id="check-http.not-200"><td><code>http.not-200</code><small class="area">HTTP</small></td><td><span class="pill sev-critical">critical</span> <span class="pill sev-high">high</span></td><td><span class="pill safe-no">decision</span></td><td>A page in the sitemap or linked from the site returns an error. Critical when it is in the sitemap.</td></tr>
+          <tr id="check-http.redirect-chain"><td><code>http.redirect-chain</code><small class="area">HTTP</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>A URL takes more than one redirect to reach its final address.</td></tr>
+          <tr id="check-http.mixed-host"><td><code>http.mixed-host</code><small class="area">HTTP</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>Internal links use another host or scheme (www, http) and go through a redirect.</td></tr>
+          <tr id="check-http.origin-redirect"><td><code>http.origin-redirect</code><small class="area">HTTP</small></td><td><span class="pill sev-high">high</span> <span class="pill sev-medium">medium</span> <span class="pill sev-low">low</span></td><td><span class="pill safe-no">decision</span></td><td>The http or www variant of the site takes more than one hop, or does not redirect at all.</td></tr>
+          <tr id="check-title.missing"><td><code>title.missing</code><small class="area">Titles</small></td><td><span class="pill sev-high">high</span></td><td><span class="pill safe-yes">safe</span></td><td>No &lt;title&gt; in the server HTML.</td></tr>
+          <tr id="check-title.duplicate"><td><code>title.duplicate</code><small class="area">Titles</small></td><td><span class="pill sev-high">high</span></td><td><span class="pill safe-no">decision</span></td><td>Two or more indexable pages share the same title.</td></tr>
+          <tr id="check-title.length"><td><code>title.length</code><small class="area">Titles</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-no">decision</span></td><td>Title under 10 or over 70 characters (110 with --profile news).</td></tr>
+          <tr id="check-title.generic"><td><code>title.generic</code><small class="area">Titles</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-no">decision</span></td><td>Title is a placeholder such as Home, Index or Untitled.</td></tr>
+          <tr id="check-meta.description.missing"><td><code>meta.description.missing</code><small class="area">Descriptions</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>No meta description.</td></tr>
+          <tr id="check-meta.description.duplicate"><td><code>meta.description.duplicate</code><small class="area">Descriptions</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-no">decision</span></td><td>Two or more indexable pages share a description.</td></tr>
+          <tr id="check-meta.description.length"><td><code>meta.description.length</code><small class="area">Descriptions</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-no">decision</span></td><td>Description outside 50 to 160 characters.</td></tr>
+          <tr id="check-h1.missing"><td><code>h1.missing</code><small class="area">Headings</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>No h1 on the page.</td></tr>
+          <tr id="check-h1.multiple"><td><code>h1.multiple</code><small class="area">Headings</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-no">decision</span></td><td>More than one h1 on the page.</td></tr>
+          <tr id="check-canonical.missing"><td><code>canonical.missing</code><small class="area">Canonicals</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>No rel=canonical.</td></tr>
+          <tr id="check-canonical.relative"><td><code>canonical.relative</code><small class="area">Canonicals</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>The canonical is a relative URL.</td></tr>
+          <tr id="check-canonical.mismatch"><td><code>canonical.mismatch</code><small class="area">Canonicals</small></td><td><span class="pill sev-high">high</span></td><td><span class="pill safe-no">decision</span></td><td>The canonical loops, points at a non-200 page, or conflicts with the sitemap.</td></tr>
+          <tr id="check-robots.noindex-in-sitemap"><td><code>robots.noindex-in-sitemap</code><small class="area">Indexing</small></td><td><span class="pill sev-critical">critical</span></td><td><span class="pill safe-no">decision</span></td><td>A page in the sitemap is marked noindex.</td></tr>
+          <tr id="check-robots.blocked-in-sitemap"><td><code>robots.blocked-in-sitemap</code><small class="area">Indexing</small></td><td><span class="pill sev-critical">critical</span></td><td><span class="pill safe-no">decision</span></td><td>A page in the sitemap is blocked by robots.txt.</td></tr>
+          <tr id="check-robots.no-sitemap-directive"><td><code>robots.no-sitemap-directive</code><small class="area">Indexing</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>robots.txt has no Sitemap: line.</td></tr>
+          <tr id="check-robots.sitemap-404"><td><code>robots.sitemap-404</code><small class="area">Indexing</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>The sitemap named in robots.txt does not exist.</td></tr>
+          <tr id="check-sitemap.missing"><td><code>sitemap.missing</code><small class="area">Indexing</small></td><td><span class="pill sev-high">high</span></td><td><span class="pill safe-yes">safe</span></td><td>No sitemap found.</td></tr>
+          <tr id="check-sitemap.invalid"><td><code>sitemap.invalid</code><small class="area">Indexing</small></td><td><span class="pill sev-high">high</span></td><td><span class="pill safe-yes">safe</span></td><td>The sitemap is not valid XML or has no URLs.</td></tr>
+          <tr id="check-sitemap.no-lastmod"><td><code>sitemap.no-lastmod</code><small class="area">Indexing</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>Sitemap entries have no lastmod date.</td></tr>
+          <tr id="check-sitemap.orphan"><td><code>sitemap.orphan</code><small class="area">Indexing</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>An indexable page is linked but not in the sitemap (pagination excluded).</td></tr>
+          <tr id="check-links.broken-internal"><td><code>links.broken-internal</code><small class="area">Links</small></td><td><span class="pill sev-high">high</span></td><td><span class="pill safe-yes">safe</span></td><td>Internal links that return 4xx or 5xx, with the cause and the live URL when the crawl can tell.</td></tr>
+          <tr id="check-links.redirected-internal"><td><code>links.redirected-internal</code><small class="area">Links</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>Internal links that go through a redirect.</td></tr>
+          <tr id="check-schema.invalid-json"><td><code>schema.invalid-json</code><small class="area">Structured data</small></td><td><span class="pill sev-high">high</span></td><td><span class="pill safe-yes">safe</span></td><td>A JSON-LD block does not parse.</td></tr>
+          <tr id="check-schema.missing-context"><td><code>schema.missing-context</code><small class="area">Structured data</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>JSON-LD with no @context.</td></tr>
+          <tr id="check-schema.home-missing-org"><td><code>schema.home-missing-org</code><small class="area">Structured data</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>No Organization or WebSite markup on the home page.</td></tr>
+          <tr id="check-og.missing"><td><code>og.missing</code><small class="area">Sharing</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>Open Graph title, description or image missing.</td></tr>
+          <tr id="check-og.image-unreachable"><td><code>og.image-unreachable</code><small class="area">Sharing</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>The og:image URL does not load, so shares show blank.</td></tr>
+          <tr id="check-html.lang-missing"><td><code>html.lang-missing</code><small class="area">Page basics</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>No lang attribute on &lt;html&gt;.</td></tr>
+          <tr id="check-html.viewport-missing"><td><code>html.viewport-missing</code><small class="area">Page basics</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>No mobile viewport meta tag.</td></tr>
+          <tr id="check-html.thin-server-html"><td><code>html.thin-server-html</code><small class="area">Page basics</small></td><td><span class="pill sev-medium">medium</span> <span class="pill sev-low">low</span></td><td><span class="pill safe-no">decision</span></td><td>Little or no text in the server HTML: content is rendered in the browser only.</td></tr>
+          <tr id="check-images.alt-missing"><td><code>images.alt-missing</code><small class="area">Page basics</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>Images with no alt attribute.</td></tr>
+          <tr id="check-images.dimensions-missing"><td><code>images.dimensions-missing</code><small class="area">Page basics</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>Images with no width and height, which causes layout shift.</td></tr>
+          <tr id="check-hreflang.invalid-code"><td><code>hreflang.invalid-code</code><small class="area">International</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>hreflang values that are not real codes, such as en-UK.</td></tr>
+          <tr id="check-hreflang.no-self"><td><code>hreflang.no-self</code><small class="area">International</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>A page in a hreflang set does not list itself.</td></tr>
+          <tr id="check-hreflang.not-reciprocal"><td><code>hreflang.not-reciprocal</code><small class="area">International</small></td><td><span class="pill sev-high">high</span></td><td><span class="pill safe-yes">safe</span></td><td>Page A lists page B, but B does not list A.</td></tr>
+          <tr id="check-hreflang.target-not-200"><td><code>hreflang.target-not-200</code><small class="area">International</small></td><td><span class="pill sev-high">high</span></td><td><span class="pill safe-yes">safe</span></td><td>A hreflang alternate does not return 200.</td></tr>
+          <tr id="check-ai.bots-blocked"><td><code>ai.bots-blocked</code><small class="area">AI search</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-no">decision</span></td><td>robots.txt blocks AI search crawlers (GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot, Google-Extended).</td></tr>
+          <tr id="check-ai.bots-blocked-at-edge"><td><code>ai.bots-blocked-at-edge</code><small class="area">AI search</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-no">decision</span></td><td>robots.txt allows AI crawlers but the CDN or firewall blocks them.</td></tr>
+          <tr id="check-ai.llms-txt-missing"><td><code>ai.llms-txt-missing</code><small class="area">AI search</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>No /llms.txt.</td></tr>
+          <tr id="check-ai.llms-txt-thin"><td><code>ai.llms-txt-thin</code><small class="area">AI search</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>/llms.txt exists but has too little in it to be useful.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Run <code>shipseo checks</code> for the list from your installed version. Check ids are stable: once released, an id is never renamed or reused.</p>
+    </section>
+
+    <section id="findings" aria-labelledby="findings-h">
+      <h2 id="findings-h">The finding format<a class="anchor" href="#findings" aria-label="Link to this section">#</a></h2>
+      <p>Every finding, from the crawler or a deep provider, has the same shape:</p>
+      <div class="code"><span class="lang">json</span><pre>{
+  <span class="k">"id"</span>: <span class="s">"meta.description.missing"</span>,
+  <span class="k">"severity"</span>: <span class="s">"medium"</span>,
+  <span class="k">"url"</span>: <span class="s">"https://example.com/pricing/"</span>,
+  <span class="k">"evidence"</span>: <span class="s">"No meta description"</span>,
+  <span class="k">"fix"</span>: {
+    <span class="k">"kind"</span>: <span class="s">"metadata"</span>,
+    <span class="k">"recipe"</span>: <span class="s">"Add a meta description of 120 to 155 characters that states what the page offers and who it is for."</span>,
+    <span class="k">"safe"</span>: <span class="b">true</span>
+  },
+  <span class="k">"verify"</span>: <span class="s">"Re-crawl: meta description present, 50 to 160 characters, unique across the site"</span>
+}</pre></div>
+      <dl class="defs">
+        <dt><code>severity</code></dt><dd><code>critical</code>, <code>high</code>, <code>medium</code> or <code>low</code>.</dd>
+        <dt><code>evidence</code></dt><dd>A sentence a person can check in view-source.</dd>
+        <dt><code>fix.kind</code></dt><dd><code>metadata</code>, <code>redirect</code>, <code>robots</code>, <code>sitemap</code>, <code>schema</code>, <code>links</code>, <code>content</code> or <code>html</code>.</dd>
+        <dt><code>verify</code></dt><dd>What the re-crawl checks to call it fixed.</dd>
+        <dt>Optional</dt><dd><code>data</code> (check-specific detail) and <code>noindex: true</code> on structural findings for noindex pages.</dd>
+      </dl>
+      <p>The finding key used by <code>diff</code> and <code>attempted.json</code> is <code>"&lt;id&gt; &lt;url&gt;"</code>, with the trailing slash removed from the URL.</p>
+      <div class="note"><p><b>Stable from 1.0.</b> Check ids, the finding shape, the result files, the CLI commands, exit codes, <code>SHIPSEO_*</code> variables and the Action's inputs only change in a major version. A test fails the build if any of them drift. The full list is in <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/CONTRACT.md">CONTRACT.md</a>.</p></div>
+    </section>
+
+    <section id="files" aria-labelledby="files-h">
+      <h2 id="files-h">Output files<a class="anchor" href="#files" aria-label="Link to this section">#</a></h2>
+      <div class="tw"><table>
+        <thead><tr><th>File</th><th>Written by</th><th>Holds</th></tr></thead>
+        <tbody>
+          <tr><td><code>before.json</code></td><td><code>check</code></td><td>Every page, every finding, the summary and the crawl context. Commit it as the Watch baseline</td></tr>
+          <tr><td><code>report.md</code></td><td><code>check</code></td><td>The human report: ship today, needs a decision, low priority, passed</td></tr>
+          <tr><td><code>after.json</code></td><td><code>recheck</code></td><td>The same shape as <code>before.json</code>, from the local build</td></tr>
+          <tr><td><code>report-after.md</code></td><td><code>recheck</code></td><td>The report for the local build</td></tr>
+          <tr><td><code>attempted.json</code></td><td>the agent, or you</td><td>The finding keys a run tried to fix, so <code>diff</code> can tell fixed from fixed elsewhere</td></tr>
+        </tbody>
+      </table></div>
+      <p>The <code>summary</code> in each result file always has <code>pages</code>, <code>findings</code>, <code>bySeverity</code>, <code>safeFixes</code>, <code>durationMs</code> and, when the crawl was not complete, <code>partial</code>. <code>context.crawl.allowedHosts</code> lists every host the run was allowed to contact.</p>
+    </section>
+
+    <section id="frameworks" aria-labelledby="frameworks-h">
+      <h2 id="frameworks-h">Frameworks<a class="anchor" href="#frameworks" aria-label="Link to this section">#</a></h2>
+      <p>The crawler works on any site. The fix skill knows where metadata lives in:</p>
+      <ul>
+        <li><strong>Next.js</strong>, app router (<code>metadata</code> and <code>generateMetadata</code>) and pages router (<code>next/head</code>)</li>
+        <li><strong>Astro</strong> layouts and components</li>
+        <li><strong>SvelteKit</strong> (<code>&lt;svelte:head&gt;</code>)</li>
+        <li><strong>Hugo</strong> partials and front matter</li>
+        <li><strong>Jekyll</strong> layouts, includes and <code>_config.yml</code></li>
+        <li><strong>Eleventy</strong> layouts and data files</li>
+        <li><strong>Plain HTML</strong> and <strong>custom build scripts</strong></li>
+      </ul>
+      <p>WordPress and other database-driven sites get the report with exact recipes. The full adapter notes are in <a href="https://github.com/nate-dawg-519/shipseo/blob/main/skills/shipseo/references/frameworks.md">frameworks.md</a>.</p>
+    </section>
+
+    <section id="privacy" aria-labelledby="privacy-h">
+      <h2 id="privacy-h">Privacy and security<a class="anchor" href="#privacy" aria-label="Link to this section">#</a></h2>
+      <ul>
+        <li><strong>No telemetry, no analytics, no account.</strong> ShipSEO never contacts its authors or anyone else on its own behalf.</li>
+        <li><strong>One network boundary.</strong> Every request passes through a host allowlist: your site, your local build if you pass <code>--base</code>, and providers whose keys you set. Anything else is refused before it is sent and counted in the report.</li>
+        <li><strong>Keys stay local.</strong> Provider keys go only to that provider over HTTPS and are scrubbed from every report, log line and error.</li>
+        <li><strong>One runtime dependency</strong> (cheerio). No headless browser, no background process.</li>
+      </ul>
+      <p>One honest caveat: when you run the skills in an AI coding agent, the agent sends what it reads, crawl results included, to its model provider as part of your session. The CLI on its own sends nothing anywhere.</p>
+      <p>Only crawl sites you are allowed to crawl. To report a vulnerability, use <a href="https://github.com/nate-dawg-519/shipseo/security/advisories/new">private vulnerability reporting</a>; see <a href="https://github.com/nate-dawg-519/shipseo/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+    </section>
+
+    <section id="troubleshooting" aria-labelledby="ts-h">
+      <h2 id="ts-h">Troubleshooting<a class="anchor" href="#troubleshooting" aria-label="Link to this section">#</a></h2>
+      <h3 id="ts-exit2">Exit code 2, or "origin unreachable"</h3>
+      <p>ShipSEO could not reach the site at all, so it wrote nothing. Check the URL in a browser from the same machine. Behind a corporate proxy, set <code>HTTPS_PROXY</code> and <code>NODE_USE_ENV_PROXY=1</code> so Node's built-in <code>fetch</code> uses it.</p>
+      <h3 id="ts-sandbox">robots.txt and sitemap both "not found" on a site that has them</h3>
+      <p>Usually the same proxy problem inside an agent's sandbox: every request failed. In Claude Code, run the crawl outside the sandbox or set the two variables above.</p>
+      <h3 id="ts-403">Every page returns 403 or a challenge page</h3>
+      <p>The site's bot protection is blocking the crawler. Allow ShipSEO's user agent (it contains <code>ShipSEO/</code>) in your CDN, or run the check against a deploy preview that is not behind the challenge.</p>
+      <h3 id="ts-slow">The crawl is slow or the site rate-limits</h3>
+      <p>Use <code>--delay 500</code> to fetch one page at a time, or lower <code>--concurrency</code>. Progress lines print even with <code>--quiet</code>; if nothing prints for a minute, stop the run.</p>
+      <h3 id="ts-js">Lots of <code>html.thin-server-html</code> findings</h3>
+      <p>The site renders its content in the browser. Search engines see less than your visitors do. Server rendering or static generation fixes it; connecting Firecrawl in deep mode lets ShipSEO see the rendered page too.</p>
+      <h3 id="ts-npx">npx cannot find shipseo</h3>
+      <p>Run it straight from GitHub instead: <code>npx -y github:nate-dawg-519/shipseo check https://your-site.com</code>.</p>
+      <p>Still stuck? <a href="https://github.com/nate-dawg-519/shipseo/issues/new/choose">Open an issue</a> with the command, the version (<code>shipseo --help</code> prints it) and the output.</p>
+    </section>
+
+    <section id="contributing" aria-labelledby="contrib-h">
+      <h2 id="contrib-h">Contributing<a class="anchor" href="#contributing" aria-label="Link to this section">#</a></h2>
+      <p>Bug reports, false positives, framework notes and new checks are all welcome. The crawler is <code>src/crawler.ts</code>; checks live in <code>src/checks/</code>, one file per area.</p>
+      <div class="code"><pre id="dev">git clone https://github.com/nate-dawg-519/shipseo.git && cd shipseo
+npm install
+npm test           <span class="d"># fixture sites served on localhost</span>
+npm run lint       <span class="d"># type check</span>
+npm run dev -- check https://example.com</pre><button class="copy" data-copy="dev">Copy</button></div>
+      <p>A new check needs a fix recipe, a verify line, a fixture that makes it fire and a clean fixture that keeps it silent. Read <a href="https://github.com/nate-dawg-519/shipseo/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> before opening a pull request.</p>
+    </section>
+
+    <section id="licence" aria-labelledby="licence-h">
+      <h2 id="licence-h">Licence<a class="anchor" href="#licence" aria-label="Link to this section">#</a></h2>
+      <p>ShipSEO is free and open source under the <a href="https://github.com/nate-dawg-519/shipseo/blob/main/LICENSE">Apache License 2.0</a>. In plain English:</p>
+      <ul>
+        <li><strong>You can</strong> use it for anything, personal or commercial, change it, and share your changes, at no cost.</li>
+        <li><strong>You must</strong> keep the licence and the <a href="https://github.com/nate-dawg-519/shipseo/blob/main/NOTICE">NOTICE</a> file with any copy you share, and say which files you changed.</li>
+        <li><strong>You get</strong> an explicit patent licence from every contributor, which MIT does not give.</li>
+        <li><strong>You cannot</strong> use the ShipSEO name or logo to suggest that your fork or product is ShipSEO or is endorsed by it. Saying that your work is based on ShipSEO is fine. See the <a href="https://github.com/nate-dawg-519/shipseo/blob/main/TRADEMARKS.md">name and logo policy</a>.</li>
+      </ul>
+      <p>This summary is not legal advice; the licence text is what applies.</p>
+    </section>
+
+    <nav class="pager" aria-label="More">
+      <a href="../">&larr; ShipSEO home</a>
+      <a href="https://github.com/nate-dawg-519/shipseo">Source on GitHub &rarr;</a>
+    </nav>
+    <p class="edit">Something wrong or missing? <a href="https://github.com/nate-dawg-519/shipseo/edit/main/site/guide/index.html">Edit this page on GitHub</a>.</p>
+  </main>
+
+  <nav class="toc" aria-label="On this page">
+    <p>On this page</p>
+    <a href="#quick-start">Quick start</a>
+    <a href="#check">Check</a>
+    <a href="#fix">Fix</a>
+    <a href="#watch">Watch</a>
+    <a href="#deep">Deep</a>
+    <a href="#cli">CLI</a>
+    <a href="#checks">Checks</a>
+    <a href="#troubleshooting">Troubleshooting</a>
+    <a href="#top" onclick="window.scrollTo(0,0);return false">Back to top</a>
+  </nav>
+</div>
+
+<footer>
+  <div class="in">
+    <span>ShipSEO, Apache 2.0 licence, v0.3.1. Made in Leeds.</span>
+    <span class="right"><a href="https://github.com/nate-dawg-519/shipseo">Source</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CONTRIBUTING.md">Contributing</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/SECURITY.md">Security</a></span>
+  </div>
+</footer>
+
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

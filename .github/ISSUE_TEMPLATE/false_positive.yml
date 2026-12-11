@@ -1,0 +1,41 @@
+name: False positive
+description: A check fired on a page that is actually fine.
+labels: ["false positive"]
+body:
+  - type: markdown
+    attributes:
+      value: These are the most useful reports we get. A public URL we can crawl makes the fix fast.
+  - type: input
+    id: check
+    attributes:
+      label: Check id
+      placeholder: canonical.mismatch
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: URL it fired on
+      description: A public page we can check. If it is private, describe the HTML instead below.
+  - type: textarea
+    id: finding
+    attributes:
+      label: The finding
+      description: Paste the finding from before.json or the row from report.md.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is wrong
+      description: What is actually on the page, and why the check should not fire.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ShipSEO version
+      placeholder: "0.3.1"
+    validations:
+      required: true

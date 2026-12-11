@@ -7,7 +7,44 @@
 <meta name="description" content="ShipSEO crawls your site, fixes technical SEO in your repository, rebuilds it, re-crawls to prove every fix, and opens one pull request. Free and open source.">
 <meta property="og:title" content="ShipSEO produces a pull request.">
 <meta property="og:description" content="Crawl, fix in the repo, verify, ship. 44 tested checks. Node only, no API keys.">
+<link rel="canonical" href="https://nate-dawg-519.github.io/shipseo/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#18202b">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="ShipSEO">
+<meta property="og:url" content="https://nate-dawg-519.github.io/shipseo/">
+<meta property="og:image" content="https://nate-dawg-519.github.io/shipseo/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ShipSEO: every SEO tool produces a report, ShipSEO produces a pull request.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "ShipSEO",
+      "url": "https://nate-dawg-519.github.io/shipseo/",
+      "inLanguage": "en-GB"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "ShipSEO",
+      "description": "Free, open source technical SEO tool. Crawls a site, fixes problems in its repository, re-crawls to prove each fix, and opens one pull request.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Linux, Windows (Node.js 22 or later)",
+      "softwareVersion": "0.3.1",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "url": "https://nate-dawg-519.github.io/shipseo/",
+      "downloadUrl": "https://www.npmjs.com/package/shipseo",
+      "codeRepository": "https://github.com/nate-dawg-519/shipseo",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
+      "author": { "@type": "Person", "name": "Nath", "url": "https://github.com/nate-dawg-519" }
+    }
+  ]
+}
+</script>
 <link rel="preload" href="fonts/SchibstedGrotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/MartianMono.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -250,9 +287,12 @@ footer a { color: var(--ink-2); }
 footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
 
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+.skip { position: absolute; left: -9999px; top: 8px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; z-index: 20; }
+.skip:focus { left: 8px; }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
 <div class="wrap">
   <header class="top">
@@ -261,6 +301,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
       ShipSEO
     </a>
     <nav aria-label="Sections">
+      <a href="guide/">Guide</a>
       <a href="#modes">Four modes</a>
       <a href="#run">How a run goes</a>
       <a href="#proof">Proof</a>
@@ -276,8 +317,10 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg>
     </button>
   </header>
+</div>
 
-  <main>
+<main id="main">
+<div class="wrap">
   <section class="hero" aria-labelledby="h">
     <div class="diff" role="img" aria-label="A diff: 'Every SEO tool produces a report.' deleted, 'ShipSEO produces a pull request.' added">
       <div class="diff-head">
@@ -295,11 +338,10 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
       <p class="lede">ShipSEO crawls your live site, finds where each problem lives in your code, fixes it, rebuilds, and <strong>crawls the build again to prove the fix worked</strong>. Then it opens one pull request with the before and after. You review it like any other change.</p>
       <div class="get">
         <div class="cmd"><code id="c1">npx skills add nate-dawg-519/shipseo</code><button class="copy" data-copy="c1">Copy</button></div>
-        <p class="alt">Works in Claude Code, Cursor and Codex. Node 20, nothing else. Free, MIT licence. Talks only to your site.</p>
+        <p class="alt">Works in Claude Code, Cursor and Codex. Node 22 or later, nothing else. Free and open source. Talks only to your site.</p>
       </div>
     </div>
   </section>
-  </main>
 </div>
 
 <section class="sec" aria-labelledby="gap-h">
@@ -449,7 +491,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
   <div class="wrap split">
     <div>
       <h2 id="install-h">Install</h2>
-      <p class="intro">Pick the line for your setup. For a report, the crawler alone is enough. For the pull request, open your site's repository in your agent and run <code>/shipseo https://your-site.com</code>.</p>
+      <p class="intro">Pick the line for your setup. For a report, the crawler alone is enough. For the pull request, open your site's repository in your agent and run <code>/shipseo https://your-site.com</code>. The <a href="guide/">full guide</a> covers every mode, flag and check.</p>
     </div>
     <div>
       <div class="tabs" role="tablist" aria-label="Install options">
@@ -475,7 +517,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
         <div class="block"><pre id="i4">git clone https://github.com/nate-dawg-519/shipseo.git
 cd shipseo && npm install && npm link
 cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</button></div>
-        <p>For adding your own checks. <code>npm test</code> runs 111 tests against small sites served on your machine.</p>
+        <p>For adding your own checks. <code>npm test</code> runs 112 tests against small sites served on your machine.</p>
       </div>
     </div>
   </div>
@@ -524,13 +566,16 @@ cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</
       <div class="line add"><span class="n">1</span><span class="m">+</span><h2 class="t" id="end-h">Merge the SEO pull request.</h2></div>
     </div>
     <div class="cmd"><code id="c2">npx skills add nate-dawg-519/shipseo</code><button class="copy" data-copy="c2">Copy</button></div>
+    <p style="margin:18px 0 0;color:var(--ink-2)">New here? <a href="guide/#quick-start">Start with the guide</a>.</p>
   </div>
 </section>
 
+</main>
+
 <footer>
   <div class="wrap">
-    <span>ShipSEO, MIT licence, v0.3.0. Made in Leeds.</span>
-    <span class="right"><a href="https://github.com/nate-dawg-519/shipseo">Source</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/SPEC.md">Spec</a></span>
+    <span>ShipSEO, Apache 2.0 licence, v0.3.1. Made in Leeds.</span>
+    <span class="right"><a href="guide/">Guide</a><a href="https://github.com/nate-dawg-519/shipseo">Source</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CONTRIBUTING.md">Contributing</a></span>
   </div>
 </footer>
 

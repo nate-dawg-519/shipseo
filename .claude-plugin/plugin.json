@@ -1,12 +1,12 @@
 {
   "name": "shipseo",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Fix-first technical SEO for Claude Code. Crawls a site, fixes titles, descriptions, canonicals, robots, sitemaps, structured data, links and AI crawler access in the repo, rebuilds, re-crawls to prove every fix, and opens one pull request with a before/after table. Node only, no Python, no browser.",
   "author": {
     "name": "nate-dawg-519",
     "url": "https://github.com/nate-dawg-519"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "repository": "https://github.com/nate-dawg-519/shipseo",
   "keywords": [
     "seo",
@@ -20,5 +20,6 @@
     "geo",
     "ai-search",
     "llms-txt"
-  ]
+  ],
+  "homepage": "https://nate-dawg-519.github.io/shipseo/"
 }
