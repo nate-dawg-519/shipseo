@@ -1,7 +1,7 @@
 ---
 name: shipseo-verify
 description: "Prove ShipSEO fixes worked: build the site, serve it locally, re-crawl the same URLs, diff against the baseline, and produce the before/after table for the pull request. Use after applying SEO fixes, or when the user asks to verify, re-check or confirm SEO changes before merging. Step 3 of the shipseo loop."
-license: MIT
+license: Apache-2.0
 metadata:
   author: nate-dawg-519
   version: "0.3.1"

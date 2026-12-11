@@ -13,7 +13,8 @@
     "skills",
     "agents",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -36,7 +37,7 @@
     "geo",
     "ai-search"
   ],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "dependencies": {
     "cheerio": "^1.2.0"
   },
@@ -50,9 +51,12 @@
     "type": "git",
     "url": "git+https://github.com/nate-dawg-519/shipseo.git"
   },
-  "homepage": "https://github.com/nate-dawg-519/shipseo#readme",
+  "homepage": "https://nate-dawg-519.github.io/shipseo/",
   "author": "Nath (nate-dawg-519)",
   "overrides": {
     "css-what": "^8.1.0"
+  },
+  "bugs": {
+    "url": "https://github.com/nate-dawg-519/shipseo/issues"
   }
 }

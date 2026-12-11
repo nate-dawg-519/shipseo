@@ -3,7 +3,7 @@ name: shipseo-audit
 description: "Run the ShipSEO crawl on a live site and turn the findings into a fix plan or a standalone report. Use when the user asks for an SEO audit, SEO check, crawl, technical SEO report, or wants to know what is wrong with a site's titles, descriptions, canonicals, sitemap, robots.txt, structured data, links or AI crawler access, without necessarily changing the repo. Step 1 of the shipseo loop."
 user-invocable: true
 argument-hint: "<url> [--max n]"
-license: MIT
+license: Apache-2.0
 metadata:
   author: nate-dawg-519
   version: "0.3.1"
