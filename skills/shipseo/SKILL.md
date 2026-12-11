@@ -43,7 +43,7 @@ If that fails because the package is not published yet, use the repository direc
 npx -y github:nate-dawg-519/shipseo check <url> --out shipseo
 ```
 
-Commands: `crawl` (baseline), `recheck <url> --base <local-url>` (every URL from the baseline against a local build), `diff before.json after.json --attempted attempted.json` (PR body), `checks` (list ids). Node 20+ only, no Python, no browser.
+Commands: `crawl` (baseline), `recheck <url> --base <local-url>` (every URL from the baseline against a local build), `diff before.json after.json --attempted attempted.json` (PR body), `checks` (list ids). Node 22+ only, no Python, no browser.
 
 Exit code 2 means the origin was unreachable and no report was written. Do not treat that as "no findings". Under Claude Code's sandbox, Node's `fetch` does not use the sandbox proxy, so every request fails with `ENOTFOUND`; run the crawl outside the sandbox (`dangerouslyDisableSandbox: true` on the Bash call) or set `HTTPS_PROXY` and `NODE_USE_ENV_PROXY=1` so Node picks it up. If a crawl reports `robots.txt: not found` and `sitemap: not found` on a site you know has both, this is what happened.
 

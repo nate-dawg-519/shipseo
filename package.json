@@ -25,7 +25,7 @@
     "prepare": "npm run build"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "keywords": [
     "seo",
@@ -38,18 +38,21 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "cheerio": "^1.0.0"
+    "cheerio": "^1.2.0"
   },
   "devDependencies": {
-    "@types/node": "^22.10.0",
-    "tsx": "^4.19.0",
-    "typescript": "^5.7.0",
-    "vitest": "^5.0.5"
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nate-dawg-519/shipseo.git"
   },
   "homepage": "https://github.com/nate-dawg-519/shipseo#readme",
-  "author": "Nath (nate-dawg-519)"
+  "author": "Nath (nate-dawg-519)",
+  "overrides": {
+    "css-what": "^8.1.0"
+  }
 }

@@ -24,7 +24,7 @@ Out of scope for v0.1: content writing, keyword research, backlinks, rank tracki
 
 | Part | What it is | Runtime |
 |---|---|---|
-| `shipseo` CLI | Crawler and checks, writes findings JSON and Markdown | Node 20+, TypeScript, no browser |
+| `shipseo` CLI | Crawler and checks, writes findings JSON and Markdown | Node 22+, TypeScript, no browser |
 | `skills/shipseo` | Router skill: `/shipseo <url>` runs the full loop | Claude Code, Cursor, Codex, any SKILL.md reader |
 | `skills/shipseo-audit` | Run the crawl, read findings, decide what to fix this run | same |
 | `skills/shipseo-fix` | Locate source per framework, apply the recipe | same |
