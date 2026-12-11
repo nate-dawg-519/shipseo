@@ -5,7 +5,7 @@
 1. `npm test` green, `npm run build` clean.
 2. Version in every place it appears: `package.json` (and `package-lock.json` via `npm install --package-lock-only`), `src/version.ts`, `.claude-plugin/plugin.json`, the four `skills/*/SKILL.md`, the footer of `site/index.html`, the header and footer of `site/guide/index.html`, and `softwareVersion` in the home page JSON-LD. `grep -rn "0\.3\.1" --include=*.json --include=*.ts --include=*.md --include=*.html . | grep -v node_modules` should list only those and the changelog.
 3. `CHANGELOG.md` has a `## X.Y.Z` heading for the version. The release notes on GitHub are taken from that section.
-4. Merge to `main`, then tag and push the tag: `git tag vX.Y.Z origin/main && git push origin vX.Y.Z`.
+4. Merge to `main`, then tag and push the tag: `git tag vX.Y.Z origin/main && git push origin vX.Y.Z`. Or, on GitHub, Releases, Draft a new release, type the new tag `vX.Y.Z` with target `main`, and publish it: that creates the tag, and the workflow fills in the notes from the changelog.
 5. The Publish workflow (`.github/workflows/publish.yml`) does the rest: it checks the tag, `package.json`, `src/version.ts` and the changelog agree and that the tag is on `main`, runs lint, tests, build and `npm pack --dry-run`, publishes with `npm publish --access public`, then creates the GitHub release. The Action runs `shipseo@latest` from npm by default, so Watch users get the release as soon as npm has it; `action.yml` itself is fetched from the tag they reference.
 6. Move the `v1` tag (from 1.0.0 onwards) so `uses: nate-dawg-519/shipseo@v1` tracks the latest 1.x: `git tag -f v1 && git push -f origin v1`.
 
