@@ -1,0 +1,28 @@
+name: Feature or new check
+description: Suggest a new check, framework, provider or improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What SEO problem would this catch or fix? Who runs into it?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: An example
+      description: A public URL or HTML snippet where the problem shows up.
+  - type: textarea
+    id: fix
+    attributes:
+      label: How it would be fixed and verified
+      description: Every ShipSEO check must say how to fix the problem and how a re-crawl proves it is fixed. A rough idea is fine.
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: This works without paid APIs or a headless browser
+        - label: I would be happy to open a pull request for it

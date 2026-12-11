@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Relicensed from MIT to the Apache License 2.0, which adds an explicit patent grant. A `NOTICE` file and a short name and logo policy (`TRADEMARKS.md`) come with it. Everything released under MIT stays available under MIT.
+- New website guide at [nate-dawg-519.github.io/shipseo/guide](https://nate-dawg-519.github.io/shipseo/guide/): install, the four modes, CLI and config reference, all 44 checks with severity and fix type, output files, troubleshooting.
+- The website now has a social image, favicon, canonical URLs, structured data, `robots.txt`, `sitemap.xml`, `llms.txt` and a 404 page, and passes its own checks.
+- Community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, issue forms (bug, false positive, feature), a pull request template and `CODEOWNERS`.
+- README: badges, a quick start, and links to the guide and community files.
+
 ## 0.3.1
 
 First release on npm, so `npx shipseo` and the Watch Action work for everyone.

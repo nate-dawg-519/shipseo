@@ -1,10 +1,24 @@
+<div align="center">
+
+<a href="https://nate-dawg-519.github.io/shipseo/"><img src="site/favicon.svg" width="72" height="72" alt="ShipSEO logo"></a>
+
 # ShipSEO
 
 **Every SEO tool produces a report. ShipSEO produces a pull request.**
 
-Built and tested on a 600-page production site. The first real run found 61 dead internal links, 17 wrong path prefixes and 333 leaked tracking tags in the article sources, and the fix was four lines in the generator. It has since been run against 20 public sites (Next.js, Astro, Svelte, Hugo, Docusaurus, WordPress, Shopify, Squarespace, Webflow, GOV.UK, the NHS, MDN, Stripe and more): 3,000 pages, no crashes, and [a write-up of what it found and what it got wrong](docs/proof/20-sites.md).
+Free, open source technical SEO for your repository: crawl, fix, re-crawl to prove it, ship.
 
-Website: [nate-dawg-519.github.io/shipseo](https://nate-dawg-519.github.io/shipseo/) (source in [`site/`](site/index.html))
+[![CI](https://github.com/nate-dawg-519/shipseo/actions/workflows/ci.yml/badge.svg)](https://github.com/nate-dawg-519/shipseo/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/shipseo?color=1c7440&label=npm)](https://www.npmjs.com/package/shipseo)
+[![Node](https://img.shields.io/badge/node-%E2%89%A522-1c7440)](https://nodejs.org/)
+[![Licence](https://img.shields.io/github/license/nate-dawg-519/shipseo?color=1c7440&label=licence)](LICENSE)
+[![Checks](https://img.shields.io/badge/checks-44%20tested-1c7440)](https://nate-dawg-519.github.io/shipseo/guide/#checks)
+
+[Website](https://nate-dawg-519.github.io/shipseo/) · [Guide](https://nate-dawg-519.github.io/shipseo/guide/) · [Quick start](#quick-start) · [Checks](#checks) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+
+</div>
+
+---
 
 ShipSEO is a crawler and a set of agent skills for Claude Code, Cursor and Codex. It crawls a live site, finds technical SEO problems with evidence, fixes them in the site's repository, rebuilds, re-crawls to prove each fix, and opens one pull request whose body is a before/after table.
 
@@ -16,6 +30,25 @@ wrote shipseo/before.json and shipseo/report.md
 > /shipseo https://example.com
 Opened PR #42: seo: 9 fixes across 31 pages (shipseo)
 ```
+
+Built and tested on a 600-page production site. The first real run found 61 dead internal links, 17 wrong path prefixes and 333 leaked tracking tags in the article sources, and the fix was four lines in the generator. It has since been run against 20 public sites (Next.js, Astro, Svelte, Hugo, Docusaurus, WordPress, Shopify, Squarespace, Webflow, GOV.UK, the NHS, MDN, Stripe and more): 3,000 pages, no crashes, and [a write-up of what it found and what it got wrong](docs/proof/20-sites.md).
+
+## Quick start
+
+A report on any site, with nothing to install but Node 22 or later:
+
+```bash
+npx shipseo check https://your-site.com
+```
+
+The fixes, as one verified pull request, from your site's repository in Claude Code, Cursor or Codex:
+
+```
+npx skills add nate-dawg-519/shipseo
+/shipseo https://your-site.com
+```
+
+The [guide](https://nate-dawg-519.github.io/shipseo/guide/) walks through every mode, flag and check.
 
 ## Why this exists
 
@@ -150,7 +183,7 @@ The fix skill knows where metadata lives in Next.js (app and pages router), Astr
 |---|---|---|---|
 | Output | A verified pull request | Audit reports, scores, PDFs | Rewritten copy and plans |
 | Runtime | Node, no browser | Python venv, Playwright, Chromium | None (prompts) |
-| Checks are tested | 44, each with fire and silent fixtures (111 tests) | 1,000+ tests across 26 skills | No |
+| Checks are tested | 44, each with fire and silent fixtures (112 tests) | 1,000+ tests across 26 skills | No |
 | Works in Cursor and Codex | Yes | Claude Code only | Yes |
 | Breadth | Technical SEO and AI crawler access | Everything, including local, e-commerce, Google APIs | Content and copywriting |
 
@@ -167,6 +200,10 @@ Not planned: backlinks, rank tracking, anything that needs a paid API to be usef
 
 Check ids, the finding shape, `before.json`, the finding key, CLI commands and exit codes, the Action's inputs and the `SHIPSEO_*` variables are frozen from 1.0 and only change with a major version. The full list is in [docs/CONTRACT.md](docs/CONTRACT.md); a test fails the build if any of it drifts.
 
+## Contributing
+
+Bug reports, false positives, framework notes and new checks are all welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get set up, and the [code of conduct](CODE_OF_CONDUCT.md). For help, see [SUPPORT.md](SUPPORT.md). Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
+
 ## Development
 
 ```bash
@@ -176,8 +213,8 @@ npm run build     # tsc to dist/
 npm run dev -- crawl https://example.com
 ```
 
-The crawler is `src/crawler.ts`. Checks live in `src/checks/`, one file per area, each exporting an array of `{ id, run(ctx) }`. Add a check, add it to both fixtures in `tests/fixtures/sites.ts`, add its id to `EXPECTED_ON_BAD`.
+The crawler is `src/crawler.ts`. Checks live in `src/checks/`, one file per area, each exporting an array of `{ id, run(ctx) }`. Add a check, add it to both fixtures in `tests/fixtures/sites.ts`, add its id to `EXPECTED_ON_BAD`. The full steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+[Apache License 2.0](LICENSE). Free to use, change and share, for personal or commercial work, with an explicit patent grant. Keep the licence and [NOTICE](NOTICE) with copies you share, and do not use the ShipSEO name or logo to suggest your fork or product is ShipSEO or endorsed by it ([name and logo policy](TRADEMARKS.md)).
