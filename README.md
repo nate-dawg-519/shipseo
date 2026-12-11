@@ -195,8 +195,8 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: nate-dawg-519/shipseo@main   # @v1 from the 1.0 release
+      - uses: actions/checkout@v7
+      - uses: nate-dawg-519/shipseo@v0.3.1   # @v1 from the 1.0 release
         with:
           url: https://your-site.com
           fail-on: high
@@ -325,7 +325,7 @@ ShipSEO deliberately does one job. For keyword research, content strategy or loc
 
 ## Privacy
 
-ShipSEO only ever contacts the site you point it at, plus your local build if you pass `--base`. There is no telemetry, no analytics and no account, and nothing is sent to the authors. Every request goes through a host allowlist, so anything off-site is refused before it is sent and counted in the report. Provider keys, if you add any, go to that provider alone and are scrubbed from every report, log and error.
+ShipSEO only ever contacts the site you point it at, plus your local build if you pass `--base`. There is no telemetry, no analytics and no account, and nothing is sent to the authors. Every request goes through a host allowlist, so anything off-site is refused before it is sent and counted in the report, and so is any internal address you did not name yourself. Pages robots.txt disallows are skipped unless you pass `--ignore-robots`. Provider keys, if you add any, go to that provider alone and are scrubbed from every report, log and error.
 
 One honest caveat: when you run the skills inside an AI coding agent, the agent sends what it reads, crawl results included, to its model provider as part of your session. The CLI on its own sends nothing anywhere. Details are in [SECURITY.md](SECURITY.md).
 

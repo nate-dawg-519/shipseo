@@ -6,7 +6,7 @@ import { diff, renderDiff } from "./diff.js";
 import { renderReport } from "./report.js";
 import { readHistory, recordRun, renderTimeline, trendBetween, HISTORY_FILE } from "./history.js";
 import type { CrawlResult } from "./types.js";
-import { redact, redactKnownKeys } from "./network.js";
+import { NetworkPolicy, redact, redactKnownKeys } from "./network.js";
 import { CONFIG_FILE, WORKFLOW_FILE, init, loadConfig, renderWorkflow } from "./config.js";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
@@ -46,6 +46,9 @@ Options:
   --quiet            Phase lines only, no per-URL output
   --json             Print the result to stdout instead of writing files
   --no-history       Do not add this check to <out>/history.jsonl
+  --ignore-robots    Also fetch URLs robots.txt disallows (only on a site you run)
+  --allow-private    Let links, redirects and sitemaps reach private or internal addresses (intranet sites).
+                     The site you name, and --base, are always allowed even when they are local
 
 Any option, and the url, can be set once in .shipseo.json (see shipseo init). Flags win over the file.
 
@@ -55,6 +58,8 @@ Privacy: ShipSEO only ever contacts the site you point it at (and, if you use --
 It sends nothing to the ShipSEO authors or anyone else, keeps no account, and has no telemetry.
 Reports are written to the output directory on this machine and nowhere else.
 Every request passes through a host allowlist; anything off-site is refused and counted in the report.
+Internal addresses (localhost, 10.x, 192.168.x, cloud metadata) are refused unless you named them yourself.
+Pages robots.txt disallows for ShipSEO are skipped unless you pass --ignore-robots.
 `;
 
 /** The front door. Asks one question, then hands off to the matching command. */
@@ -120,6 +125,22 @@ function parseArgs(argv: string[]) {
   return { positional, flags };
 }
 
+/** A whole number from a flag or .shipseo.json, or undefined when unset. Anything else is a usage error, not a silent 0-page run. */
+function wholeNumber(name: string, raw: string | boolean | number | undefined, min: number): number | undefined {
+  if (raw === undefined || raw === false) return undefined;
+  const n = typeof raw === "number" ? raw : typeof raw === "string" && /^\s*\d+\s*$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isInteger(n) || n < min) throw new Error(`--${name} must be a whole number of at least ${min} (got ${raw === true ? "nothing" : String(raw)})`);
+  return n;
+}
+
+/** A dollar amount: a non-negative number. */
+function amount(name: string, raw: string | boolean | number | undefined): number | undefined {
+  if (raw === undefined || raw === false) return undefined;
+  const n = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
+  if (!Number.isFinite(n) || n < 0) throw new Error(`--${name} must be a number of 0 or more (got ${raw === true ? "nothing" : String(raw)})`);
+  return n;
+}
+
 function readResult(path: string): CrawlResult {
   return JSON.parse(readFileSync(path, "utf8")) as CrawlResult;
 }
@@ -166,7 +187,7 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
       url: rest[0],
       profile: flags.profile === "news" ? "news" : flags.profile === "default" ? "default" : undefined,
       failOn: failOn as "critical" | "high" | "none" | undefined,
-      max: flags.max ? Number(flags.max) : undefined,
+      max: wholeNumber("max", flags.max, 1),
       workflow: !flags["no-workflow"],
       force: Boolean(flags.force),
     });
@@ -195,15 +216,17 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
     const profileFlag = typeof flags.profile === "string" ? flags.profile : config.profile;
     const opts = {
       url: url.startsWith("http") ? url : `https://${url}`,
-      max: flags.max ? Number(flags.max) : config.max,
-      concurrency: flags.concurrency ? Number(flags.concurrency) : config.concurrency,
+      max: wholeNumber("max", flags.max ?? config.max, 1),
+      concurrency: wholeNumber("concurrency", flags.concurrency ?? config.concurrency, 1),
       base: typeof flags.base === "string" ? flags.base : undefined,
-      delayMs: flags.delay ? Number(flags.delay) : config.delay,
+      delayMs: wholeNumber("delay", flags.delay ?? config.delay, 0),
+      ignoreRobots: Boolean(flags["ignore-robots"] ?? config.ignoreRobots),
+      policy: flags["allow-private"] || config.allowPrivate ? new NetworkPolicy([], { allowPrivate: true }) : undefined,
       urls: undefined as string[] | undefined,
       log,
       progress,
       deep: flags["no-deep"] ? false : undefined,
-      budgetUsd: flags.budget ? Number(flags.budget) : config.budget,
+      budgetUsd: amount("budget", flags.budget ?? config.budget),
       estimateOnly: Boolean(flags.estimate),
       profile: profileFlag === "news" ? ("news" as const) : ("default" as const),
       cache: new FileCache(outDir),

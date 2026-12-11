@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audit, HostNotAllowedError, NetworkPolicy, guardedFetch, redact, redactKnownKeys } from "../src/index.js";
+import { audit, HostNotAllowedError, NetworkPolicy, PrivateAddressError, guardedFetch, isInternalAddress, redact, redactKnownKeys } from "../src/index.js";
 import { serve } from "./helpers/server.js";
 
 describe("network policy", () => {
@@ -121,7 +121,7 @@ describe("cli front door", () => {
     expect(run()).toMatch(/Four things it can do/);
     expect(run("connect")).toMatch(/Sign up: https:\/\/dataforseo\.com/);
     expect(run("connect")).toMatch(/support ShipSEO/);
-    expect(run("watch")).toMatch(/uses: nate-dawg-519\/shipseo@v1/);
+    expect(run("watch")).toMatch(/uses: nate-dawg-519\/shipseo@v\d+\.\d+\.\d+/);
     const ids = run("checks").trim().split("\n");
     expect(ids.length).toBeGreaterThanOrEqual(39);
   });
@@ -158,7 +158,8 @@ describe("awkward servers", () => {
       };
     });
     try {
-      const r = await audit({ url: site.origin + "/", max: 5 });
+      // The "CDN" is localhost, an internal address; allowPrivate stands in for a real public CDN here.
+      const r = await audit({ url: site.origin + "/", max: 5, policy: new NetworkPolicy([], { allowPrivate: true }) });
       expect(r.context.sitemap.found).toBe(true);
       expect(r.context.sitemap.urlCount).toBe(2);
       expect(r.findings.some((f) => f.id === "sitemap.missing")).toBe(false);
@@ -170,3 +171,95 @@ describe("awkward servers", () => {
     }
   });
 });
+
+describe("internal addresses", () => {
+  it("knows which addresses are not on the public internet", () => {
+    for (const a of ["127.0.0.1", "10.1.2.3", "172.20.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:10.0.0.1", "[::1]"])
+      expect(isInternalAddress(a), a).toBe(true);
+    for (const a of ["8.8.8.8", "1.1.1.1", "2606:4700:4700::1111", "172.32.0.1", "example.com"]) expect(isInternalAddress(a), a).toBe(false);
+  });
+
+  it("refuses an allowed host that is an internal address the user did not name, and allows one they did", async () => {
+    const p = new NetworkPolicy(["169.254.169.254"]);
+    await expect(guardedFetch(p)("http://169.254.169.254/latest/meta-data/")).rejects.toBeInstanceOf(PrivateAddressError);
+    const named = new NetworkPolicy();
+    named.trust("http://127.0.0.1:1/");
+    // Trusted, so it gets past the guard and fails only because nothing listens on port 1.
+    await expect(guardedFetch(named)("http://127.0.0.1:1/")).rejects.not.toBeInstanceOf(HostNotAllowedError);
+  });
+
+  it("a robots.txt Sitemap line pointing at an internal host is refused, never fetched", async () => {
+    let internalHits = 0;
+    const internal = await serve({ "/admin": { body: "<urlset></urlset>" } }, () => internalHits++);
+    const site = await serve({
+      "/robots.txt": { body: `User-agent: *\nAllow: /\nSitemap: ${internal.origin.replace("127.0.0.1", "localhost")}/admin\n` },
+      "/": { body: "<html lang='en'><head><title>Internal sitemap fixture home</title></head><body><h1>x</h1></body></html>" },
+    });
+    try {
+      const r = await audit({ url: site.origin + "/", max: 3 });
+      expect(internalHits).toBe(0);
+      expect(r.context.crawl.refusedRequests).toBeGreaterThan(0);
+      expect(Object.keys(r.context.crawl.requestsByHost ?? {})).toEqual(["127.0.0.1"]);
+    } finally {
+      await site.close();
+      await internal.close();
+    }
+  });
+
+  it("an off-site sitemap host serves sitemaps only, never pages", () => {
+    const p = new NetworkPolicy(["example.com"]);
+    const s = p.scopedTo("https://cdn.example.net/sitemap.xml");
+    expect(s.isAllowed("https://cdn.example.net/sitemap.xml")).toBe(true);
+    expect(p.isAllowed("https://cdn.example.net/page")).toBe(false);
+    expect(p.allowed()).toEqual(["example.com"]); // listed only once contacted
+    s.count("https://cdn.example.net/sitemap.xml");
+    expect(p.allowed()).toEqual(["cdn.example.net", "example.com"]);
+  });
+});
+
+describe("robots.txt during discovery", () => {
+  const fixture = () =>
+    serve({
+      "/robots.txt": { body: "User-agent: *\nDisallow: /private\n" },
+      "/": { body: "<html lang='en'><head><title>Robots discovery fixture home</title></head><body><h1>x</h1><a href='/private/a'>p</a><a href='/open/'>o</a></body></html>" },
+      "/open/": { body: "<html lang='en'><head><title>Robots discovery fixture open page</title></head><body><h1>x</h1></body></html>" },
+    }, (path) => hits.push(path));
+  let hits: string[] = [];
+
+  it("skips disallowed URLs and says how many in the report", async () => {
+    hits = [];
+    const site = await fixture();
+    try {
+      const r = await audit({ url: site.origin + "/", max: 10 });
+      expect(hits.some((h) => h.startsWith("/private"))).toBe(false);
+      expect(hits).toContain("/open/");
+      expect(r.context.crawl.robotsSkipped).toBe(1);
+    } finally {
+      await site.close();
+    }
+  });
+
+  it("fetches them with ignoreRobots, for owners checking their own site", async () => {
+    hits = [];
+    const site = await fixture();
+    try {
+      const r = await audit({ url: site.origin + "/", max: 10, ignoreRobots: true });
+      expect(hits).toContain("/private/a");
+      expect(r.context.crawl.robotsSkipped).toBe(0);
+    } finally {
+      await site.close();
+    }
+  });
+});
+
+describe("cli numbers", () => {
+  it("rejects a non-numeric or zero --max and --concurrency instead of writing an empty report", async () => {
+    const { spawnSync } = await import("node:child_process");
+    for (const args of [["--max", "abc"], ["--concurrency", "0"], ["--delay", "-5"], ["--budget", "lots"]]) {
+      const r = spawnSync("node", ["dist/cli.js", "check", "http://127.0.0.1:1/", "--json", ...args], { encoding: "utf8" });
+      expect(r.status, args.join(" ")).toBe(1);
+      expect(r.stderr).toMatch(/must be/);
+    }
+  });
+});
+

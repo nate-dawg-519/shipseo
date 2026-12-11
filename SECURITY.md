@@ -5,7 +5,7 @@
 Nothing leaves your machine except requests to the site you are checking.
 
 - **No telemetry, no analytics, no account.** ShipSEO never contacts its authors or any third party on its own behalf.
-- **One network boundary.** Every outbound request passes through a host allowlist (`src/network.ts`). The allowlist holds the target site, your local build if you pass `--base`, and any provider you connect by setting its key. Anything else is refused before the request is made, and the count of refused requests appears in the report under "Hosts contacted".
+- **One network boundary.** Every outbound request passes through a host allowlist (`src/network.ts`). The allowlist holds the target site, your local build if you pass `--base`, and any provider you connect by setting its key. Anything else is refused before the request is made, and the count of refused requests appears in the report under "Hosts contacted". Hosts that resolve to an internal address (loopback, private ranges, link-local such as cloud metadata, carrier-grade NAT) are refused as well, after DNS, unless you named that host yourself as the site or `--base`. A sitemap on another host may be fetched, but that host is never allowed for pages. `--allow-private` turns the internal-address guard off for intranet sites.
 - **Keys stay local.** Provider keys are read from environment variables, sent only to that provider over HTTPS, and scrubbed from every report, JSON file, log line and error message before it is written or printed.
 - **Reports are files on your disk.** `shipseo/before.json`, `after.json` and `report.md` are written to the output directory you choose and nowhere else.
 - **One runtime dependency** (cheerio), no headless browser, no Python, no background process.
@@ -28,4 +28,5 @@ Only the latest minor release receives fixes. Upgrade with `npm install -g ships
 
 - ShipSEO crawls whatever URL you give it. Do not point it at sites you are not allowed to crawl.
 - The host allowlist is a privacy and SSRF guard for ShipSEO's own requests. It does not sandbox the agent that runs the skills; that is the agent's job.
+- The internal-address check resolves a host and then lets Node's fetch connect, so a hostile DNS server that answers differently a moment later (DNS rebinding) could slip past it. That matters for a shared, hosted checker, which should pin the checked address at connect time or run in a network with no route to internal services. On your own machine or a CI runner the check closes the easy routes.
 - The `fix` mode edits files in a repository you have checked out. It never pushes or merges on its own; the agent opens a pull request for you to review.

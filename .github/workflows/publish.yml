@@ -2,7 +2,11 @@ name: Publish
 
 # Push a tag such as v0.3.1 on main to publish that version to npm.
 # Auth: npm trusted publishing (OIDC) once it is set up on npmjs.com,
-# otherwise the NPM_TOKEN repository secret. See docs/RELEASE.md.
+# otherwise the NPM_TOKEN secret. See docs/RELEASE.md.
+#
+# Two jobs on purpose. "build" installs dependencies and runs their code (npm ci, tests, the build) with a
+# read-only token and no OIDC. "publish" never installs or runs dependency code: it takes the packed tarball,
+# and only it can mint the OIDC token that npm trusted publishing accepts, or see NPM_TOKEN.
 
 on:
   push:
@@ -10,21 +14,21 @@ on:
   workflow_dispatch:
     inputs:
       dry-run:
-        description: Pack and check everything without publishing.
+        description: Pack and check everything without publishing. Publishing by hand only works from main.
         type: boolean
         default: true
 
-permissions:
-  contents: write # create the GitHub release
-  id-token: write # npm trusted publishing and provenance
+permissions: {}
 
 concurrency:
   group: publish
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,10 +40,12 @@ jobs:
           node-version: 24
           # No dependency cache in the release job: a poisoned cache must never reach a publish.
           package-manager-cache: false
-          registry-url: https://registry.npmjs.org
 
-      # Trusted publishing needs npm 11.5.1 or later.
-      - run: npm install -g npm@11
+      - name: Publishing by hand only from main
+        if: github.event_name == 'workflow_dispatch' && inputs.dry-run == false && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run Publish with dry-run off from main, or push a tag on main"
+          exit 1
 
       - name: Tag, package.json and src/version.ts agree
         if: github.ref_type == 'tag'
@@ -60,18 +66,55 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node dist/cli.js checks | wc -l
-      - run: npm pack --dry-run
+      - run: npm pack --pack-destination pkg
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: pkg/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag' || (inputs.dry-run == false && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    # Keep NPM_TOKEN as a secret of this environment (Settings > Environments > release), not of the whole repo.
+    environment: release
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later. Pinned, so a bad npm release on the day cannot reach this job.
+      - run: npm install -g npm@11.21.3 --ignore-scripts
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0 (pairs with upload-artifact v7)
+        with:
+          name: package
+          path: pkg
 
       - name: Publish to npm
-        if: github.ref_type == 'tag' || inputs.dry-run == false
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --access public
+        run: npm publish pkg/*.tgz --access public --provenance --ignore-scripts
 
       - name: GitHub release from the changelog
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME#v}"

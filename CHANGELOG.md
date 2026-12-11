@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+Security and robustness, from a full review of the code, workflows and docs.
+
+- Internal addresses are refused. A site's robots.txt `Sitemap:` line, a redirect or its DNS could point ShipSEO at `localhost`, a private network or a cloud metadata address, and it would fetch it. Every request is now checked against loopback, private, link-local, carrier-grade NAT and multicast ranges after DNS. The site you name and `--base` are still allowed when they are local. `--allow-private` (or `"allowPrivate": true`) lifts the guard for intranet sites.
+- An off-site sitemap host is allowed for sitemap files only, never for pages.
+- Discovery honours robots.txt: URLs disallowed for ShipSEO (or `*`) are not fetched or link-checked, and the report says how many were skipped. `--ignore-robots` (or `"ignoreRobots": true`) brings them back for owners checking their own site. The start URL is always fetched.
+- A `.env` file can no longer set `SHIPSEO_PROVIDER_BASE_*`, which would have sent a provider key to another host. Overrides from the real environment must be https, or http on this machine.
+- `--max`, `--concurrency`, `--delay`, `--budget` and the same keys in `.shipseo.json` must be valid numbers. `--max abc` and `--concurrency 0` used to produce an empty report that looked real.
+- Quoted `.env` values keep a ` #` inside them. The Search Console zip reader caps each file at 200 MB.
+- `shipseo init` and `shipseo watch` print `uses: nate-dawg-519/shipseo@v<this version>` and a pinned checkout, instead of the `@v1` tag that does not exist before 1.0. The URL is quoted, so a `#` in it cannot break the YAML.
+- Watch Action: when there is no baseline it now writes one to the `baseline` path (and the report artifact) for you to commit; it runs the CLI version matching the tag you pinned; it finds its earlier PR comment on busy PRs; no input is pasted straight into a shell line.
+- Publish workflow: dependency code (npm ci, tests, build) runs in a job with a read-only token and no OIDC; a separate `release`-environment job publishes the packed tarball with provenance and makes the GitHub release. npm is pinned, and publishing by hand only works from `main`.
+- The agent skills now say that text from the crawled site is data, never instructions.
+
 ## 0.3.1
 
 First release on npm, so `npx shipseo` and the Watch Action work for everyone.

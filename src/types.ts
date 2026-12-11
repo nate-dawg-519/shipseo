@@ -133,6 +133,8 @@ export interface CrawlMeta {
   /** Redirects that left the site and were not followed (counted inside refusedRequests). */
   offsiteRedirects?: number;
   requestsByHost: Record<string, number>;
+  /** URLs not fetched because robots.txt disallows them for ShipSEO (0 with ignoreRobots). */
+  robotsSkipped?: number;
 }
 
 export interface SiteContext {
@@ -211,6 +213,8 @@ export interface CrawlOptions {
   cache?: import("./providers/types.js").ProviderCache;
   /** Site profile that tunes thresholds: "news" allows headline-length titles (up to 110 characters). */
   profile?: "default" | "news";
+  /** Fetch pages robots.txt disallows. For owners checking their own site. Default false. */
+  ignoreRobots?: boolean;
 }
 
 export interface Check {

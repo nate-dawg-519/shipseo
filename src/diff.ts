@@ -12,6 +12,8 @@ export interface DiffResult {
   attempted: number;
 }
 
+const FILE_LEVEL = new Set(["robots.blocked-in-sitemap"]);
+
 const trim = (u: string) => u.replace(/\/$/, "");
 
 export function findingKey(f: Finding): string {
@@ -62,6 +64,9 @@ export function diff(before: CrawlResult, after: CrawlResult, attempted: string[
   // robots, sitemaps, llms.txt and the origin variants (http://, www) are site-level: they are never "pages the re-check missed".
   const siteLevel = (f: Finding) => {
     if (/\/(robots|llms)\.txt$|sitemap[^/]*\.xml$/.test(f.url)) return true;
+    // Worked out from robots.txt and the sitemap alone, both re-read on every run, so the page need not be fetched.
+    // The crawler skips robots-disallowed pages, so these URLs are never in the page list.
+    if (FILE_LEVEL.has(f.id)) return true;
     const b = bare(f.url);
     return b.root && b.host === originHost;
   };

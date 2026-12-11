@@ -11,7 +11,7 @@ export { renderReport, summarise, scopeOf } from "./report.js";
 export { diff, renderDiff, findingKey, normaliseKey } from "./diff.js";
 export { parsePage } from "./page.js";
 export { parseRobots, isAllowed, isFullyBlocked } from "./robots.js";
-export { NetworkPolicy, HostNotAllowedError, guardedFetch, redact, redactKnownKeys, KEY_ENV_VARS } from "./network.js";
+export { NetworkPolicy, HostNotAllowedError, PrivateAddressError, isInternalAddress, guardedFetch, redact, redactKnownKeys, KEY_ENV_VARS } from "./network.js";
 export { DEEP_PROVIDERS, connectedDeepProviders, runDeep, loadDotEnv, FileCache, MemoryCache } from "./providers/index.js";
 export { PROVIDERS, renderConnect } from "./connect.js";
 export { recordRun, readHistory, snapshotOf, trendBetween, renderTrend, renderTimeline, HISTORY_FILE } from "./history.js";

@@ -267,12 +267,12 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: nate-dawg-519/shipseo@v1
+      - uses: actions/checkout@v7
+      - uses: nate-dawg-519/shipseo@v0.3.1
         with:
           url: https://your-site.com
           fail-on: critical</pre><button class="copy" data-copy="w2">Copy</button></div>
-      <div class="note warn"><p><b>Before 1.0:</b> the <code>@v1</code> tag is created with the 1.0 release. Until then, use <code>@main</code> or pin a release tag such as <code>@v0.3.1</code>.</p></div>
+      <div class="note warn"><p><b>Before 1.0:</b> the <code>@v1</code> tag is created with the 1.0 release. Until then, pin a release tag such as <code>@v0.3.1</code>, as above; the Action then runs that exact CLI version.</p></div>
       <h3 id="watch-inputs">Inputs and outputs</h3>
       <div class="tw"><table>
         <thead><tr><th>Input</th><th>Default</th><th>What it does</th></tr></thead>
@@ -291,7 +291,7 @@ jobs:
       <p>After a batch of fixes, refresh the baseline: run <code>npx shipseo check https://your-site.com</code> and commit the new <code>shipseo/before.json</code>.</p>
       <h3 id="previews">Deploy previews</h3>
       <p>On pull requests you usually want to check the preview, not production. Cloudflare Pages, Vercel and Netlify deploy actions all expose the preview URL as an output:</p>
-      <div class="code"><pre>      - uses: nate-dawg-519/shipseo@v1
+      <div class="code"><pre>      - uses: nate-dawg-519/shipseo@v0.3.1
         with:
           url: ${{ steps.deploy.outputs.url }}</pre></div>
     </section>
@@ -339,6 +339,8 @@ shipseo check https://your-site.com --no-deep      <span class="d"># local check
           <tr><td><code>--concurrency &lt;n&gt;</code></td><td><code>8</code></td><td>Parallel requests</td></tr>
           <tr><td><code>--delay &lt;ms&gt;</code></td><td>none</td><td>Pause between requests, one at a time, for sites that rate-limit</td></tr>
           <tr><td><code>--base &lt;url&gt;</code></td><td>none</td><td>Fetch from this origin (a local build) but report URLs as the live site</td></tr>
+          <tr><td><code>--ignore-robots</code></td><td>off</td><td>Also fetch URLs robots.txt disallows. Only on a site you run</td></tr>
+          <tr><td><code>--allow-private</code></td><td>off</td><td>Let links, redirects and sitemaps reach private addresses, for intranet sites. The site you name and <code>--base</code> are always allowed</td></tr>
           <tr><td><code>--from &lt;file&gt;</code></td><td><code>&lt;out&gt;/before.json</code></td><td>For <code>recheck</code>: the check to take URLs from</td></tr>
           <tr><td><code>--attempted &lt;file&gt;</code></td><td>none</td><td>For <code>diff</code>: JSON array of <code>"id url"</code> keys that were meant to be fixed</td></tr>
           <tr><td><code>--profile &lt;name&gt;</code></td><td><code>default</code></td><td><code>news</code> allows headline-length titles</td></tr>
@@ -503,7 +505,8 @@ shipseo check https://your-site.com --no-deep      <span class="d"># local check
       <h2 id="privacy-h">Privacy and security<a class="anchor" href="#privacy" aria-label="Link to this section">#</a></h2>
       <ul>
         <li><strong>No telemetry, no analytics, no account.</strong> ShipSEO never contacts its authors or anyone else on its own behalf.</li>
-        <li><strong>One network boundary.</strong> Every request passes through a host allowlist: your site, your local build if you pass <code>--base</code>, and providers whose keys you set. Anything else is refused before it is sent and counted in the report.</li>
+        <li><strong>One network boundary.</strong> Every request passes through a host allowlist: your site, your local build if you pass <code>--base</code>, and providers whose keys you set. Anything else is refused before it is sent and counted in the report. Internal addresses (localhost, private ranges, cloud metadata) are refused too, unless you named them yourself.</li>
+        <li><strong>Polite by default.</strong> Pages that robots.txt disallows for ShipSEO are skipped and counted in the report. Use <code>--ignore-robots</code> on your own site to include them.</li>
         <li><strong>Keys stay local.</strong> Provider keys go only to that provider over HTTPS and are scrubbed from every report, log line and error.</li>
         <li><strong>One runtime dependency</strong> (cheerio). No headless browser, no background process.</li>
       </ul>

@@ -9,6 +9,7 @@ import { gsc } from "./gsc.js";
 import { haimaker } from "./haimaker.js";
 import { pagespeed } from "./pagespeed.js";
 import type { DeepProvider, ProviderCache, ProviderEstimate } from "./types.js";
+import { isSafeBase } from "./types.js";
 
 export { crux, gsc, pagespeed, dataforseo, haimaker };
 export type { DeepProvider } from "./types.js";
@@ -26,11 +27,14 @@ export function loadDotEnv(dir: string, env: NodeJS.ProcessEnv = process.env): v
   const file = join(dir, ".env");
   if (!existsSync(file)) return;
   for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
-    const m = line.match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    const m = line.match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
     if (!m || m[1] in env) continue;
-    let v = m[2];
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
-    env[m[1]] = v.replace(/\s+#.*$/, "");
+    // A .env file can arrive in a pull request. Never let it re-point a provider, which would send your key elsewhere.
+    if (m[1].startsWith("SHIPSEO_PROVIDER_BASE_")) continue;
+    const raw = m[2];
+    const quoted = raw.match(/^(["'])(.*)\1(?:\s+#.*)?$/);
+    // Quoted values are taken as written ("p@ss #1" keeps its #); unquoted ones lose a trailing " # comment".
+    env[m[1]] = quoted ? quoted[2] : raw.replace(/\s+#.*$/, "");
   }
 }
 
@@ -119,7 +123,7 @@ export async function runDeep(ctx: SiteContext, opts: DeepOptions = {}): Promise
     }
     for (const h of p.hostsFor ? p.hostsFor(env) : p.hosts) policy.allow(h);
     const override = env[`SHIPSEO_PROVIDER_BASE_${p.id.toUpperCase()}`];
-    if (override) policy.allow(override);
+    if (override && isSafeBase(override)) policy.trust(override);
     log(`deep: ${p.name}, ${est.note}${est.usd ? `, about $${est.usd.toFixed(3)}` : ""}`);
     try {
       const r = await p.run({ ctx, env, fetch: guardedFetch(policy), cache, log, budgetUsd: Math.min(remaining, est.usd > 0 ? remaining : Infinity) });

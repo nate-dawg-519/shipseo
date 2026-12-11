@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { VERSION } from "./version.js";
 
 /**
  * `.shipseo.json`: per-repo defaults so `shipseo check` needs no flags once a repo is set up.
@@ -17,12 +18,16 @@ export interface ShipseoConfig {
   gsc?: string;
   /** Watch mode: fail the job on new findings at or above this severity. */
   failOn?: "critical" | "high" | "none";
+  /** Fetch pages robots.txt disallows (your own site only). */
+  ignoreRobots?: boolean;
+  /** Let links, redirects and sitemaps reach private addresses (intranet sites). */
+  allowPrivate?: boolean;
 }
 
 export const CONFIG_FILE = ".shipseo.json";
 export const WORKFLOW_FILE = join(".github", "workflows", "shipseo.yml");
 
-const KEYS: (keyof ShipseoConfig)[] = ["url", "out", "max", "concurrency", "delay", "profile", "budget", "failOn", "gsc"];
+const KEYS: (keyof ShipseoConfig)[] = ["url", "out", "max", "concurrency", "delay", "profile", "budget", "failOn", "gsc", "ignoreRobots", "allowPrivate"];
 
 /** Read `.shipseo.json` from a directory. Missing file: empty config. Unknown keys are ignored, bad types throw. */
 export function loadConfig(dir: string): ShipseoConfig {
@@ -43,6 +48,9 @@ export function loadConfig(dir: string): ShipseoConfig {
     if (k === "url" || k === "out" || k === "gsc") {
       if (typeof v !== "string") throw new Error(`${CONFIG_FILE}: ${k} must be a string`);
       cfg[k] = v;
+    } else if (k === "ignoreRobots" || k === "allowPrivate") {
+      if (typeof v !== "boolean") throw new Error(`${CONFIG_FILE}: ${k} must be true or false`);
+      cfg[k] = v;
     } else if (k === "profile") {
       if (v !== "default" && v !== "news") throw new Error(`${CONFIG_FILE}: profile must be "default" or "news"`);
       cfg.profile = v;
@@ -61,7 +69,8 @@ export function loadConfig(dir: string): ShipseoConfig {
 export function renderWorkflow(cfg: ShipseoConfig): string {
   const url = cfg.url ?? "https://your-site.com";
   const failOn = cfg.failOn ?? "critical";
-  const withLines = [`          url: ${url}`, `          fail-on: ${failOn}`];
+  // JSON strings are valid YAML scalars, so a URL with "#" or ": " in it cannot break the file.
+  const withLines = [`          url: ${JSON.stringify(url)}`, `          fail-on: ${failOn}`];
   if (cfg.max !== undefined) withLines.push(`          max: "${cfg.max}"`);
   return `name: ShipSEO
 on:
@@ -75,8 +84,11 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: nate-dawg-519/shipseo@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Pinned to this release. A floating @v1 tag arrives with 1.0.
+      - uses: nate-dawg-519/shipseo@v${VERSION}
         with:
 ${withLines.join("\n")}
 `;
