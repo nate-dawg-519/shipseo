@@ -101,7 +101,7 @@ npx shipseo init https://your-site.com --fail-on high
 | **Check** | Anyone, no repo needed | `shipseo check <url>` | A report that opens with *ship today*, *needs a decision* and *passed*. Changes nothing |
 | **Fix** | Developers with the site's repo | `/shipseo <url>` | One pull request with the before/after proof |
 | **Watch** | Teams who deploy often | `shipseo init <url>` | A GitHub Action that comments on every PR and fails on regressions |
-| **Deep** | Anyone who wants more | `shipseo connect` | Core Web Vitals, rankings and AI search citations, with your own keys, cheapest first, capped by `--budget` |
+| **Deep** | Anyone who wants more | `shipseo connect` | Real-user Core Web Vitals and Search Console data (free), rankings and AI search citations, with your own keys, cheapest first, capped by `--budget` |
 
 ## Install
 
@@ -270,6 +270,35 @@ The [guide](https://nate-dawg-519.github.io/shipseo/guide/#checks) gives the sev
 
 </details>
 
+## Real-world data, free
+
+The crawl says what is wrong with the HTML. Three free sources say what real people and Google actually saw, and each one is joined to the crawl rather than pasted next to it.
+
+**Search Console.** Export the Performance report (Performance > Search results > Export > Download CSV) and pass the zip. No API, no key, nothing sent anywhere:
+
+```bash
+shipseo check https://your-site.com --gsc ~/Downloads/your-site-Performance-on-Search.zip
+```
+
+Or connect the API once with a service account (`shipseo connect` shows the steps) and every check compares the last 28 days with the 28 before.
+
+| Check | Fires when |
+|---|---|
+| `gsc.traffic-page-broken` | A page that earned clicks now returns 4xx or 5xx (critical from 10 clicks) |
+| `gsc.traffic-page-noindex` | A page that earned clicks now carries noindex |
+| `gsc.traffic-page-orphan` | A live page with clicks that no crawled page links to and the sitemap leaves out |
+| `gsc.low-ctr` | Page one, 300+ impressions, and click-through under half a rough benchmark for that position |
+| `gsc.clicks-dropped` | API only: a page lost half or more of its clicks against the previous 28 days |
+
+The report adds totals, top pages and *striking distance* queries (positions 8 to 20 with real impressions).
+
+**Chrome UX Report.** A free Google Cloud key with the Chrome UX Report API enabled, as `SHIPSEO_CRUX_KEY` (a PageSpeed key works if that API is enabled on its project). Six months of weekly site-wide Core Web Vitals on phones, plus each key page. It flags the whole site (`cwv.origin-*`), single pages (`cwv.lcp`, `cwv.inp`, `cwv.cls`, the same ids as PageSpeed so nothing is counted twice) and anything 15% or more worse than four weeks ago (`cwv.worsening-*`).
+
+**Trends between runs.** Every `shipseo check` adds a line to `shipseo/history.jsonl`. The next report opens with *Since last run*: findings by severity, which checks moved, and Core Web Vitals and clicks then and now. `shipseo trend` prints the whole timeline. Commit the file next to `before.json` and Watch mode carries it into each run.
+
+> [!IMPORTANT]
+> CrUX data is public. Search Console data is not: totals and the top 20 pages and queries land in `before.json`, and totals in `history.jsonl`. Don't commit those files to a public repo if that matters to you.
+
 ## Proof, not promises
 
 | Run | What happened |
@@ -287,10 +316,10 @@ The [guide](https://nate-dawg-519.github.io/shipseo/guide/#checks) gives the sev
 |---|---|---|
 | **You get** | A pull request you can merge | A report, a score or advice |
 | **Checks its own work** | Yes. It rebuilds and re-crawls before opening anything | No |
-| **Every check tested** | 50, each with a fire and a silent fixture (121 tests) | Varies |
+| **Every check tested** | 50, each with a fire and a silent fixture (132 tests) | Varies |
 | **Needs** | Node | Often Python, a headless browser, paid APIs |
 | **Your data goes to** | Your site only, enforced in code | Varies |
-| **Covers** | Technical SEO and AI crawler access. Vitals, rankings and AI citations with your own keys | Often broader: keywords, content, local |
+| **Covers** | Technical SEO and AI crawler access. Search Console and real-user Vitals free; rankings and AI citations with your own keys | Often broader: keywords, content, local |
 
 ShipSEO deliberately does one job. For keyword research, content strategy or local listings, use it alongside a broader tool such as [claude-seo](https://github.com/AgriciDaniel/claude-seo).
 
@@ -348,7 +377,8 @@ One honest caveat: when you run the skills inside an AI coding agent, the agent 
 
 - [x] 44 tested checks, the fix loop, Watch mode and deep mode (0.3)
 - [ ] First npm release, publishing from a tag, pinned Actions, Node 22+ (0.3.1, in progress)
-- [ ] Scheduled runs with history in the repo, trends since the last run, Search Console import (0.4)
+- [x] Search Console import, Chrome UX Report field data, trends since the last run (unreleased)
+- [ ] Scheduled runs that commit their history back to the repo, Search Console URL Inspection for key pages (0.4)
 - [ ] Content checks that need a model, such as intent match and duplicate paragraphs, behind a flag (0.5)
 - [ ] 1.0: the contract is frozen and `@v1` is tagged for the Action
 

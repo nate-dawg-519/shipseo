@@ -41,6 +41,8 @@ export interface DeepProvider {
   name: string;
   /** Hosts this provider talks to. Added to the network allowlist only when connected. */
   hosts: string[];
+  /** Hosts actually needed with this env, when that is fewer than `hosts` (e.g. a local file import needs none). */
+  hostsFor?(env: NodeJS.ProcessEnv): string[];
   /** Env vars that must all be present for the provider to count as connected */
   envVars: string[];
   /** Base URL override, for tests and self-hosted proxies: SHIPSEO_PROVIDER_BASE_<ID> */

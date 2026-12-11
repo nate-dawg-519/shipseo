@@ -8,6 +8,11 @@
 - Community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, issue forms (bug, false positive, feature), a pull request template and `CODEOWNERS`.
 - README: badges, a quick start, and links to the guide and community files.
 
+Real-world data, all free:
+- Search Console: `--gsc <export>` joins a Performance export (zip as downloaded, folder or CSV) to the crawl with no API. Or connect the API with a service account (`SHIPSEO_GSC_CREDENTIALS`, signed locally, no new dependency) or an access token (`SHIPSEO_GSC_TOKEN`); `SHIPSEO_GSC_SITE` picks the property. New findings `gsc.traffic-page-broken`, `gsc.traffic-page-noindex`, `gsc.traffic-page-orphan`, `gsc.low-ctr`, `gsc.clicks-dropped`. The report gains totals, top pages and striking-distance queries.
+- Chrome UX Report: `SHIPSEO_CRUX_KEY`. Site-wide Core Web Vitals with six months of weekly history, plus per-page field data. New findings `cwv.origin-*` and `cwv.worsening-*`. When CrUX and PageSpeed both report a page, the finding appears once.
+- Trends: every check appends to `<out>/history.jsonl`; the report opens with "Since last run" and `shipseo trend` prints the timeline. `--no-history` skips it. The Watch action carries a committed `history.jsonl` into each run.
+
 ## 0.3.1
 
 First release on npm, so `npx shipseo` and the Watch Action work for everyone.

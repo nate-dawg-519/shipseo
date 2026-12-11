@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { audit, OriginUnreachableError, VERSION, connectedDeepProviders, loadDotEnv, FileCache } from "./index.js";
 import { diff, renderDiff } from "./diff.js";
 import { renderReport } from "./report.js";
+import { readHistory, recordRun, renderTimeline, trendBetween, HISTORY_FILE } from "./history.js";
 import type { CrawlResult } from "./types.js";
 import { redact, redactKnownKeys } from "./network.js";
 import { CONFIG_FILE, WORKFLOW_FILE, init, loadConfig, renderWorkflow } from "./config.js";
@@ -25,6 +26,7 @@ Set up a repo once:
 Behind those:
   shipseo recheck <url> [options]    Re-check every URL from an earlier check (use with --base for a local build)
   shipseo diff <before> <after>      Compare two checks, print a Markdown table for the PR body
+  shipseo trend [url]                Every recorded check, oldest first: findings, Core Web Vitals, search clicks
   shipseo checks                     List every check id
 
 Options:
@@ -37,11 +39,13 @@ Options:
   --attempted <file> For diff: JSON array of "id url" keys the agent tried to fix
   --budget <usd>     Deep mode: most that paid providers may spend this run (default 1.00)
   --estimate         Deep mode: show what connected providers would cost, call nothing
+  --gsc <path>       Join a Search Console Performance export (.zip, folder or CSV) to the crawl. No API needed
   --no-deep          Skip connected providers, local crawl only
   --profile <name>   Threshold profile: default, or news (headline-length titles allowed)
   --full             Report lists every row instead of the first 25 per check
   --quiet            Phase lines only, no per-URL output
   --json             Print the result to stdout instead of writing files
+  --no-history       Do not add this check to <out>/history.jsonl
 
 Any option, and the url, can be set once in .shipseo.json (see shipseo init). Flags win over the file.
 
@@ -205,6 +209,8 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
       cache: new FileCache(outDir),
     };
     loadDotEnv(process.cwd());
+    const gscFile = typeof flags.gsc === "string" ? flags.gsc : config.gsc;
+    if (gscFile) process.env.SHIPSEO_GSC_FILE = gscFile;
     const connected = connectedDeepProviders();
     if (connected.length && opts.deep !== false) progress(`deep mode: ${connected.map((p) => p.name).join(", ")} connected, budget $${(opts.budgetUsd ?? 1).toFixed(2)}`);
     let outName = "before";
@@ -225,7 +231,13 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
     const jsonPath = join(outDir, `${outName}.json`);
     writeFileSync(jsonPath, json);
     const mdPath = join(outDir, `${outName === "before" ? "report" : "report-after"}.md`);
-    writeFileSync(mdPath, scrub(renderReport(result, { full: Boolean(flags.full) })));
+    // Only full checks go in the history: a recheck of a local build is not a point on the site's timeline.
+    let trend = null;
+    if (cmd !== "recheck" && !flags["no-history"] && !opts.base) {
+      const { previous, current } = recordRun(outDir, JSON.parse(json) as CrawlResult);
+      if (previous) trend = trendBetween(previous, current);
+    }
+    writeFileSync(mdPath, scrub(renderReport(result, { full: Boolean(flags.full), trend })));
     const s = result.summary;
     progress("");
     progress(`${s.pages} pages, ${s.findings} findings (critical ${s.bySeverity.critical}, high ${s.bySeverity.high}, medium ${s.bySeverity.medium}, low ${s.bySeverity.low}), ${s.safeFixes} safe fixes`);
@@ -239,7 +251,17 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
         );
       }
     }
+    if (trend) progress(`since last run (${trend.days}d): ${trend.findings.from} -> ${trend.findings.to} findings, ${trend.newKeys.length} new, ${trend.goneKeys.length} gone`);
     progress(`wrote ${jsonPath} and ${mdPath}`);
+    return;
+  }
+
+  if (cmd === "trend") {
+    const runs = readHistory(outDir);
+    const url = rest[0] ?? config.url;
+    const origin = url ? new URL(url.startsWith("http") ? url : `https://${url}`).origin : undefined;
+    if (flags.json) process.stdout.write(JSON.stringify(origin ? runs.filter((r) => r.origin === origin) : runs, null, 2) + "\n");
+    else process.stdout.write(`${join(outDir, HISTORY_FILE)}\n\n${renderTimeline(runs, origin)}`);
     return;
   }
 

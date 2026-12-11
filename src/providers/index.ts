@@ -3,15 +3,19 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { guardedFetch, NetworkPolicy } from "../network.js";
 import type { Finding, SiteContext } from "../types.js";
+import { crux } from "./crux.js";
 import { dataforseo } from "./dataforseo.js";
+import { gsc } from "./gsc.js";
 import { haimaker } from "./haimaker.js";
 import { pagespeed } from "./pagespeed.js";
 import type { DeepProvider, ProviderCache, ProviderEstimate } from "./types.js";
 
-export { pagespeed, dataforseo, haimaker };
+export { crux, gsc, pagespeed, dataforseo, haimaker };
 export type { DeepProvider } from "./types.js";
 
-export const DEEP_PROVIDERS: DeepProvider[] = [pagespeed, dataforseo, haimaker];
+// Order matters among free providers: CrUX before PageSpeed, so when both report the same page metric
+// the direct CrUX number is the one kept.
+export const DEEP_PROVIDERS: DeepProvider[] = [crux, gsc, pagespeed, dataforseo, haimaker];
 
 export function connectedDeepProviders(env: NodeJS.ProcessEnv = process.env): DeepProvider[] {
   return DEEP_PROVIDERS.filter((p) => p.connected(env));
@@ -102,6 +106,7 @@ export async function runDeep(ctx: SiteContext, opts: DeepOptions = {}): Promise
   const summaries: DeepRunSummary[] = [];
   const data: Record<string, unknown> = {};
   let remaining = budget;
+  const seen = new Set<string>();
 
   for (const p of providers) {
     const est = p.estimate(ctx, env);
@@ -112,7 +117,7 @@ export async function runDeep(ctx: SiteContext, opts: DeepOptions = {}): Promise
       summary.notes.push(`Skipped: budget of $${budget.toFixed(2)} already spent. Raise --budget to include it.`);
       continue;
     }
-    for (const h of p.hosts) policy.allow(h);
+    for (const h of p.hostsFor ? p.hostsFor(env) : p.hosts) policy.allow(h);
     const override = env[`SHIPSEO_PROVIDER_BASE_${p.id.toUpperCase()}`];
     if (override) policy.allow(override);
     log(`deep: ${p.name}, ${est.note}${est.usd ? `, about $${est.usd.toFixed(3)}` : ""}`);
@@ -121,10 +126,13 @@ export async function runDeep(ctx: SiteContext, opts: DeepOptions = {}): Promise
       summary.ran = true;
       summary.requestsMade = r.requestsMade;
       summary.usdSpent = r.usdSpent;
-      summary.findings = r.findings.length;
       summary.notes = r.notes;
       remaining -= r.usdSpent;
-      findings.push(...r.findings);
+      // Two providers can measure the same thing (CrUX and PageSpeed both give page CWV): first one wins.
+      const fresh = r.findings.filter((f) => !seen.has(`${f.id} ${f.url}`));
+      for (const f of fresh) seen.add(`${f.id} ${f.url}`);
+      summary.findings = fresh.length;
+      findings.push(...fresh);
       if (r.data) data[p.id] = r.data;
     } catch (e) {
       summary.notes.push(`Failed: ${(e as Error).message}`);
