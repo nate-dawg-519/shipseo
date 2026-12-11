@@ -4,7 +4,7 @@ Plain text, no hashtags in the body (three at the end if you must), one link in 
 
 ## Post
 
-I pointed my SEO tool at twenty websites you know last night. Five of them have no canonical tag on any page. Three have no sitemap. GitHub's docs list eight languages on every page and forget the one you are reading.
+I pointed my SEO tool at twenty websites you know. Five of them have no canonical tag on any page. Three have no sitemap. GitHub's docs list eight languages on every page and forget the one you are reading.
 
 None of those sites is badly run. Stripe, GOV.UK, the NHS, Shopify, MDN, Tailwind, Svelte. Some of the best engineering teams on the web. That is rather the point.
 
@@ -16,13 +16,17 @@ The twenty-site run was meant to find out what my crawler assumed, and it did. I
 
 It is free, open source, and only ever talks to the site you point it at. There is an allowlist in front of every request and the report lists every host it contacted. If you would rather just see the findings, there is a report mode that changes nothing. If you want the pull request, it runs inside Claude Code, Cursor or Codex.
 
-If you work on one of the twenty, the PR is yours for the asking.
+Then I did the other half on one of them. 11ty.dev, the Eleventy docs, still had no canonical tag on any page when I re-crawled it this week. The fix is one line in one layout file, reusing a filter the site already has. ShipSEO rebuilt the site with it, re-crawled every URL, and 239 of 243 pages had it fixed, with nothing else in the output changed. That pull request is open now, and the before and after is its description.
+
+If you work on one of the other nineteen, the PR is yours for the asking.
 
 Link in the first comment.
 
 ## First comment
 
 Repo and the full twenty-site table: https://github.com/nate-dawg-519/shipseo
+
+The 11ty.dev pull request: [11TY PR LINK]
 
 The write-up with every number and what was checked by hand: https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/20-sites.md
 

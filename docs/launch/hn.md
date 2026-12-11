@@ -18,15 +18,17 @@ ShipSEO is a Node crawler (no Python, no headless browser, one dependency) plus 
 
 Two things I think are worth your time:
 
-1. Every one of the 44 checks ships with a fixture that makes it fire and one that keeps it silent, and the finding format, check ids and CLI are frozen by a contract test. I wanted something you could build on without it moving.
+1. Every one of the 50 checks ships with a fixture that makes it fire and one that keeps it silent, and the finding format, check ids and CLI are frozen by a contract test. I wanted something you could build on without it moving.
 
-2. I ran it against 20 sites you know last night (nextjs.org, svelte.dev, tailwindcss.com, docs.github.com, stripe.com, gov.uk, MDN, Shopify, Squarespace, Webflow and so on), 150 pages each. Five of them have no rel=canonical on any page. Three have no sitemap. docs.github.com lists eight hreflang alternates on every English page and never the page itself. Nobody blocks AI crawlers. Full table and method here: https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/20-sites.md
+2. I ran it against 20 sites you know (nextjs.org, svelte.dev, tailwindcss.com, docs.github.com, stripe.com, gov.uk, MDN, Shopify, Squarespace, Webflow and so on), 150 pages each. Five of them have no rel=canonical on any page. Three have no sitemap. docs.github.com lists eight hreflang alternates on every English page and never the page itself. Nobody blocks AI crawlers. Full table and method here: https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/20-sites.md
+
+3. A report about other people's sites proves the crawler, not the fix loop, so I ran the loop on one of them. 11ty.dev still had no canonical on any page when I re-crawled it on 11 December. The fix is one line in their base layout, using the productionUrl filter they already use for og:url. Rebuilt locally, every URL re-crawled: 239 of 243 pages fixed, and the built output differs only by the new tag. The four left are HTML fragments their sitemap lists as pages, which I mentioned in the PR rather than touched. PR: [11TY PR LINK]
 
 The first pass of that run also found four bugs in my crawler (it called Svelte's Discord redirect a broken link, it mangled URLs containing the word "key", it rejected zh-Hans as an hreflang code, and it declared 104 Webflow pages dead because they send 17 KB of headers and Node's fetch stops at 16). They are listed in the same doc. Running against sites you did not build is how you learn what you assumed.
 
 Privacy: it only contacts the site you point it at. There is a host allowlist in front of every request, the report lists every host it talked to, no telemetry, no account. Optional "deep" providers (PageSpeed, DataForSEO, haimaker) use your own keys and run under a per-run budget. One of those has a referral link in the connect screen, marked as such, next to the plain link.
 
-MIT. Happy to answer anything.
+Apache 2.0. Happy to answer anything.
 
 ## If it gets traction
 
