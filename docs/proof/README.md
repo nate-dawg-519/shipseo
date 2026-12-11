@@ -13,6 +13,8 @@ Run on 25 October 2026, by the site's owner, on 0.1.1 with the port fix.
 
 ## 2. 11ty.dev (Eleventy, 229 pages): fix verified locally, PR not yet opened
 
+**Current result: [`11ty/2026-12-11/SUMMARY.md`](11ty/2026-12-11/SUMMARY.md).** Fresh live baseline on 11 December 2026; the patch fixes 239 of 243 `canonical.missing` findings across a 250-page crawl, and the 4 left are HTML fragments. The October material below is kept for history.
+
 The Eleventy documentation site sets `og:url` on every page but has no `rel="canonical"` anywhere. Still true on 11 December 2026: a fresh crawl found `canonical.missing` on 120 of 120 sampled pages (243 of 247 indexable pages in a 250-page crawl).
 
 - `before.json`: baseline of the live site, 27 October 2026, 120 pages sampled.

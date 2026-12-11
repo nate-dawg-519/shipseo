@@ -16,7 +16,7 @@ The twenty-site run was meant to find out what my crawler assumed, and it did. I
 
 It is free, open source, and only ever talks to the site you point it at. There is an allowlist in front of every request and the report lists every host it contacted. If you would rather just see the findings, there is a report mode that changes nothing. If you want the pull request, it runs inside Claude Code, Cursor or Codex.
 
-Then I did the other half on one of them. 11ty.dev, the Eleventy docs, still had no canonical tag on any page when I re-crawled it this week. The fix is one line in one layout file, reusing a filter the site already has. ShipSEO rebuilt the site with it, re-crawled every URL, and 117 of 119 findings were gone with nothing new broken. That pull request is open now, and the before and after is its description.
+Then I did the other half on one of them. 11ty.dev, the Eleventy docs, still had no canonical tag on any page when I re-crawled it this week. The fix is one line in one layout file, reusing a filter the site already has. ShipSEO rebuilt the site with it, re-crawled every URL, and 239 of 243 pages had it fixed, with nothing else in the output changed. That pull request is open now, and the before and after is its description.
 
 If you work on one of the other nineteen, the PR is yours for the asking.
 
