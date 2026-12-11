@@ -1,18 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- Relicensed from MIT to the Apache License 2.0, which adds an explicit patent grant. A `NOTICE` file and a short name and logo policy (`TRADEMARKS.md`) come with it. Everything released under MIT stays available under MIT.
-- New website guide at [nate-dawg-519.github.io/shipseo/guide](https://nate-dawg-519.github.io/shipseo/guide/): install, the four modes, CLI and config reference, all 44 checks with severity and fix type, output files, troubleshooting.
-- The website now has a social image, favicon, canonical URLs, structured data, `robots.txt`, `sitemap.xml`, `llms.txt` and a 404 page, and passes its own checks.
-- Community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, issue forms (bug, false positive, feature), a pull request template and `CODEOWNERS`.
-- README: badges, a quick start, and links to the guide and community files.
-
-Real-world data, all free:
-- Search Console: `--gsc <export>` joins a Performance export (zip as downloaded, folder or CSV) to the crawl with no API. Or connect the API with a service account (`SHIPSEO_GSC_CREDENTIALS`, signed locally, no new dependency) or an access token (`SHIPSEO_GSC_TOKEN`); `SHIPSEO_GSC_SITE` picks the property. New findings `gsc.traffic-page-broken`, `gsc.traffic-page-noindex`, `gsc.traffic-page-orphan`, `gsc.low-ctr`, `gsc.clicks-dropped`. The report gains totals, top pages and striking-distance queries.
-- Chrome UX Report: `SHIPSEO_CRUX_KEY`. Site-wide Core Web Vitals with six months of weekly history, plus per-page field data. New findings `cwv.origin-*` and `cwv.worsening-*`. When CrUX and PageSpeed both report a page, the finding appears once.
-- Trends: every check appends to `<out>/history.jsonl`; the report opens with "Since last run" and `shipseo trend` prints the timeline. `--no-history` skips it. The Watch action carries a committed `history.jsonl` into each run.
-
 ## 0.3.1
 
 First release on npm, so `npx shipseo` and the Watch Action work for everyone.
@@ -23,6 +10,26 @@ First release on npm, so `npx shipseo` and the Watch Action work for everyone.
 - Every GitHub Action used by CI, Pages, publishing and the Watch Action is on its latest major and pinned to a full commit SHA, so a moved tag cannot change what runs. Checkouts no longer keep the token on disk.
 - `npm audit` runs in CI and before every publish. The `css-what` advisories (reached through cheerio) are cleared with an override to 8.1.0; ShipSEO only ever passes its own fixed selectors to cheerio, so they were not reachable from a crawled page.
 - Dependabot keeps npm packages and Actions current, with a seven-day cooldown on new versions.
+
+AI search (GEO), six new checks, 50 in all:
+- `ai.training-bots-blocked`: training crawlers (GPTBot, ClaudeBot, Google-Extended, CCBot and others) blocked site-wide, reported separately from search agents because it is often a deliberate choice.
+- `ai.pages-blocked-for-ai`: indexable pages Googlebot may fetch but an AI search agent may not.
+- `ai.snippet-blocked`: `nosnippet` or `max-snippet:0`, which keep pages out of AI Overviews and AI Mode.
+- `ai.content-unstructured`: long pages with too few headings for an answer engine to quote.
+- `schema.org-no-sameas` and `schema.article-incomplete`: Organization without `sameAs`, and Article markup without headline, dates or author.
+- `ai.bots-blocked` now covers AI search and user-fetch agents (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User and more), including blocks inherited from `User-agent: *`.
+
+Project and website:
+- Relicensed from MIT to the Apache License 2.0, which adds an explicit patent grant. A `NOTICE` file and a short name and logo policy (`TRADEMARKS.md`) come with it. Everything released under MIT stays available under MIT.
+- New website guide at [nate-dawg-519.github.io/shipseo/guide](https://nate-dawg-519.github.io/shipseo/guide/): install, the four modes, CLI and config reference, all 44 checks with severity and fix type, output files, troubleshooting.
+- The website now has a social image, favicon, canonical URLs, structured data, `robots.txt`, `sitemap.xml`, `llms.txt` and a 404 page, and passes its own checks.
+- Community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, issue forms (bug, false positive, feature), a pull request template and `CODEOWNERS`.
+- README: badges, a quick start, and links to the guide and community files.
+
+Real-world data, all free:
+- Search Console: `--gsc <export>` joins a Performance export (zip as downloaded, folder or CSV) to the crawl with no API. Or connect the API with a service account (`SHIPSEO_GSC_CREDENTIALS`, signed locally, no new dependency) or an access token (`SHIPSEO_GSC_TOKEN`); `SHIPSEO_GSC_SITE` picks the property. New findings `gsc.traffic-page-broken`, `gsc.traffic-page-noindex`, `gsc.traffic-page-orphan`, `gsc.low-ctr`, `gsc.clicks-dropped`. The report gains totals, top pages and striking-distance queries.
+- Chrome UX Report: `SHIPSEO_CRUX_KEY`. Site-wide Core Web Vitals with six months of weekly history, plus per-page field data. New findings `cwv.origin-*` and `cwv.worsening-*`. When CrUX and PageSpeed both report a page, the finding appears once.
+- Trends: every check appends to `<out>/history.jsonl`; the report opens with "Since last run" and `shipseo trend` prints the timeline. `--no-history` skips it. The Watch action carries a committed `history.jsonl` into each run.
 
 ## 0.3.0
 
