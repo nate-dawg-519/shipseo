@@ -100,6 +100,7 @@ If the build fails, the fix is reverted and recorded as deferred. If a finding s
 | `canonical.mismatch` | high | Canonical points elsewhere and that page canonicals back or is non-200 | no |
 | `canonical.relative` | low | Canonical is not absolute | yes |
 | `robots.noindex-in-sitemap` | critical | URL is in sitemap and has noindex | no |
+| `robots.noindex-conflict` | high in sitemap, else medium; high for robots.txt Noindex lines | Robots meta, googlebot meta and X-Robots-Tag disagree (one says index, another noindex), or robots.txt carries Noindex lines Google ignores | no |
 | `robots.blocked-in-sitemap` | critical | Sitemap URLs disallowed by robots.txt, one finding per Disallow rule | no |
 | `robots.no-sitemap-directive` | low | robots.txt has no `Sitemap:` line | yes |
 | `sitemap.missing` | high | No sitemap at robots.txt location or /sitemap.xml | yes |

@@ -67,6 +67,7 @@ const RELEASED_CHECKS = [
   "schema.service-incomplete",
   "schema.offer-unmarked",
   "schema.page-missing",
+  "robots.noindex-conflict",
 ];
 
 /** Deep provider ids are part of the contract too, even though they are not in allChecks. */

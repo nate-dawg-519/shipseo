@@ -1,5 +1,6 @@
 import type { CrawlResult, Finding, Severity } from "./types.js";
 import { PLATFORMS, platformLabel, sitePlatform, type Platform } from "./platform.js";
+import { CAUSE_RANK, CAUSE_SHORT, causeOf, causeTable, type Cause } from "./causes.js";
 
 /**
  * Plain-English fixes for people who edit their site in a browser (Wix, Squarespace, WordPress, Shopify)
@@ -371,6 +372,18 @@ const GUIDES: Record<string, PlainGuide> = {
     platforms: NOINDEX,
     search: "hide page from search engines",
   },
+  "robots.noindex-conflict": {
+    title: "Your site gives Google mixed messages about hiding pages",
+    why: "One setting says show this page in Google and another says hide it. Google always obeys the hide, so the page stays out of search. Rules written in robots.txt as Noindex are ignored completely.",
+    who: "developer",
+    steps: [
+      "Decide whether each page listed should be found in Google.",
+      "Make every setting say the same thing: the page's own search setting, any SEO plugin or app setting, and any header your host adds.",
+      "If robots.txt has Noindex lines, remove them and use the page's own hide-from-search setting instead.",
+    ],
+    platforms: NOINDEX,
+    search: "hide page from search engines",
+  },
   "robots.blocked-in-sitemap": {
     title: "Your robots.txt blocks pages that your sitemap lists",
     why: "Google cannot read pages that robots.txt blocks, so listing them wastes its time.",
@@ -723,6 +736,8 @@ export interface PlainFix {
   id: string;
   severity: Severity;
   priority: string;
+  /** Why it matters: stops indexing, mixed signals, how you show up, housekeeping */
+  cause: Cause;
   title: string;
   why: string;
   who: Who;
@@ -780,6 +795,7 @@ export function plainFixes(findings: Finding[], opts: { platform?: Platform | nu
       id,
       severity: sev,
       priority: PRIORITY[sev],
+      cause: causeOf(id),
       title,
       why: g?.why ?? "",
       who: ps?.who ?? g?.who ?? "developer",
@@ -792,7 +808,8 @@ export function plainFixes(findings: Finding[], opts: { platform?: Platform | nu
       message: supportMessage({ origin: opts.origin, title, id, evidence, recipe: fs[0].fix.recipe, pages }),
     });
   }
-  return out.sort((a, b) => SEV_RANK[a.severity] - SEV_RANK[b.severity] || b.count - a.count || a.id.localeCompare(b.id));
+  // What stops indexing first, then mixed signals, then appearance, then housekeeping; worst first inside each.
+  return out.sort((a, b) => CAUSE_RANK[a.cause] - CAUSE_RANK[b.cause] || SEV_RANK[a.severity] - SEV_RANK[b.severity] || b.count - a.count || a.id.localeCompare(b.id));
 }
 
 /** A short, polite message the owner can send to a developer, designer or the platform's support. */
@@ -851,7 +868,7 @@ export function renderPlainFixes(result: CrawlResult, opts: { platform?: Platfor
     for (const f of group) {
       L.push(`### [ ] ${f.title}`);
       L.push("");
-      L.push(`**${f.priority}.** ${f.why}${f.count > 1 ? ` Affects ${f.count} pages.` : ""}`);
+      L.push(`**${f.priority}** (${CAUSE_SHORT[f.cause].toLowerCase()}). ${f.why}${f.count > 1 ? ` Affects ${f.count} pages.` : ""}`);
       L.push("");
       f.steps.forEach((s, i) => L.push(`${i + 1}. ${s}`));
       L.push("");
@@ -879,6 +896,13 @@ export function renderPlainFixes(result: CrawlResult, opts: { platform?: Platfor
 }
 
 /** Everything the web checker needs to render plain fixes in the browser, with no server round trip. */
-export function fixGuidesAsset(): { platforms: typeof PLATFORMS; priority: typeof PRIORITY; who: typeof WHO_LABEL; guides: Record<string, PlainGuide> } {
-  return { platforms: PLATFORMS, priority: PRIORITY, who: WHO_LABEL, guides: GUIDES };
+export function fixGuidesAsset(): {
+  platforms: typeof PLATFORMS;
+  priority: typeof PRIORITY;
+  who: typeof WHO_LABEL;
+  causes: Record<string, Cause>;
+  causeLabels: typeof CAUSE_SHORT;
+  guides: Record<string, PlainGuide>;
+} {
+  return { platforms: PLATFORMS, priority: PRIORITY, who: WHO_LABEL, causes: causeTable(Object.keys(GUIDES)), causeLabels: CAUSE_SHORT, guides: GUIDES };
 }

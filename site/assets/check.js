@@ -69,12 +69,24 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   });
 
+  // Why each finding matters, in reading order (src/causes.ts, shipped in fix-guides.json): what stops indexing first.
+  var CAUSE_ORDER = { blocks: 0, signals: 1, appearance: 2, polish: 3 };
+  var CAUSE_NAMES = { blocks: "Stops indexing", signals: "Mixed signals", appearance: "How you show up", polish: "Housekeeping" };
+  var causeOf = function (id) {
+    if (guides && guides.causes && guides.causes[id]) return guides.causes[id];
+    if (/^(canonical|hreflang|sitemap|http|links)\./.test(id)) return "signals";
+    if (/^robots\./.test(id)) return "blocks";
+    if (/^images\./.test(id)) return "polish";
+    return "appearance";
+  };
   var group = function (findings) {
     var byId = {};
     findings.forEach(function (f) { (byId[f.id] = byId[f.id] || []).push(f); });
     return Object.keys(byId)
       .map(function (id) { return byId[id]; })
-      .sort(function (a, b) { return ORDER[a[0].severity] - ORDER[b[0].severity] || b.length - a.length; });
+      .sort(function (a, b) {
+        return CAUSE_ORDER[causeOf(a[0].id)] - CAUSE_ORDER[causeOf(b[0].id)] || ORDER[a[0].severity] - ORDER[b[0].severity] || b.length - a.length;
+      });
   };
 
   // Plain-English, per-platform fix steps (src/plain.ts, built into fix-guides.json). Fetched once, in the background.
@@ -173,6 +185,8 @@
       }
       sum.appendChild(el("span", "pill sev-" + x.severity, PRIORITY[x.severity]));
       sum.appendChild(el("span", "ftitle", x.title));
+      var cz = causeOf(x.id);
+      sum.appendChild(el("span", "cause cause-" + cz, (guides && guides.causeLabels && guides.causeLabels[cz]) || CAUSE_NAMES[cz]));
       sum.appendChild(el("span", "where", x.pages.length > 1 ? plural(x.pages.length, "page") : short(x.pages[0], origin)));
       d.appendChild(sum);
       var body = el("div", "fbody");
@@ -222,7 +236,7 @@
   var todoText = function (report, platform) {
     var host = new URL(report.origin).hostname;
     var fixes = group(report.findings).map(function (fs) { return plainFix(fs, platform, report); })
-      .sort(function (a, b) { return ORDER[a.severity] - ORDER[b.severity] || b.pages.length - a.pages.length; });
+      .sort(function (a, b) { return CAUSE_ORDER[causeOf(a.id)] - CAUSE_ORDER[causeOf(b.id)] || ORDER[a.severity] - ORDER[b.severity] || b.pages.length - a.pages.length; });
     var L = ["SEO to-do list for " + host, "Checked with ShipSEO " + report.shipseo + " on " + report.checkedAt.slice(0, 10)];
     if (platform && platform !== "other") L.push("Steps for " + platformName(platform));
     L.push("");
@@ -232,7 +246,7 @@
       if (!g.length) return;
       L.push(WHO[who].toUpperCase(), "");
       g.forEach(function (f) {
-        L.push("[ ] " + f.title + " (" + PRIORITY[f.severity] + (f.pages.length > 1 ? ", " + f.pages.length + " pages" : "") + ")");
+        L.push("[ ] " + f.title + " (" + PRIORITY[f.severity] + ", " + CAUSE_NAMES[causeOf(f.id)].toLowerCase() + (f.pages.length > 1 ? ", " + f.pages.length + " pages" : "") + ")");
         if (f.why) L.push("    Why: " + f.why);
         f.steps.forEach(function (s, i) { L.push("    " + (i + 1) + ". " + s); });
         L.push("    Where: " + f.pages.slice(0, 10).join(", ") + (f.pages.length > 10 ? " and " + (f.pages.length - 10) + " more" : ""));
@@ -342,6 +356,18 @@
       d.appendChild(el("span", null, t[1]));
       tiles.appendChild(d);
     });
+    // One line that says what kind of problems these are, in the order to read them.
+    var counts = { blocks: 0, signals: 0, appearance: 0, polish: 0 };
+    group(report.findings).forEach(function (fs) { counts[causeOf(fs[0].id)]++; });
+    var cl = $("rcauses");
+    if (cl) {
+      cl.textContent = "";
+      ["blocks", "signals", "appearance", "polish"].forEach(function (c) {
+        if (!counts[c]) return;
+        cl.appendChild(el("span", "cause cause-" + c, CAUSE_NAMES[c] + ": " + counts[c]));
+      });
+      cl.hidden = !report.findings.length;
+    }
     var partial = $("rpartial");
     var notes = [];
     if (s.partial) notes.push("Partial check: " + s.partial + ".");
