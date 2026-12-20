@@ -62,3 +62,7 @@ export async function audit(opts: CrawlOptions): Promise<CrawlResult> {
 }
 
 const ORDER = { critical: 0, high: 1, medium: 2, low: 3 } as const;
+export { CAUSES, CAUSE_LABEL, CAUSE_SHORT, CAUSE_WHY, causeOf, causeCounts } from "./causes.js";
+export type { Cause } from "./causes.js";
+export { impactOf } from "./report.js";
+export type { Impact } from "./report.js";

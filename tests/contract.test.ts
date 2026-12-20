@@ -62,6 +62,7 @@ const RELEASED_CHECKS = [
   "schema.article-incomplete",
   "sitemap.lastmod-format",
   "sitemap.curly-quotes",
+  "robots.noindex-conflict",
 ];
 
 /** Deep provider ids are part of the contract too, even though they are not in allChecks. */

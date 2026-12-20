@@ -5,6 +5,7 @@ import type { CrawlResult, Finding, PageData, Severity, SiteContext } from "./ty
 import { renderTrend, type Trend } from "./history.js";
 import { fmt, rating, THRESHOLDS, type CruxData, type MetricName } from "./providers/crux.js";
 import type { GscData } from "./providers/gsc.js";
+import { CAUSE_LABEL, CAUSE_RANK, CAUSE_WHY, CAUSES, causeOf, type Cause } from "./causes.js";
 
 const SEV: Severity[] = ["critical", "high", "medium", "low"];
 const SEV_RANK: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -28,6 +29,7 @@ const LABELS: Record<string, string> = {
   "canonical.relative": "Canonicals are absolute",
   "canonical.mismatch": "No canonical loops or conflicts",
   "robots.noindex-in-sitemap": "No noindex pages in the sitemap",
+  "robots.noindex-conflict": "Robots meta tags and headers agree; no Noindex in robots.txt",
   "robots.blocked-in-sitemap": "No robots-blocked pages in the sitemap",
   "robots.no-sitemap-directive": "robots.txt declares the sitemap",
   "robots.sitemap-404": "Declared sitemaps exist",
@@ -251,6 +253,42 @@ export function renderGsc(g: GscData, origin: string): string {
   return L.join("\n");
 }
 
+export interface Impact {
+  clicks: number;
+  impressions: number;
+  /** True when the finding is about the whole site (robots.txt, sitemap, origin), so the site's totals apply */
+  wholeSite: boolean;
+}
+
+/**
+ * Search Console clicks and impressions on the pages a group of findings touches. Asked for on r/webdev:
+ * a fix that matters commercially beats one that only clears a warning. Null without Search Console data.
+ */
+export function impactOf(fs: Finding[], ctx: SiteContext, gsc: GscData | null | undefined): Impact | null {
+  const stats = gsc?.pageStats;
+  if (!gsc || !stats) return null;
+  const urls = new Set(fs.map((f) => f.url.replace(/\/$/, "")));
+  let clicks = 0;
+  let impressions = 0;
+  for (const u of urls) {
+    const e = stats[u];
+    if (!e) continue;
+    clicks += e.clicks;
+    impressions += e.impressions;
+  }
+  const pageUrls = new Set(ctx.pages.filter((p) => /html/i.test(p.contentType)).map((p) => p.url.replace(/\/$/, "")));
+  // A finding on robots.txt, the sitemap or llms.txt is a site-level problem, so the whole site's traffic is at stake.
+  const siteLevel = [...urls].some((u) => !pageUrls.has(u) && !stats[u]);
+  if (siteLevel) return { clicks: gsc.totals.clicks, impressions: gsc.totals.impressions, wholeSite: true };
+  return { clicks, impressions, wholeSite: false };
+}
+
+function impactCell(i: Impact | null): string {
+  if (!i) return "";
+  if (!i.clicks && !i.impressions) return "none in Search Console (not indexed, or new)";
+  return `${i.clicks} clicks, ${i.impressions} impressions${i.wholeSite ? " (whole site)" : ""}`;
+}
+
 export function renderReport(result: CrawlResult, opts: ReportOptions = {}): string {
   const { context: ctx, findings, summary } = result;
   const origin = ctx.origin;
@@ -323,8 +361,49 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
   if (opts.trend) L.push(renderTrend(opts.trend));
 
   const byId = groupById(findings);
-  const rows = [...byId.entries()].map(([id, fs]) => ({ id, fs, sev: fs[0].severity, safe: fs[0].fix.safe, scope: scopeOf(fs, ctx.pages) }));
-  const order = (a: (typeof rows)[0], b: (typeof rows)[0]) => SEV_RANK[a.sev] - SEV_RANK[b.sev] || b.fs.length - a.fs.length;
+  const gsc = (result.deep?.data.gsc as GscData | undefined) ?? null;
+  const rows = [...byId.entries()].map(([id, fs]) => ({
+    id,
+    fs,
+    sev: fs[0].severity,
+    safe: fs[0].fix.safe,
+    scope: scopeOf(fs, ctx.pages),
+    cause: causeOf(id) as Cause,
+    impact: impactOf(fs, ctx, gsc),
+  }));
+  // Cause first (what stops indexing, then mixed signals, then appearance, then housekeeping), then severity, then the
+  // traffic the affected pages earn when Search Console data is there. Severity stays ahead of traffic on purpose: a
+  // page that is wrongly noindexed earns nothing, so its traffic says nothing about how much the fix is worth.
+  const order = (a: (typeof rows)[0], b: (typeof rows)[0]) =>
+    CAUSE_RANK[a.cause] - CAUSE_RANK[b.cause] ||
+    SEV_RANK[a.sev] - SEV_RANK[b.sev] ||
+    (b.impact?.clicks ?? 0) - (a.impact?.clicks ?? 0) ||
+    (b.impact?.impressions ?? 0) - (a.impact?.impressions ?? 0) ||
+    b.fs.length - a.fs.length;
+
+  if (rows.length) {
+    L.push("## By cause");
+    L.push("");
+    L.push(
+      "Read top to bottom. The first group is usually short, and nothing else matters for a page until it is fixed." +
+        (gsc ? " Within each group, worst first; among equally serious checks, the ones touching the pages that earn the most search traffic come first." : " Add a Search Console export with `--gsc` to rank each group by the traffic the affected pages earn."),
+    );
+    L.push("");
+    let n = 0;
+    for (const c of CAUSES) {
+      const rs = rows.filter((r) => r.cause === c).sort(order);
+      if (!rs.length) continue;
+      n++;
+      L.push(`### ${n}. ${CAUSE_LABEL[c]} (${rs.length} check${rs.length === 1 ? "" : "s"})`);
+      L.push("");
+      L.push(CAUSE_WHY[c]);
+      L.push("");
+      L.push(gsc ? "| Check | Severity | Scope | Search traffic on affected pages |" : "| Check | Severity | Scope |");
+      L.push(gsc ? "|---|---|---|---|" : "|---|---|---|");
+      for (const r of rs) L.push(`| \`${r.id}\` | ${r.sev} | ${r.scope.label} |${gsc ? ` ${impactCell(r.impact)} |` : ""}`);
+      L.push("");
+    }
+  }
 
   const actionTable = (title: string, rs: typeof rows, intro: string) => {
     L.push(`## ${title}`);
