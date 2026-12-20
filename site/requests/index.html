@@ -64,7 +64,7 @@
   <div class="in">
     <a class="brand" href="../" aria-label="ShipSEO home">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M6 8v8"/><path d="M18 16V11a4 4 0 0 0-4-4h-3.5"/><path d="m12.5 4.5-2.5 2.5 2.5 2.5"/></svg>
-      ShipSEO <span class="tag">v1.1.0</span>
+      ShipSEO <span class="tag">v1.1.1</span>
     </a>
     <nav aria-label="Site">
       <a href="../">Home</a>
@@ -115,19 +115,19 @@
       <div class="reqs">
       <article class="req">
         <p class="ask">&ldquo;Keep the disagreement check a warning, since sometimes the header is doing the deliberate work. Will it show which signal wins, or just flag the mismatch?&rdquo;</p>
-        <p class="meta"><span class="st">Next release</span> r/TechSEO, 20 Dec evening</p>
+        <p class="meta"><span class="st">Done in 1.1.1</span> r/TechSEO, 20 Dec evening</p>
         <p><strong>What we did:</strong> It now says which signal wins and why (&ldquo;the X-Robots-Tag header wins, because Google follows the stricter signal&rdquo;), and if the noindex is deliberate, to make the others agree. It stays a decision, never an automatic fix: medium on its own, high only when the sitemap also lists the page.</p>
         <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/feedback.test.ts">Tests</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/local/before-report.md">sample report</a></p>
       </article>
       <article class="req">
         <p class="ask">&ldquo;Ranking by existing traffic could deprioritise pages whose low visibility is caused by the technical issue. Tell protecting performance apart from unlocking potential.&rdquo;</p>
-        <p class="meta"><span class="st">Next release</span> r/webdev, 20 Dec evening</p>
+        <p class="meta"><span class="st">Done in 1.1.1</span> r/webdev, 20 Dec evening</p>
         <p><strong>What we did:</strong> With Search Console data, each check now shows <em>protect</em> (clicks the affected pages already earn) and <em>untapped</em> (live pages earning nothing), and the report calls out blockers and mixed signals that sit on untapped pages as traffic to unlock, not pages to ignore. Severity still comes before traffic.</p>
         <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/feedback.test.ts">Tests</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/local/before-report.md">sample report</a></p>
       </article>
       <article class="req">
         <p class="ask">&ldquo;Prove a fix shipped by re-crawling the deployed URL, not the local checkout. Record the URL tested, before, the change, expected after and one live check in the PR.&rdquo;</p>
-        <p class="meta"><span class="st">Next release</span> r/TechSEO, 20 Dec evening</p>
+        <p class="meta"><span class="st">Done in 1.1.1</span> r/TechSEO, 20 Dec evening</p>
         <p><strong>What we did:</strong> Every fix PR now has a <strong>Live check after deploy</strong> table with exactly those five columns and a <code>curl</code> line per fix against the public URL, plus the <code>shipseo recheck</code> command for the whole set. Anything fixed locally but still open live is reported as a deploy problem.</p>
         <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/skills/shipseo/references/pr-template.md">PR template</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/feedback.test.ts">tests</a></p>
       </article>
@@ -139,7 +139,7 @@
       </article>
       <article class="req">
         <p class="ask">&ldquo;In Nuxt and Next, metadata comes from useHead, useSeoMeta or generateMetadata spread across pages and components. Does it find the right spot or just patch the layout?&rdquo;</p>
-        <p class="meta"><span class="st">Next release</span> r/webdev, 20 Dec evening</p>
+        <p class="meta"><span class="st">Done in 1.1.1</span> r/webdev, 20 Dec evening</p>
         <p><strong>What we did:</strong> The fix skill now has a step-by-step method for spread-out metadata: find every place that can set the tag for that route, work out which one wins (deepest <code>generateMetadata</code> in Next, last <code>useHead</code> in Nuxt), fix it there or in the shared helper, and never add a competing tag to the layout. Nuxt now has its own section.</p>
         <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/skills/shipseo/references/frameworks.md">Framework guide</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/feedback.test.ts">tests</a></p>
       </article>
@@ -227,7 +227,7 @@
 
 <footer>
   <div class="in">
-    <span>ShipSEO, Apache 2.0 licence, v1.1.0. Made in Leeds.</span>
+    <span>ShipSEO, Apache 2.0 licence, v1.1.1. Made in Leeds.</span>
     <span class="right"><a href="https://github.com/nate-dawg-519/shipseo">Source</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CONTRIBUTING.md">Contributing</a><a href="../security/">Security</a><a href="./">Requests</a><a href="https://ko-fi.com/shipseo" rel="noopener">Buy me a coffee</a></span>
   </div>
 </footer>

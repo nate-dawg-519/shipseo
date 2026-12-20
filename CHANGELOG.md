@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1
 
 From the third round of feedback (20 December, evening), listed with proof on [You asked, we built](https://nate-dawg-519.github.io/shipseo/requests/):
 
