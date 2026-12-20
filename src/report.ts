@@ -264,6 +264,11 @@ export interface Impact {
   impressions: number;
   /** True when the finding is about the whole site (robots.txt, sitemap, origin), so the site's totals apply */
   wholeSite: boolean;
+  /**
+   * Affected pages that earn no clicks in Search Console. Asked for on r/webdev: low visibility can be the result of
+   * the very problem being reported, so these are potential to unlock, not pages that do not matter.
+   */
+  untapped: number;
 }
 
 /**
@@ -276,23 +281,29 @@ export function impactOf(fs: Finding[], ctx: SiteContext, gsc: GscData | null | 
   const urls = new Set(fs.map((f) => f.url.replace(/\/$/, "")));
   let clicks = 0;
   let impressions = 0;
+  let untapped = 0;
+  const pageUrls = new Set(ctx.pages.filter((p) => /html/i.test(p.contentType)).map((p) => p.url.replace(/\/$/, "")));
+  // Only pages that answer 200 can have potential to unlock; a dead page earning nothing is just dead.
+  const livePages = new Set(ctx.pages.filter((p) => p.status === 200 && /html/i.test(p.contentType)).map((p) => p.url.replace(/\/$/, "")));
   for (const u of urls) {
     const e = stats[u];
+    if (livePages.has(u) && !e?.clicks) untapped++;
     if (!e) continue;
     clicks += e.clicks;
     impressions += e.impressions;
   }
-  const pageUrls = new Set(ctx.pages.filter((p) => /html/i.test(p.contentType)).map((p) => p.url.replace(/\/$/, "")));
   // A finding on robots.txt, the sitemap or llms.txt is a site-level problem, so the whole site's traffic is at stake.
   const siteLevel = [...urls].some((u) => !pageUrls.has(u) && !stats[u]);
-  if (siteLevel) return { clicks: gsc.totals.clicks, impressions: gsc.totals.impressions, wholeSite: true };
-  return { clicks, impressions, wholeSite: false };
+  if (siteLevel) return { clicks: gsc.totals.clicks, impressions: gsc.totals.impressions, wholeSite: true, untapped: 0 };
+  return { clicks, impressions, wholeSite: false, untapped };
 }
 
 function impactCell(i: Impact | null): string {
   if (!i) return "";
-  if (!i.clicks && !i.impressions) return "none in Search Console (not indexed, or new)";
-  return `${i.clicks} clicks, ${i.impressions} impressions${i.wholeSite ? " (whole site)" : ""}`;
+  const pages = (n: number) => `${n} page${n === 1 ? "" : "s"}`;
+  if (!i.clicks && !i.impressions) return `untapped: no search traffic yet${i.untapped ? ` on ${pages(i.untapped)}` : ""}`;
+  const base = `protect: ${i.clicks} clicks, ${i.impressions} impressions${i.wholeSite ? " (whole site)" : ""}`;
+  return i.untapped ? `${base}; untapped: ${pages(i.untapped)} with no clicks` : base;
 }
 
 export function renderReport(result: CrawlResult, opts: ReportOptions = {}): string {
@@ -395,7 +406,7 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
     L.push("");
     L.push(
       "Read top to bottom. The first group is usually short, and nothing else matters for a page until it is fixed." +
-        (gsc ? " Within each group, worst first; among equally serious checks, the ones touching the pages that earn the most search traffic come first." : " Add a Search Console export with `--gsc` to rank each group by the traffic the affected pages earn."),
+        (gsc ? " Within each group, worst first; among equally serious checks, the ones touching the pages that earn the most search traffic come first. \"Protect\" is traffic the pages already earn; \"untapped\" is pages that earn nothing yet, which a blocker may be the reason for." : " Add a Search Console export with `--gsc` to rank each group by the traffic the affected pages earn."),
     );
     L.push("");
     let n = 0;
@@ -411,6 +422,17 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
       L.push(gsc ? "|---|---|---|---|" : "|---|---|---|");
       for (const r of rs) L.push(`| \`${r.id}\` | ${r.sev} | ${r.scope.label} |${gsc ? ` ${impactCell(r.impact)} |` : ""}`);
       L.push("");
+    }
+    if (gsc) {
+      // Low traffic can be the symptom, not a sign the page does not matter.
+      const held = rows.filter((r) => (r.cause === "blocks" || r.cause === "signals") && r.impact && r.impact.untapped > 0).sort(order);
+      if (held.length) {
+        L.push(
+          `**Untapped potential.** ${held.map((r) => `\`${r.id}\` (${r.impact!.untapped} page${r.impact!.untapped === 1 ? "" : "s"})`).join(", ")} ${held.length === 1 ? "sits" : "sit"} on pages that earn no clicks in Search Console. ` +
+            "That can be the result of the problem itself, so these are traffic to unlock, not pages to ignore. Protect what already earns; unlock what is held back.",
+        );
+        L.push("");
+      }
     }
   }
 

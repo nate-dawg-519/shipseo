@@ -66,3 +66,9 @@ What this shows:
 - **No crashes, no off-site requests**, same as the 20-site run.
 
 One note on the run: a second GOV.UK crawl was started from `/employment-tribunal-decisions`, but ShipSEO samples the whole sitemap from the site root, so it crawled almost the same 150 pages as the first and is [kept for the record](live/govuk-tribunals/report.md) rather than counted twice. ShipSEO has no "this section only" option yet; that is noted as a follow-up. The two GOV.UK `before.json` files (51 MB each) were left out; re-running the command rebuilds them.
+
+## 4. Third round (20 December, evening)
+
+- **Which signal wins.** The same local run now reads: "The X-Robots-Tag header wins, because Google follows the stricter signal, so this page is not indexed, although the sitemap lists it." ([before report](local/before-report.md))
+- **Protect versus untapped.** In the same report, `robots.noindex-in-sitemap` shows "untapped: no search traffic yet on 1 page" and the report adds an **Untapped potential** line: the wrongly noindexed `/services/` earns nothing *because* of the problem. `/old-prices/` is not counted as untapped, because a dead page has nothing to unlock.
+- **Live check in PRs** and **spread-out metadata** are changes to the agent skills, so the proof is the text itself, checked by tests: the PR template must carry the five-column live check table with a `curl` against the public URL (never localhost), and the framework guide must cover `generateMetadata`, `useHead`, `useSeoMeta`, `app.head` and `titleTemplate`.

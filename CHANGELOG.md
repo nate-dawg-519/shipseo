@@ -10,6 +10,15 @@ Tested on twelve real small business sites (Wix, Squarespace, WordPress, Shopify
 - Fixed: a Shopify or WooCommerce ProductGroup is checked through its `hasVariant` offers, as Google documents, instead of being told it is not eligible.
 - Fixed: every schema.org LocalBusiness and Organization type now counts (Plumber, Bakery, CafeOrCoffeeShop, ProfessionalService and more), and ProfessionalService or LegalService is no longer checked as a Service offer. Full `https://schema.org/...` types are accepted.
 
+## 1.1.1
+
+From the third round of feedback (20 December, evening), listed with proof on [You asked, we built](https://nate-dawg-519.github.io/shipseo/requests/):
+
+- `robots.noindex-conflict` says which signal wins and why ("the X-Robots-Tag header wins, because Google follows the stricter signal"), and that a deliberate noindex should be repeated in the other signals. `data.winner` records it.
+- Search Console impact now separates **protect** (clicks the affected pages already earn) from **untapped** (live pages that earn nothing yet). Blockers and mixed signals on untapped pages are called out as traffic to unlock, because low visibility can be caused by the problem itself. `Impact.untapped` counts them.
+- Fix PRs carry a **Live check after deploy** table: URL tested, what the crawler saw before, the exact change, what it should see after, and one `curl` against the public URL, plus `shipseo recheck` for the whole set. The verify skill says plainly that local proof is not shipped proof.
+- The fix skill handles metadata spread across pages and components (Next.js `generateMetadata`, Nuxt `useHead` and `useSeoMeta`): find where the winning value is generated and fix it there or in the shared helper, never a competing tag in the layout. New Nuxt section in the framework guide.
+
 ## 1.1.0
 
 ShipSEO for everyone, not only developers, from launch feedback: most small businesses, trades and individuals edit their site in Wix, Squarespace, WordPress or Shopify and will never open a terminal.
