@@ -33,7 +33,7 @@ From your Performance export: **496 clicks**, 13200 impressions, 3.8% click-thro
 
 ## By cause
 
-Read top to bottom. The first group is usually short, and nothing else matters for a page until it is fixed. Within each group, worst first; among equally serious checks, the ones touching the pages that earn the most search traffic come first.
+Read top to bottom. The first group is usually short, and nothing else matters for a page until it is fixed. Within each group, worst first; among equally serious checks, the ones touching the pages that earn the most search traffic come first. "Protect" is traffic the pages already earn; "untapped" is pages that earn nothing yet, which a blocker may be the reason for.
 
 ### 1. Stops pages being found or indexed (3 checks)
 
@@ -41,9 +41,9 @@ Search engines or AI assistants cannot reach, read or index these pages. Nothing
 
 | Check | Severity | Scope | Search traffic on affected pages |
 |---|---|---|---|
-| `robots.noindex-conflict` | high | 2 pages | 496 clicks, 13200 impressions (whole site) |
-| `links.broken-internal` | high | 1 page | 22 clicks, 1300 impressions |
-| `http.not-200` | high | 1 page | none in Search Console (not indexed, or new) |
+| `robots.noindex-conflict` | high | 2 pages | protect: 496 clicks, 13200 impressions (whole site) |
+| `links.broken-internal` | high | 1 page | protect: 22 clicks, 1300 impressions |
+| `http.not-200` | high | 1 page | untapped: no search traffic yet |
 
 ### 2. Mixed or wrong signals (2 checks)
 
@@ -51,8 +51,8 @@ Search engines can reach the pages but get told different things: which URL is t
 
 | Check | Severity | Scope | Search traffic on affected pages |
 |---|---|---|---|
-| `robots.noindex-in-sitemap` | critical | 1 page | none in Search Console (not indexed, or new) |
-| `sitemap.lastmod-format` | low | 1 page | 496 clicks, 13200 impressions (whole site) |
+| `robots.noindex-in-sitemap` | critical | 1 page | untapped: no search traffic yet on 1 page |
+| `sitemap.lastmod-format` | low | 1 page | protect: 496 clicks, 13200 impressions (whole site) |
 
 ### 3. How you show up in results (5 checks)
 
@@ -60,11 +60,11 @@ The pages are indexed. These decide what people see: the title, the snippet, the
 
 | Check | Severity | Scope | Search traffic on affected pages |
 |---|---|---|---|
-| `meta.description.missing` | medium | 1 page | 64 clicks, 2100 impressions |
-| `ai.llms-txt-missing` | low | 1 page | 496 clicks, 13200 impressions (whole site) |
-| `gsc.low-ctr` | low | 1 page | 410 clicks, 9800 impressions |
-| `schema.home-missing-org` | low | 1 page | 410 clicks, 9800 impressions |
-| `schema.page-missing` | low | 2 pages | 86 clicks, 3400 impressions |
+| `meta.description.missing` | medium | 1 page | protect: 64 clicks, 2100 impressions |
+| `ai.llms-txt-missing` | low | 1 page | protect: 496 clicks, 13200 impressions (whole site) |
+| `gsc.low-ctr` | low | 1 page | protect: 410 clicks, 9800 impressions |
+| `schema.home-missing-org` | low | 1 page | protect: 410 clicks, 9800 impressions |
+| `schema.page-missing` | low | 2 pages | protect: 86 clicks, 3400 impressions |
 
 ### 4. Housekeeping (1 check)
 
@@ -72,7 +72,9 @@ Worth tidying when you are in there anyway. Rarely moves anything on its own.
 
 | Check | Severity | Scope | Search traffic on affected pages |
 |---|---|---|---|
-| `images.dimensions-missing` | low | 1 page | 410 clicks, 9800 impressions |
+| `images.dimensions-missing` | low | 1 page | protect: 410 clicks, 9800 impressions |
+
+**Untapped potential.** `robots.noindex-in-sitemap` (1 page) sits on pages that earn no clicks in Search Console. That can be the result of the problem itself, so these are traffic to unlock, not pages to ignore. Protect what already earns; unlock what is held back.
 
 ## Ship today
 
@@ -180,7 +182,7 @@ Nothing to check for 5 more, because the site has none of what they look at:
 **Verify:** Re-crawl: robots.txt has no Noindex lines and the pages carry noindex themselves
 
 - `/robots.txt`: robots.txt has 1 Noindex line (Noindex: /quote/). Google has ignored these since September 2019, so those pages can still be indexed
-- `/services/` (noindex): Signals disagree: robots meta tag says "index, follow", X-Robots-Tag header says "noindex". Google follows the stricter one, so this page is not indexed, although the sitemap lists it
+- `/services/` (noindex): Signals disagree: robots meta tag says "index, follow", X-Robots-Tag header says "noindex". The X-Robots-Tag header wins, because Google follows the stricter signal, so this page is not indexed, although the sitemap lists it. If the noindex is deliberate, make the others say so too
 
 ### `links.broken-internal` (high, 1, 1 page)
 

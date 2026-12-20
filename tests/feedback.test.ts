@@ -4,6 +4,7 @@
  *  - flag robots meta tags and X-Robots-Tag headers that disagree, and robots.txt Noindex lines
  *  - rank findings by the Search Console traffic of the pages they touch
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { allChecks, audit, renderReport } from "../src/index.js";
 import { causeCounts, causeOf, CAUSES } from "../src/causes.js";
@@ -64,6 +65,9 @@ describe("robots.noindex-conflict", () => {
     expect(f[0].evidence).toContain('robots meta tag says "index, follow"');
     expect(f[0].evidence).toContain('X-Robots-Tag header says "noindex"');
     expect(f[0].fix.recipe).toContain("remove noindex from the X-Robots-Tag header");
+    // Says which signal wins, not only that they disagree (asked on r/TechSEO).
+    expect(f[0].evidence).toContain("The X-Robots-Tag header wins, because Google follows the stricter signal");
+    expect(f[0].data?.winner).toEqual({ signals: ["X-Robots-Tag header"], effect: "noindex" });
     expect(f[0].fix.safe).toBe(false);
   });
 
@@ -151,8 +155,8 @@ describe("impact ranking with Search Console", () => {
     const r = await check({ meta: "index", header: "noindex", robotsExtra: "Noindex: /x/\n" });
     const g = gscFor(r.context.origin, { "/about/": [40, 900], "/": [300, 7000] });
     const [page, robots] = conflicts(r).sort((a, b) => a.url.localeCompare(b.url));
-    expect(impactOf([page], r.context, g)).toEqual({ clicks: 40, impressions: 900, wholeSite: false });
-    expect(impactOf([robots], r.context, g)).toEqual({ clicks: 1000, impressions: 50000, wholeSite: true });
+    expect(impactOf([page], r.context, g)).toEqual({ clicks: 40, impressions: 900, wholeSite: false, untapped: 0 });
+    expect(impactOf([robots], r.context, g)).toEqual({ clicks: 1000, impressions: 50000, wholeSite: true, untapped: 0 });
     expect(impactOf([page], r.context, null)).toBeNull();
   });
 
@@ -167,6 +171,39 @@ describe("impact ranking with Search Console", () => {
     const section = md.slice(md.indexOf("### "), md.indexOf("## Ship today"));
     expect(section).toContain("Search traffic on affected pages");
     expect(section.indexOf("h1.missing")).toBeLessThan(section.indexOf("title.generic"));
-    expect(section).toContain("300 clicks, 7000 impressions");
+    expect(section).toContain("protect: 300 clicks, 7000 impressions");
+  });
+
+  it("calls out untapped pages: a blocker on a page with no clicks is potential to unlock, not a page to ignore", async () => {
+    const r = await check({ meta: "index", header: "noindex" });
+    const g = gscFor(r.context.origin, { "/": [300, 7000] });
+    const f = conflicts(r);
+    expect(impactOf(f, r.context, g)).toEqual({ clicks: 0, impressions: 0, wholeSite: false, untapped: 1 });
+    r.deep = { budgetUsd: 0, providers: [], data: { gsc: g } } as unknown as CrawlResult["deep"];
+    const md = renderReport(r);
+    expect(md).toContain("untapped: no search traffic yet on 1 page");
+    expect(md).toContain("**Untapped potential.** `robots.noindex-conflict` (1 page), `robots.noindex-in-sitemap` (1 page) sit on pages that earn no clicks");
+  });
+});
+
+describe("round three (20 December, evening)", () => {
+  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+
+  it("fix PRs carry a live-URL check: URL tested, before, change, expected after, one command on the public URL", () => {
+    const t = read("skills/shipseo/references/pr-template.md");
+    expect(t).toContain("## Live check after deploy");
+    expect(t).toContain("| URL tested | Before (crawler saw) | Change | After (should see) | One check on the live site |");
+    expect(t).toMatch(/curl -s https:\/\/<site>/);
+    expect(t).not.toMatch(/curl -s http:\/\/localhost/);
+    expect(read("skills/shipseo-verify/SKILL.md")).toContain("Local proof is not shipped proof");
+  });
+
+  it("the fix skill finds per-page metadata in Next.js and Nuxt instead of patching the layout", () => {
+    const f = read("skills/shipseo/references/frameworks.md");
+    expect(f).toContain("## When metadata is spread across pages and components");
+    for (const api of ["generateMetadata", "useSeoMeta", "useHead", "app.head", "titleTemplate"]) expect(f, api).toContain(api);
+    expect(f).toContain("## Nuxt 3 and 4");
+    expect(f).toContain("Never add a second, competing tag in the layout");
+    expect(read("skills/shipseo-fix/SKILL.md")).toContain("spread across pages");
   });
 });

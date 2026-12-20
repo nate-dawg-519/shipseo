@@ -33,7 +33,7 @@ From your Performance export: **496 clicks**, 13200 impressions, 3.8% click-thro
 
 ## By cause
 
-Read top to bottom. The first group is usually short, and nothing else matters for a page until it is fixed. Within each group, worst first; among equally serious checks, the ones touching the pages that earn the most search traffic come first.
+Read top to bottom. The first group is usually short, and nothing else matters for a page until it is fixed. Within each group, worst first; among equally serious checks, the ones touching the pages that earn the most search traffic come first. "Protect" is traffic the pages already earn; "untapped" is pages that earn nothing yet, which a blocker may be the reason for.
 
 ### 1. How you show up in results (4 checks)
 
@@ -41,10 +41,10 @@ The pages are indexed. These decide what people see: the title, the snippet, the
 
 | Check | Severity | Scope | Search traffic on affected pages |
 |---|---|---|---|
-| `ai.llms-txt-missing` | low | 1 page | 496 clicks, 13200 impressions (whole site) |
-| `gsc.low-ctr` | low | 1 page | 410 clicks, 9800 impressions |
-| `schema.home-missing-org` | low | 1 page | 410 clicks, 9800 impressions |
-| `schema.page-missing` | low | 3 pages | 86 clicks, 3400 impressions |
+| `ai.llms-txt-missing` | low | 1 page | protect: 496 clicks, 13200 impressions (whole site) |
+| `gsc.low-ctr` | low | 1 page | protect: 410 clicks, 9800 impressions |
+| `schema.home-missing-org` | low | 1 page | protect: 410 clicks, 9800 impressions |
+| `schema.page-missing` | low | 3 pages | protect: 86 clicks, 3400 impressions; untapped: 1 page with no clicks |
 
 ## Ship today
 

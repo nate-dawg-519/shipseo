@@ -46,14 +46,22 @@ export const indexingChecks: Check[] = [
             p,
             "robots.noindex-conflict",
             p.inSitemap ? "high" : "medium",
-            `Signals disagree: ${[...allowing, ...blocking].map(show).join(", ")}. Google follows the stricter one, so this page is not indexed${p.inSitemap ? ", although the sitemap lists it" : ""}`,
+            `Signals disagree: ${[...allowing, ...blocking].map(show).join(", ")}. The ${blocking.map((s) => s.name).join(" and ")} win${blocking.length > 1 ? "" : "s"}, because Google follows the stricter signal, so this page is not indexed${p.inSitemap ? ", although the sitemap lists it" : ""}. If the noindex is deliberate, make the others say so too`,
             {
               kind: "robots",
               recipe: `Decide whether the page should rank, then make every signal say the same. To index it, remove noindex from the ${blocking.map((s) => s.name).join(" and ")}. To keep it out, change the ${allowing.map((s) => s.name).join(" and ")} to noindex${p.inSitemap ? " and drop it from the sitemap" : ""}.`,
               safe: false,
             },
             "Re-crawl: the robots meta tags and the X-Robots-Tag header agree",
-            { robotsMeta: p.robotsMeta, googlebotMeta: p.googlebotMeta ?? null, xRobotsTag: p.xRobotsTag, blocking: blocking.map((s) => s.name), allowing: allowing.map((s) => s.name) },
+            {
+              robotsMeta: p.robotsMeta,
+              googlebotMeta: p.googlebotMeta ?? null,
+              xRobotsTag: p.xRobotsTag,
+              blocking: blocking.map((s) => s.name),
+              allowing: allowing.map((s) => s.name),
+              // What Google does with the page: the stricter signal wins.
+              winner: { signals: blocking.map((s) => s.name), effect: "noindex" },
+            },
           ),
         );
       }
