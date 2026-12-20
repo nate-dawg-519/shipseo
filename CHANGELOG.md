@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 ShipSEO for everyone, not only developers, from launch feedback: most small businesses, trades and individuals edit their site in Wix, Squarespace, WordPress or Shopify and will never open a terminal.
 
