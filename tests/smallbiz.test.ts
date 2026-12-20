@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { audit, headlines, isLater, plainGuide, renderPlainFixes, renderReport } from "../src/index.js";
-import { readLocal } from "../src/page.js";
-import { guessBusinessType, localChecks } from "../src/checks/local.js";
+import { parsePage, readLocal } from "../src/page.js";
+import { businessName, guessBusinessType, localChecks } from "../src/checks/local.js";
 import { toWebReport } from "../web/server.js";
 import { fetchErrorText } from "../src/crawler.js";
 import { httpChecks } from "../src/checks/http.js";
@@ -222,7 +222,8 @@ describe("small business checks", () => {
   it("flags a phone number nobody can tap, and missing hours and map", async () => {
     const r = await run();
     expect(r.findings.find((f) => f.id === "local.phone-not-tappable")?.fix.recipe).toContain('href="tel:+441914960000"');
-    expect(r.findings.find((f) => f.id === "local.contact-details-missing")?.data?.missing).toEqual(["opening hours", "a link to your Google Business Profile or map"]);
+    // A roofer goes to the customer: a phone number is enough, so no hours or map advice.
+    expect(ids(r)).not.toContain("local.contact-details-missing");
     const good = await run({
       footer: '<footer><p>Call <a href="tel:+441914960000">0191 496 0000</a>. Opening hours: Mon-Fri 8am-5pm. <a href="https://maps.app.goo.gl/abc">Find us on Google</a></p></footer>',
     });
@@ -293,5 +294,105 @@ describe("small business checks", () => {
     expect(isLater(g("images.dimensions-missing"), "low", "developer", "wordpress")).toBe(false);
     expect(isLater(g("meta.description.missing"), "medium", "you", "wix")).toBe(false);
     expect(isLater(g("schema.page-missing"), "high", "developer", "wix")).toBe(false);
+  });
+});
+
+describe("lessons from the live re-run", () => {
+  it("does not glue neighbouring elements together, and reads numbers from tel: links", () => {
+    const html = `<html><body><p>Unit 4, Mill Lane, Norfolk</p><p>NR8 6AF</p><div>Office 01603 868361</div><div>Mobile 07700 900123</div><a href="tel:+441603868361">Call</a></body></html>`;
+    const l = parsePage(html, "https://example.com/").local!;
+    expect(l.postcodes).toEqual(["NR8 6AF"]);
+    expect(l.phones[0]).toBe("+441603868361");
+    expect(l.phones).toContain("01603 868361");
+    expect(l.tel).toBe(true);
+  });
+
+  it("puts the labelled business number before a mobile", () => {
+    expect(readLocal("Ask for Dave on 07700 900123. Tel: 0191 496 0000", false, false, null).phones).toEqual(["0191 496 0000", "07700 900123"]);
+  });
+
+  it("does not take aftercare advice for opening hours", () => {
+    expect(readLocal("Avoid exercise for 24 hours after treatment.", false, false, null).hours).toBe(false);
+    expect(readLocal("We are open 24 hours for emergencies", false, false, null).hours).toBe(true);
+    expect(readLocal("Business Hours: Monday - Friday, 8 AM - 4 PM", false, false, null).hours).toBe(true);
+  });
+
+  it("sees builder map widgets and Get directions buttons", () => {
+    expect(parsePage(`<html><body><script src="https://maps.googleapis.com/maps/api/js"></script></body></html>`, "https://example.com/").local?.mapsLink).toBe(true);
+    expect(parsePage(`<html><body><a href="/x">Get directions</a></body></html>`, "https://example.com/").local?.mapsLink).toBe(true);
+    expect(parsePage(`<html><body><p>Find us in town</p></body></html>`, "https://example.com/").local?.mapsLink).toBe(false);
+  });
+
+  it("flags builder placeholders: Double-click to edit, a Mysite title, tel:+10000000000", () => {
+    const p = parsePage(`<html><body><p>Double-click to edit this text.</p><a href="tel:+10000000000">Call</a></body></html>`, "https://example.com/").local!;
+    expect(p.lorem).toBe(true);
+    expect(p.telPlaceholder).toBe(true);
+    expect(p.tel).toBe(false);
+  });
+
+  it("takes the business name from the part of the title every page shares", async () => {
+    const s = await serve((origin) => ({
+      "/": { body: page({ title: "Roofing and Conversions | JW Smith Roofing", canonical: `${origin}/`, links: ["/a/", "/b/"] }) },
+      "/a/": { body: page({ title: "Guttering in Durham | JW Smith Roofing", links: ["/"] }) },
+      "/b/": { body: page({ title: "Contact us | JW Smith Roofing", links: ["/"] }) },
+    }));
+    try {
+      const r = await audit({ url: s.origin + "/", max: 10 });
+      expect(businessName(r.context)).toBe("JW Smith Roofing");
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("crawls the contact page even when the sitemap fills the page budget", async () => {
+    const s = await serve((origin) => {
+      const urls = Array.from({ length: 30 }, (_, i) => `/products/p${i}/`);
+      const site: Site = {
+        "/sitemap.xml": { body: `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${origin}${u}</loc></url>`).join("")}</urlset>` },
+        "/robots.txt": { body: `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n` },
+        "/": { body: page({ title: "Coffee roasters in North Yorkshire | Bean Co", canonical: `${origin}/`, links: ["/pages/contact/", ...urls.slice(0, 3)] }) },
+        "/pages/contact/": { body: page({ title: "Contact | Bean Co", links: ["/"] }).replace("</body>", "<p>Phone: 01609 765034. Business Hours: Monday - Friday, 8 AM - 4 PM</p></body>") },
+      };
+      for (const u of urls) site[u] = { body: page({ title: `Coffee ${u} | Bean Co`, links: ["/"] }) };
+      return site;
+    });
+    try {
+      const r = await audit({ url: s.origin + "/", max: 15 });
+      expect(r.context.pages.some((p) => p.url.endsWith("/pages/contact/"))).toBe(true);
+      // Phone and hours were on the contact page, so only the map is still missing.
+      expect(r.findings.find((f) => f.id === "local.contact-details-missing")?.data?.missing).toEqual(["a link to your Google Business Profile or map"]);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("flags business markup whose postcode the pages do not show", async () => {
+    const ld = { "@context": "https://schema.org", "@type": "CafeOrCoffeeShop", name: "Bean Co", address: { "@type": "PostalAddress", postalCode: "DL6 2LG" } };
+    const r = await checkBoth(ld);
+    expect(ids(r)).not.toContain("local.nap-mismatch");
+    const s = await serve((origin) => {
+      const base = site(origin, ld);
+      return { ...base, "/about/": { body: (base["/about/"].body as string).replace("</body>", "<footer>Unit 2, Thornaby TS17 9PP</footer></body>") } };
+    });
+    try {
+      const moved = await audit({ url: s.origin + "/", max: 10 });
+      const f = moved.findings.find((x) => x.id === "local.nap-mismatch");
+      expect(f?.evidence).toContain("postcode DL6 2LG, but the pages show TS179PP");
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("blames robots.txt, not scripts, when robots.txt stopped the crawl", async () => {
+    const s = await serve((origin) => ({
+      "/robots.txt": { body: "User-agent: *\nDisallow: /\n" },
+      "/": { body: page({ title: "Hair salon in Newcastle | Salon", canonical: `${origin}/`, links: ["/prices/", "/contact/"] }) },
+    }));
+    try {
+      const r = await audit({ url: s.origin + "/", max: 10 });
+      expect(headlines(r).fewPages).toContain("because your robots.txt asks crawlers like ours to stay out");
+    } finally {
+      await s.close();
+    }
   });
 });

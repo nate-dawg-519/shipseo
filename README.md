@@ -15,7 +15,7 @@ Free, open source technical SEO that fixes your site in its own repository, re-c
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nate-dawg-519/shipseo/badge)](https://scorecard.dev/viewer/?uri=github.com/nate-dawg-519/shipseo)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18411/badge)](https://www.bestpractices.dev/projects/18411)
 [![Security](https://github.com/nate-dawg-519/shipseo/actions/workflows/security.yml/badge.svg)](https://nate-dawg-519.github.io/shipseo/security/)
-[![Checks](https://img.shields.io/badge/checks-63%20tested-1c7440)](https://nate-dawg-519.github.io/shipseo/guide/#checks)
+[![Checks](https://img.shields.io/badge/checks-64%20tested-1c7440)](https://nate-dawg-519.github.io/shipseo/guide/#checks)
 [![Buy me a coffee](https://img.shields.io/badge/buy%20me%20a-coffee-1c7440)](https://ko-fi.com/shipseo)
 [![Stars](https://img.shields.io/github/stars/nate-dawg-519/shipseo?style=flat&color=1c7440)](https://github.com/nate-dawg-519/shipseo/stargazers)
 
@@ -41,7 +41,7 @@ There are two ways in, depending on how you edit your site.
 | **In a website builder or dashboard** (Wix, Squarespace, WordPress, Shopify, Webflow, GoDaddy): small businesses, tradespeople, charities, individuals | **[The web checker](https://nate-dawg-519.github.io/shipseo/check/)**. Paste your address; nothing to install | A to-do list in plain English, most important first, with steps for your builder. Where only your platform or web designer can fix something, a message ready to copy and send. Copy it or download it as text. |
 | **In code, in a Git repository** (Next.js, Astro, Hugo, Eleventy, Jekyll, plain HTML and so on): developers and agencies | **`/shipseo` in Claude Code, Cursor or Codex**, or the `shipseo` CLI | The fixes made in your source, proved by a re-crawl of the build, and opened as one pull request. A GitHub Action keeps them fixed. |
 
-The checks are the same 63 either way. Developers can get the plain list too: `shipseo check` writes `fixes.md` next to the report.
+The checks are the same 64 either way. Developers can get the plain list too: `shipseo check` writes `fixes.md` next to the report.
 
 ## Works with
 
@@ -76,7 +76,7 @@ ShipSEO does the second half. Point it at your live site from inside the site's 
 
 ```mermaid
 flowchart LR
-    A["Crawl the live site<br/>63 tested checks"] --> B["Fix the source<br/>the template, not 150 pages"]
+    A["Crawl the live site<br/>64 tested checks"] --> B["Fix the source<br/>the template, not 150 pages"]
     B --> C["Build and re-crawl<br/>every URL, locally"]
     C -->|"still failing or<br/>something new broke"| B
     C -->|"all clear"| D["Open one PR<br/>before/after as its body"]
@@ -260,7 +260,7 @@ cp -r skills/* ~/.claude/skills/
 
 ## What it checks
 
-**63 checks, each with a test site that makes it fire and a clean one that keeps it quiet.** Every check only talks to your own site.
+**64 checks, each with a test site that makes it fire and a clean one that keeps it quiet.** Every check only talks to your own site.
 
 | Area | What it catches |
 |---|---|
@@ -275,11 +275,11 @@ cp -r skills/* ~/.claude/skills/
 | **International** | hreflang codes, self-reference, reciprocity and dead alternates (only on sites that use hreflang) |
 
 <details>
-<summary><b>All 63 check ids</b></summary>
+<summary><b>All 64 check ids</b></summary>
 
 <br>
 
-`http.not-200` `http.redirect-chain` `http.mixed-host` `http.origin-redirect` `title.missing` `title.duplicate` `title.length` `title.generic` `meta.description.missing` `meta.description.duplicate` `meta.description.length` `h1.missing` `h1.multiple` `canonical.missing` `canonical.relative` `canonical.mismatch` `robots.noindex-in-sitemap` `robots.blocked-in-sitemap` `robots.no-sitemap-directive` `robots.sitemap-404` `sitemap.missing` `sitemap.invalid` `sitemap.no-lastmod` `sitemap.orphan` `sitemap.lastmod-format` `sitemap.curly-quotes` `robots.noindex-conflict` `links.broken-internal` `links.redirected-internal` `schema.invalid-json` `schema.missing-context` `schema.home-missing-org` `og.missing` `og.image-unreachable` `html.lang-missing` `html.viewport-missing` `html.thin-server-html` `images.alt-missing` `images.dimensions-missing` `hreflang.invalid-code` `hreflang.no-self` `hreflang.not-reciprocal` `hreflang.target-not-200` `ai.bots-blocked` `ai.bots-blocked-at-edge` `ai.llms-txt-missing` `ai.llms-txt-thin` `ai.training-bots-blocked` `ai.pages-blocked-for-ai` `ai.snippet-blocked` `ai.content-unstructured` `schema.org-no-sameas` `schema.article-incomplete` `schema.product-incomplete` `schema.localbusiness-incomplete` `schema.service-incomplete` `schema.offer-unmarked` `schema.page-missing` `robots.site-blocked` `local.phone-not-tappable` `local.contact-details-missing` `local.free-subdomain` `content.leftover-template`
+`http.not-200` `http.redirect-chain` `http.mixed-host` `http.origin-redirect` `title.missing` `title.duplicate` `title.length` `title.generic` `meta.description.missing` `meta.description.duplicate` `meta.description.length` `h1.missing` `h1.multiple` `canonical.missing` `canonical.relative` `canonical.mismatch` `robots.noindex-in-sitemap` `robots.blocked-in-sitemap` `robots.no-sitemap-directive` `robots.sitemap-404` `sitemap.missing` `sitemap.invalid` `sitemap.no-lastmod` `sitemap.orphan` `sitemap.lastmod-format` `sitemap.curly-quotes` `robots.noindex-conflict` `links.broken-internal` `links.redirected-internal` `schema.invalid-json` `schema.missing-context` `schema.home-missing-org` `og.missing` `og.image-unreachable` `html.lang-missing` `html.viewport-missing` `html.thin-server-html` `images.alt-missing` `images.dimensions-missing` `hreflang.invalid-code` `hreflang.no-self` `hreflang.not-reciprocal` `hreflang.target-not-200` `ai.bots-blocked` `ai.bots-blocked-at-edge` `ai.llms-txt-missing` `ai.llms-txt-thin` `ai.training-bots-blocked` `ai.pages-blocked-for-ai` `ai.snippet-blocked` `ai.content-unstructured` `schema.org-no-sameas` `schema.article-incomplete` `schema.product-incomplete` `schema.localbusiness-incomplete` `schema.service-incomplete` `schema.offer-unmarked` `schema.page-missing` `robots.site-blocked` `local.phone-not-tappable` `local.contact-details-missing` `local.free-subdomain` `content.leftover-template` `local.nap-mismatch`
 
 The [guide](https://nate-dawg-519.github.io/shipseo/guide/#checks) gives the severity, fix type and description of each, with a filter.
 
@@ -357,7 +357,7 @@ The report adds totals, top pages and *striking distance* queries (positions 8 t
 |---|---|---|
 | **You get** | A pull request you can merge, or a plain-English to-do list for your website builder | A report, a score or advice |
 | **Checks its own work** | Yes. It rebuilds and re-crawls before opening anything | No |
-| **Every check tested** | 63, each with a fire and a silent fixture (200+ tests) | Varies |
+| **Every check tested** | 64, each with a fire and a silent fixture (200+ tests) | Varies |
 | **Needs** | Node | Often Python, a headless browser, paid APIs |
 | **Your data goes to** | Your site only, enforced in code | Varies |
 | **Covers** | Technical SEO and AI crawler access. Search Console and real-user Vitals free; rankings and AI citations with your own keys | Often broader: keywords, content, local |
@@ -396,7 +396,7 @@ One honest caveat: when you run the skills inside an AI coding agent, the agent 
 <details>
 <summary><b>Do I need API keys or a paid SEO tool?</b></summary>
 
-<br>No. All 63 checks work with no keys. If you want Core Web Vitals, rankings or AI citations too, <code>shipseo connect</code> lists the providers it can use with a key you hold, what each costs, and lets you cap spend per run.
+<br>No. All 64 checks work with no keys. If you want Core Web Vitals, rankings or AI citations too, <code>shipseo connect</code> lists the providers it can use with a key you hold, what each costs, and lets you cap spend per run.
 
 </details>
 

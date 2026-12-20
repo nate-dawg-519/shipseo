@@ -80,19 +80,39 @@ export function guessBusinessType(p: PageData | undefined): string {
 }
 
 /** The business name, from og:site_name, or the last part of the home page title ("Roofing in Durham | Smith Roofing"). */
-function businessName(p: PageData | undefined): string | null {
-  if (!p) return null;
-  if (p.local?.siteName) return p.local.siteName;
-  const parts = (p.title ?? "").split(/\s[|\-–—:]\s/).map((x) => x.trim()).filter(Boolean);
+const titleParts = (t: string | null) => (t ?? "").split(/\s[|\-–—:•·]\s/).map((x) => x.trim()).filter(Boolean);
+
+/**
+ * The business name: og:site_name, else the part of the title that repeats across pages ("Roofing | JW Scudder"
+ * and "Contact | JW Scudder" share "JW Scudder"), else the name in the home page's own markup, else the title's last part.
+ */
+export function businessName(ctx: SiteContext): string | null {
+  const home = homeOf(ctx);
+  if (home?.local?.siteName) return home.local.siteName;
+  const pages = htmlPages(ctx);
+  const counts = new Map<string, number>();
+  for (const p of pages) for (const part of new Set(titleParts(p.title))) counts.set(part, (counts.get(part) ?? 0) + 1);
+  const shared = [...counts.entries()].filter(([, n]) => n >= 2 && n * 2 >= pages.length).sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0];
+  if (shared && pages.length >= 2) return shared[0];
+  for (const b of home?.jsonLd ?? []) {
+    const nodes = [b.parsed].flat() as Record<string, unknown>[];
+    for (const n of nodes.flatMap((x) => (x && Array.isArray(x["@graph"]) ? (x["@graph"] as Record<string, unknown>[]) : [x]))) {
+      if (n && typeof n.name === "string" && /Organization|WebSite|Business/.test(String(n["@type"]))) return n.name;
+    }
+  }
+  const parts = titleParts(home?.title ?? null);
   return parts.length > 1 ? parts[parts.length - 1] : parts[0] ?? null;
 }
+
+/** Trades that go to the customer: their opening hours and a map matter less than a phone number. */
+const VISITS_CUSTOMERS = new Set(["Plumber", "Electrician", "RoofingContractor", "HousePainter", "Locksmith", "GeneralContractor", "HVACBusiness", "MovingCompany"]);
 
 /** A LocalBusiness block filled in only from what the site shows. The owner checks it and adds the rest. */
 export function draftLocalBusiness(ctx: SiteContext): Record<string, unknown> {
   const home = homeOf(ctx);
   const sig = localSignals(ctx);
   const draft: Record<string, unknown> = { "@context": "https://schema.org", "@type": guessBusinessType(home) };
-  const name = businessName(home);
+  const name = businessName(ctx);
   if (name) draft.name = name;
   draft.url = ctx.origin + "/";
   if (sig?.phones[0]) draft.telephone = sig.phones[0];
@@ -119,7 +139,7 @@ const FREE_HOSTS: [RegExp, string][] = [
 
 /** Pages a website builder made for you that nobody finished: default posts, sample pages, placeholder text, numbered copies. */
 const TEMPLATE_PATHS = /^\/(hello-world|sample-page|category\/uncategori[sz]ed)\/?$/i;
-const TEMPLATE_TITLES = /^(hello world!?|sample page|uncategori[sz]ed|untitled( page)?|new page|blank( page)?|page \d+)(\s[|\-–—].*)?$/i;
+const TEMPLATE_TITLES = /^(hello world!?|sample page|uncategori[sz]ed|untitled( page)?|new page|blank( page)?|page \d+)(\s[|\-–—].*)?$|\s[|\-–—]\s(my ?site|site title|my website)$/i;
 const NUMBERED_SLUG = /\/(copy-of-[a-z0-9-]+|new-page(-\d+)?|blank(-\d+)?|untitled(-\d+)?|(about|about-us|contact|contact-us|home|services|menu|gallery|projects|our-story|team|shop|book|blog|page)-\d+)\/?$/i;
 
 export const localChecks: Check[] = [
@@ -179,7 +199,7 @@ export const localChecks: Check[] = [
           page,
           "local.phone-not-tappable",
           "medium",
-          `The phone number ${n} is shown as text but no page has a tap-to-call link, so people on a phone have to copy it by hand`,
+          `The phone number ${n} is shown as text but no page has a tap-to-call link, so on many phones people have to copy it by hand`,
           {
             kind: "html",
             recipe: `Make the number a link: <a href="tel:${n.replace(/[^\d+]/g, "").replace(/^0/, "+44")}">${n}</a>. Builders call this a phone link or call button.`,
@@ -199,9 +219,10 @@ export const localChecks: Check[] = [
       const home = homeOf(ctx);
       if (!sig || !home) return [];
       const missing: string[] = [];
+      const visits = VISITS_CUSTOMERS.has(guessBusinessType(home));
       if (!sig.phones.length) missing.push("phone number");
-      if (!sig.hours) missing.push("opening hours");
-      if (!sig.mapsLink) missing.push("a link to your Google Business Profile or map");
+      if (!sig.hours && !visits) missing.push("opening hours");
+      if (!sig.mapsLink && !visits) missing.push("a link to your Google Business Profile or map");
       if (!missing.length) return [];
       return [
         finding(
@@ -250,8 +271,12 @@ export const localChecks: Check[] = [
       const items: { url: string; why: string; serious: boolean }[] = [];
       for (const p of htmlPages(ctx)) {
         const path = new URL(p.url).pathname;
-        if (TEMPLATE_PATHS.test(path) || TEMPLATE_TITLES.test((p.title ?? "").trim())) items.push({ url: p.url, why: `default page "${p.title ?? path}"`, serious: true });
-        else if (p.local?.lorem) items.push({ url: p.url, why: "placeholder text (lorem ipsum)", serious: true });
+        const title = (p.title ?? "").trim();
+        if (TEMPLATE_PATHS.test(path)) items.push({ url: p.url, why: `the builder's default address ${path}${title ? ` (now titled "${title}")` : ""}`, serious: true });
+        else if (/\s[|\-–—]\s(my ?site|site title|my website)$/i.test(title)) items.push({ url: p.url, why: `the builder's default site name in the title ("${title}")`, serious: true });
+        else if (TEMPLATE_TITLES.test(title)) items.push({ url: p.url, why: `default page "${title}"`, serious: true });
+        else if (p.local?.lorem) items.push({ url: p.url, why: "placeholder text (lorem ipsum, \"Double-click to edit\")", serious: true });
+        else if (p.local?.telPlaceholder) items.push({ url: p.url, why: "a placeholder phone link (tel:+10000000000)", serious: true });
         else if (NUMBERED_SLUG.test(path)) items.push({ url: p.url, why: `a numbered or copied page address (${path})`, serious: false });
       }
       for (const l of new Set(htmlPages(ctx).flatMap((p) => p.internalLinks))) {
@@ -278,6 +303,51 @@ export const localChecks: Check[] = [
           },
           "Re-crawl: no default pages, placeholder text or numbered page addresses",
           { items: items.slice(0, 30), total: items.length },
+        ),
+      ];
+    },
+  },
+  {
+    id: "local.nap-mismatch",
+    applies: (ctx) => !!localSignals(ctx)?.schema,
+    run(ctx) {
+      // The postcode in the business markup should be one the pages show. Google's local results trust a business
+      // whose name, address and phone agree everywhere; a moved shop with old markup sends people to the wrong place.
+      const shown = new Set<string>();
+      const marked: { code: string; url: string }[] = [];
+      const norm = (c: string) => c.replace(/\s+/g, "").toUpperCase();
+      for (const p of htmlPages(ctx)) {
+        p.local?.postcodes.forEach((c) => shown.add(norm(c)));
+        const walk = (n: unknown) => {
+          if (Array.isArray(n)) return n.forEach(walk);
+          if (!n || typeof n !== "object") return;
+          const o = n as Record<string, unknown>;
+          if (Array.isArray(o["@graph"])) walk(o["@graph"]);
+          const a = o.address as Record<string, unknown> | undefined;
+          if (a && typeof a === "object" && typeof a.postalCode === "string" && a.postalCode.trim()) marked.push({ code: a.postalCode.trim(), url: p.url });
+        };
+        p.jsonLd.forEach((b) => walk(b.parsed));
+      }
+      if (!marked.length || !shown.size) return [];
+      const off = marked.find((m) => !shown.has(norm(m.code)));
+      if (!off) return [];
+      // Any text inside the markup also lands in the page text on some builders; compare against visible postcodes only.
+      const visible = [...shown].filter((c) => !marked.some((m) => norm(m.code) === c));
+      if (!visible.length) return [];
+      return [
+        finding(
+          "local.nap-mismatch",
+          "medium",
+          off.url,
+          `The business details for search engines give the postcode ${off.code}, but the pages show ${visible.slice(0, 3).join(", ")}`,
+          {
+            kind: "schema",
+            recipe:
+              "Make the address the same everywhere: the business markup (often the builder's business settings or an SEO plugin's local settings), the contact page, the footer and the Google Business Profile. If the business moved, update the old one.",
+            safe: false,
+          },
+          "Re-crawl: the postcode in the LocalBusiness markup is one the pages show",
+          { marked: off.code, shown: visible.slice(0, 10) },
         ),
       ];
     },

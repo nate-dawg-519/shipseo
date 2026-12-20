@@ -41,18 +41,32 @@ const PHONE = /(?:\+44\s?(?:\(0\)\s?)?|\b0)(?:1\d{2,4}|2\d|3\d{2}|7\d{3}|8\d{2})
 /** A full UK postcode, as written on a page. */
 const POSTCODE = /\b(?:GIR ?0AA|[A-PR-UWYZ](?:\d[\dA-HJKPSTUW]?|[A-HK-Y]\d[\dABEHMNPRV-Y]?) ?\d[ABD-HJLNP-UW-Z]{2})\b/g;
 const DAY = "(?:mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)";
-const HOURS = new RegExp(`\\b${DAY}\\b[^.\\d]{0,30}\\d{1,2}(?:[:.]\\d{2})?\\s?(?:am|pm)?\\s?(?:-|–|to)\\s?\\d{1,2}|opening (?:hours|times)|open (?:daily|7 days)|24\\s?(?:hours|hrs|\\/7)`, "i");
+// "Avoid exercise for 24 hours" is aftercare, not opening hours: only "open 24 hours" and "24/7" count.
+const HOURS = new RegExp(`\\b${DAY}\\b[^.\\d]{0,30}\\d{1,2}(?:[:.]\\d{2})?\\s?(?:am|pm)?\\s?(?:-|–|to)\\s?\\d{1,2}|opening (?:hours|times)|business hours|open (?:daily|7 days|24 hours)|\\b24\\s?\\/\\s?7\\b`, "i");
+/** Builder placeholder text left on a live page. */
+const PLACEHOLDER = /\blorem ipsum\b|double-click (?:here )?to edit|click here to (?:add|edit) (?:your own )?text|this is a paragraph\. click|add your text here|your (?:business|company) name here/i;
 
 /** What a local customer looks for on a page: a phone number, an address, opening hours, a way to tap to call and a map. */
-export function readLocal(text: string, tel: boolean, mapsLink: boolean, siteName: string | null): NonNullable<PageData["local"]> {
+export function readLocal(
+  text: string,
+  tel: boolean,
+  mapsLink: boolean,
+  siteName: string | null,
+  telNumbers: string[] = [],
+  telPlaceholder = false,
+): NonNullable<PageData["local"]> {
   const uniq = (xs: string[]) => [...new Set(xs.map((x) => x.trim()))].slice(0, 5);
+  // Numbers labelled Tel, Call or Phone come first: the business line, not a mobile in a staff bio.
+  const found = [...text.matchAll(PHONE)].map((m) => ({ n: m[0], labelled: /\b(?:tel|telephone|call(?: us)?|phone|landline)\b[^\d]{0,12}$/i.test(text.slice(Math.max(0, m.index! - 20), m.index)) }));
+  found.sort((a, b) => Number(b.labelled) - Number(a.labelled));
   return {
-    phones: uniq(text.match(PHONE) ?? []),
+    phones: uniq([...telNumbers, ...found.map((x) => x.n)]),
     postcodes: uniq(text.match(POSTCODE) ?? []),
     hours: HOURS.test(text),
     tel,
     mapsLink,
-    lorem: /\blorem ipsum\b/i.test(text),
+    lorem: PLACEHOLDER.test(text),
+    ...(telPlaceholder ? { telPlaceholder } : {}),
     siteName,
   };
 }
@@ -140,15 +154,30 @@ export function parsePage(html: string, finalUrl: string): Omit<
     .toArray()
     .some((el) => BUY.test(($(el).text() || $(el).attr("value") || $(el).attr("aria-label") || "").replace(/\s+/g, " ").trim().replace(/[.!→›»]+$/, "").trim()));
   // Local business signals, read before scripts go: a tap-to-call link, and a link or embed to the business's Google listing.
-  const tel = $('a[href^="tel:" i]').length > 0;
-  const mapsLink = $("a[href], iframe[src]")
+  const telHrefs = $('a[href^="tel:" i]')
     .toArray()
-    .some((el) => MAPS_LINK.test($(el).attr("href") ?? $(el).attr("src") ?? ""));
+    .map((el) => decodeURIComponent(($(el).attr("href") ?? "").slice(4)).trim());
+  // A builder's placeholder (tel:+10000000000) is not a way to call anyone.
+  const telPlaceholder = telHrefs.some((t) => /^\+?1?0{9,}$/.test(t.replace(/[\s().-]/g, "")));
+  const telNumbers = telHrefs.filter((t) => t.replace(/\D/g, "").length >= 9 && !/^\+?1?0{9,}$/.test(t.replace(/[\s().-]/g, "")));
+  const tel = telNumbers.length > 0;
+  // Builder map widgets (Wix, Squarespace, GoDaddy) are drawn by scripts, so look for the Maps API they load as well as plain links and iframes.
+  const mapsLink =
+    $("a[href], iframe[src]")
+      .toArray()
+      .some((el) => MAPS_LINK.test($(el).attr("href") ?? $(el).attr("src") ?? "")) ||
+    /maps\.googleapis\.com|maps\.gstatic\.com|wix-google-map|wixapps\.net\/[^"']*map|sqs-block-map|"googleMap"|google-map|map-block/i.test(html) ||
+    /\bget directions\b/i.test($("a, button").text());
   $("script, style, noscript, template, svg").remove();
   const bodyText = ($("main").length ? $("main") : $("body")).text().replace(/\s+/g, " ").trim();
-  // Phone numbers, addresses and opening hours usually sit in the header or footer, outside <main>.
-  const pageText = $("body").text().replace(/\s+/g, " ").trim();
-  const local = readLocal(pageText, tel, mapsLink, attr('meta[property="og:site_name" i]', "content"));
+  // Phone numbers, addresses and opening hours usually sit in the header or footer, outside <main>. Text nodes
+  // are joined with spaces: builders put the postcode and the next line in neighbouring elements ("NorfolkNR8 6AF").
+  const parts: string[] = [];
+  $("body").find("*").addBack().contents().each((_, n) => {
+    if (n.type === "text") parts.push((n as unknown as { data: string }).data);
+  });
+  const pageText = parts.join(" ").replace(/\s+/g, " ").trim();
+  const local = readLocal(pageText, tel, mapsLink, attr('meta[property="og:site_name" i]', "content"), telNumbers, telPlaceholder);
   const wordCount = bodyText ? bodyText.split(" ").length : 0;
   const price = /(?:[£$€]\s?\d[\d,]*(?:\.\d{2})?|\b\d[\d,]*(?:\.\d{2})?\s?(?:GBP|USD|EUR)\b)/.test(bodyText);
 

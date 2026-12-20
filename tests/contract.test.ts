@@ -73,6 +73,7 @@ const RELEASED_CHECKS = [
   "local.contact-details-missing",
   "local.free-subdomain",
   "content.leftover-template",
+  "local.nap-mismatch",
 ];
 
 /** Deep provider ids are part of the contract too, even though they are not in allChecks. */

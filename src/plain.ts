@@ -272,6 +272,17 @@ const GUIDES: Record<string, PlainGuide> = {
     platforms: BUSINESS,
     search: "opening hours contact map",
   },
+  "local.nap-mismatch": {
+    title: "Your address is not the same everywhere on your site",
+    why: "Google trusts a business whose name, address and phone agree everywhere. A mismatch can send customers to the wrong place or weaken your local listing.",
+    who: "you",
+    steps: [
+      "Find the old or wrong address: it is usually in your builder's business settings or SEO plugin, which writes the details search engines read.",
+      "Make it match the address on your contact page, footer and Google Business Profile.",
+    ],
+    platforms: BUSINESS,
+    search: "business address settings",
+  },
   "local.free-subdomain": {
     title: "Your site is on a free builder address, not your own domain",
     why: "An address like yourname.godaddysites.com looks temporary, is harder to remember, and is not yours to keep if you change builder.",
@@ -946,9 +957,12 @@ export function headlines(result: Pick<CrawlResult, "findings" | "summary" | "co
     ? `Google cannot show your site at all right now. ${blockedF.evidence.charAt(0).toUpperCase()}${blockedF.evidence.slice(1)}. Fix this first: it is usually one setting, and nothing else on this list matters until it is done.`
     : null;
   const n = result.summary.pages;
+  const robotsStopped = !!blockedF || (result.context.crawl.robotsSkipped ?? 0) > 0;
   const fewPages =
     n <= 2 && !result.context.crawl.hitMax
-      ? `We could only see ${n} page${n === 1 ? "" : "s"} of your site. That often means the menu is built by scripts, which some search engines and AI assistants cannot follow either, or that the site really is that small. Everything below covers only what we could see.`
+      ? robotsStopped
+        ? `We could only check ${n} page${n === 1 ? "" : "s"} of your site, because your robots.txt asks crawlers like ours to stay out of the rest. Once that is fixed, check again for the full picture.`
+        : `We could only see ${n} page${n === 1 ? "" : "s"} of your site. That often means the menu is built by scripts, which some search engines and AI assistants cannot follow either, or that the site really is that small. Everything below covers only what we could see.`
       : null;
   return { blocked, fewPages };
 }
@@ -978,7 +992,9 @@ export function renderPlainFixes(result: CrawlResult, opts: { platform?: Platfor
   const now = fixes.filter((f) => !f.later);
   const later = fixes.filter((f) => f.later);
   L.push(
-    `${now.length} thing${now.length === 1 ? "" : "s"} to fix, most important first.${later.length ? ` ${later.length} more can wait (listed at the end).` : ""} Tick them off as you go, then check the site again to confirm each one.`,
+    now.length
+      ? `${now.length} thing${now.length === 1 ? "" : "s"} to fix, most important first.${later.length ? ` ${later.length} more can wait (listed at the end).` : ""} Tick them off as you go, then check the site again to confirm each one.`
+      : `Good news: nothing needs fixing now. ${later.length} small thing${later.length === 1 ? "" : "s"} can wait until you have time.`,
   );
   L.push("");
   const order: Who[] = ["you", "developer", "platform"];
@@ -1014,7 +1030,7 @@ export function renderPlainFixes(result: CrawlResult, opts: { platform?: Platfor
   if (later.length) {
     L.push("## Can wait");
     L.push("");
-    L.push("Optional, or small things your website builder mostly looks after. Worth a look once everything above is done.");
+    L.push(now.length ? "Optional, or small things your website builder mostly looks after. Worth a look once everything above is done." : "Optional, or small things your website builder mostly looks after.");
     L.push("");
     for (const f of later) L.push(`- ${f.title}${f.count > 1 ? ` (${f.count} pages)` : ""}. ${f.why}`);
     L.push("");

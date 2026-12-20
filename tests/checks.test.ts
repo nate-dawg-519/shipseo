@@ -63,6 +63,7 @@ const COVERED_ELSEWHERE = [
   "local.contact-details-missing", // tests/smallbiz.test.ts
   "local.free-subdomain", // tests/smallbiz.test.ts
   "content.leftover-template", // tests/smallbiz.test.ts
+  "local.nap-mismatch", // tests/smallbiz.test.ts
   "sitemap.missing",
   "sitemap.invalid",
   "http.mixed-host",

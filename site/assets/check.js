@@ -305,7 +305,7 @@
     if (hl.fewPages) { var fp = el("div", "note"); fp.appendChild(el("p", null, "")); fp.firstChild.appendChild(el("b", null, "Only part of the site was checked. ")); fp.firstChild.appendChild(document.createTextNode(hl.fewPages)); list.appendChild(fp); }
     var total = groups.length;
     var tick = function () { updateProgress(report, total); };
-    if (!total) list.appendChild(el("p", null, "Nothing to fix. Well done."));
+    if (!total) list.appendChild(el("p", null, waiting.length ? "Good news: nothing needs fixing now. A few small things can wait until you have time." : "Nothing to fix. Well done."));
     ["you", "developer", "platform"].forEach(function (who) {
       var mine = groups.filter(function (fs) { return plainFix(fs, currentPlatform, report).who === who; });
       if (!mine.length) return;

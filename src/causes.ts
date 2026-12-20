@@ -64,6 +64,7 @@ const BY_ID: Record<string, Cause> = {
   "meta.description.duplicate": "signals",
   "html.lang-missing": "signals",
   "local.free-subdomain": "signals",
+  "local.nap-mismatch": "signals",
   // How pages appear
   "title.missing": "appearance",
   "title.generic": "appearance",
