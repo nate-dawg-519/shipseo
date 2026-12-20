@@ -47,6 +47,15 @@
   ]
 }
 </script>
+<style>
+  .reqs { display: grid; gap: 14px; margin-top: 12px; }
+  .req { border: 1px solid var(--rule); border-radius: 10px; background: var(--sheet); padding: 16px 18px; }
+  .req p { margin: 0 0 8px; }
+  .req p:last-child { margin-bottom: 0; }
+  .req .ask { font-size: 1.08em; font-weight: 600; color: var(--ink); }
+  .req .meta { font-size: .88em; color: var(--ink-3); }
+  .req .st { display: inline-block; font-weight: 650; font-size: .9em; padding: 2px 8px; border-radius: 999px; margin-right: 6px; color: #1c7440; border: 1px solid currentColor; }
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the requests</a>
@@ -102,32 +111,67 @@
     </section>
     <section id="round-2" aria-labelledby="round-2-h">
       <h2 id="round-2-h">20 December: priorities and conflicting signals<a class="anchor" href="#round-2" aria-label="Link to this section">#</a></h2>
-      <div class="tw"><table>
-        <thead>
-          <tr><th scope="col">What you asked</th><th scope="col">Where</th><th scope="col">What we did</th><th scope="col">Status</th><th scope="col">Proof</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Sort findings into groups first: what blocks indexing, what sends wrong canonical signals, what is cosmetic. The first group is usually small.</td><td>r/TechSEO, 20 Dec</td><td>Every report now opens with <strong>By cause</strong>: stops pages being found or indexed, mixed or wrong signals, how you show up, housekeeping. The web checker labels each problem the same way and sorts by it.</td><td><span class="pill sev-low">Done in 1.1.0</span></td><td><a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/feedback.test.ts">Tests</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/local/before-report.md">sample report</a></td></tr>
-          <tr><td>Check the other noindex signal before deciding which is wrong. The meta tag and the header can disagree, and Google follows the stricter one.</td><td>r/TechSEO, 20 Dec</td><td>New check <a href="../guide/#check-robots.noindex-conflict"><code>robots.noindex-conflict</code></a>: the robots meta tag, googlebot meta tag and X-Robots-Tag header disagree, or robots.txt has Noindex lines (Google has ignored those since 2019). Every check now also counts a googlebot noindex and an X-Robots-Tag of none.</td><td><span class="pill sev-low">Done in 1.1.0</span></td><td><a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/feedback.test.ts">Tests</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/README.md">before and after</a></td></tr>
-          <tr><td>Fixing a warning is not the same as proving it hurt. A commercially meaningful fix beats clearing the most warnings.</td><td>r/webdev, 20 Dec</td><td>With a Search Console export (<code>--gsc</code>), each group shows the clicks and impressions of the pages it touches, and equally serious problems are ranked by that traffic.</td><td><span class="pill sev-low">Done in 1.1.0</span></td><td><a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/feedback.test.ts">Tests</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/local/before-report.md">sample report</a></td></tr>
-          <tr><td>Keep documenting the bugs you find in your own crawler.</td><td>r/webdev, 20 Dec</td><td>Every release lists the fixes found on real runs, and the before and after proof lists what it could not re-check instead of counting it as fixed.</td><td><span class="pill sev-low">Ongoing</span></td><td><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a></td></tr>
-        </tbody>
-      </table></div>
+      <div class="reqs">
+      <article class="req">
+        <p class="ask">&ldquo;Sort findings into groups first: what blocks indexing, what sends wrong canonical signals, what is cosmetic. The first group is usually small.&rdquo;</p>
+        <p class="meta"><span class="st">Done in 1.1.0</span> r/TechSEO, 20 Dec</p>
+        <p><strong>What we did:</strong> Every report now opens with <strong>By cause</strong>: stops pages being found or indexed, mixed or wrong signals, how you show up, housekeeping. The web checker labels each problem the same way and sorts by it.</p>
+        <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/feedback.test.ts">Tests</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/local/before-report.md">sample report</a></p>
+      </article>
+      <article class="req">
+        <p class="ask">&ldquo;Check the other noindex signal before deciding which is wrong. The meta tag and the header can disagree, and Google follows the stricter one.&rdquo;</p>
+        <p class="meta"><span class="st">Done in 1.1.0</span> r/TechSEO, 20 Dec</p>
+        <p><strong>What we did:</strong> New check <a href="../guide/#check-robots.noindex-conflict"><code>robots.noindex-conflict</code></a>: the robots meta tag, googlebot meta tag and X-Robots-Tag header disagree, or robots.txt has Noindex lines (Google has ignored those since 2019). Every check now also counts a googlebot noindex and an X-Robots-Tag of none.</p>
+        <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/feedback.test.ts">Tests</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/README.md">before and after</a></p>
+      </article>
+      <article class="req">
+        <p class="ask">&ldquo;Fixing a warning is not the same as proving it hurt. A commercially meaningful fix beats clearing the most warnings.&rdquo;</p>
+        <p class="meta"><span class="st">Done in 1.1.0</span> r/webdev, 20 Dec</p>
+        <p><strong>What we did:</strong> With a Search Console export (<code>--gsc</code>), each group shows the clicks and impressions of the pages it touches, and equally serious problems are ranked by that traffic.</p>
+        <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/feedback.test.ts">Tests</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/local/before-report.md">sample report</a></p>
+      </article>
+      <article class="req">
+        <p class="ask">&ldquo;Keep documenting the bugs you find in your own crawler.&rdquo;</p>
+        <p class="meta"><span class="st">Ongoing</span> r/webdev, 20 Dec</p>
+        <p><strong>What we did:</strong> Every release lists the fixes found on real runs, and the before and after proof lists what it could not re-check instead of counting it as fixed.</p>
+        <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a></p>
+      </article>
+      </div>
     </section>
     <section id="round-1" aria-labelledby="round-1-h">
       <h2 id="round-1-h">19 December: launch day<a class="anchor" href="#round-1" aria-label="Link to this section">#</a></h2>
-      <div class="tw"><table>
-        <thead>
-          <tr><th scope="col">What you asked</th><th scope="col">Where</th><th scope="col">What we did</th><th scope="col">Status</th><th scope="col">Proof</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Severity should depend on the site. A missing canonical is not urgent on a site with no duplicate URLs.</td><td>r/TechSEO, 19 Dec</td><td><code>canonical.missing</code> is now low unless ShipSEO finds query-string copies, http or www copies, or shared titles, and it says which. A hreflang set with no self-reference went up to high.</td><td><span class="pill sev-low">Done in 1.1.0</span></td><td><a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/everyone.test.ts">Tests</a></td></tr>
-          <tr><td>Sitemap lastmod must be a W3C date, with a time zone if it has a time.</td><td>r/TechSEO, 19 Dec</td><td>New check <a href="../guide/#check-sitemap.lastmod-format"><code>sitemap.lastmod-format</code></a>.</td><td><span class="pill sev-low">Done in 1.1.0</span></td><td><a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/everyone.test.ts">Tests</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/README.md">before and after</a></td></tr>
-          <tr><td>Curly quotes pasted from a word processor break sitemaps.</td><td>r/TechSEO, 19 Dec</td><td>New check <a href="../guide/#check-sitemap.curly-quotes"><code>sitemap.curly-quotes</code></a>: high in the markup, medium inside URLs.</td><td><span class="pill sev-low">Done in 1.1.0</span></td><td><a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/everyone.test.ts">Tests</a></td></tr>
-          <tr><td>The gov.uk noindex is probably on purpose.</td><td>r/TechSEO, 19 Dec</td><td>Agreed and corrected: the sitemap is the thing to fix, not the noindex.</td><td><span class="pill sev-low">Corrected</span></td><td><a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/20-sites.md">20-site write-up</a></td></tr>
-          <tr><td>This is only for developers. Most small businesses edit their site in Wix, Squarespace, WordPress or Shopify.</td><td>r/webdev, 19 Dec</td><td>Plain-English fixes for every check, with steps for Wix, Squarespace, WordPress, Shopify, Webflow and GoDaddy. The <a href="../check/">web checker</a> asks how you edit your site and gives a tick-off to-do list; the CLI writes <code>fixes.md</code>.</td><td><span class="pill sev-low">Done in 1.1.0</span></td><td><a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/everyone.test.ts">Tests</a>, <a href="../check/">try it</a></td></tr>
-        </tbody>
-      </table></div>
+      <div class="reqs">
+      <article class="req">
+        <p class="ask">&ldquo;Severity should depend on the site. A missing canonical is not urgent on a site with no duplicate URLs.&rdquo;</p>
+        <p class="meta"><span class="st">Done in 1.1.0</span> r/TechSEO, 19 Dec</p>
+        <p><strong>What we did:</strong> <code>canonical.missing</code> is now low unless ShipSEO finds query-string copies, http or www copies, or shared titles, and it says which. A hreflang set with no self-reference went up to high.</p>
+        <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/everyone.test.ts">Tests</a></p>
+      </article>
+      <article class="req">
+        <p class="ask">&ldquo;Sitemap lastmod must be a W3C date, with a time zone if it has a time.&rdquo;</p>
+        <p class="meta"><span class="st">Done in 1.1.0</span> r/TechSEO, 19 Dec</p>
+        <p><strong>What we did:</strong> New check <a href="../guide/#check-sitemap.lastmod-format"><code>sitemap.lastmod-format</code></a>.</p>
+        <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/everyone.test.ts">Tests</a>, <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/README.md">before and after</a></p>
+      </article>
+      <article class="req">
+        <p class="ask">&ldquo;Curly quotes pasted from a word processor break sitemaps.&rdquo;</p>
+        <p class="meta"><span class="st">Done in 1.1.0</span> r/TechSEO, 19 Dec</p>
+        <p><strong>What we did:</strong> New check <a href="../guide/#check-sitemap.curly-quotes"><code>sitemap.curly-quotes</code></a>: high in the markup, medium inside URLs.</p>
+        <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/everyone.test.ts">Tests</a></p>
+      </article>
+      <article class="req">
+        <p class="ask">&ldquo;The gov.uk noindex is probably on purpose.&rdquo;</p>
+        <p class="meta"><span class="st">Corrected</span> r/TechSEO, 19 Dec</p>
+        <p><strong>What we did:</strong> Agreed and corrected: the sitemap is the thing to fix, not the noindex.</p>
+        <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/20-sites.md">20-site write-up</a></p>
+      </article>
+      <article class="req">
+        <p class="ask">&ldquo;This is only for developers. Most small businesses edit their site in Wix, Squarespace, WordPress or Shopify.&rdquo;</p>
+        <p class="meta"><span class="st">Done in 1.1.0</span> r/webdev, 19 Dec</p>
+        <p><strong>What we did:</strong> Plain-English fixes for every check, with steps for Wix, Squarespace, WordPress, Shopify, Webflow and GoDaddy. The <a href="../check/">web checker</a> asks how you edit your site and gives a tick-off to-do list; the CLI writes <code>fixes.md</code>.</p>
+        <p class="pf"><strong>Proof:</strong> <a href="https://github.com/nate-dawg-519/shipseo/blob/main/tests/everyone.test.ts">Tests</a>, <a href="../check/">try it</a></p>
+      </article>
+      </div>
     </section>
     <section id="proof" aria-labelledby="proof-h">
       <h2 id="proof-h">How we prove it<a class="anchor" href="#proof" aria-label="Link to this section">#</a></h2>

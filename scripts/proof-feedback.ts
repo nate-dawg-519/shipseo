@@ -8,6 +8,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { audit, renderReport } from "../src/index.js";
 import { diff } from "../src/diff.js";
 import { renderPlainFixes } from "../src/plain.js";
@@ -16,7 +17,7 @@ import { page, serve, type Site } from "../tests/helpers/server.js";
 const OUT = join(import.meta.dirname, "..", "docs", "proof", "feedback", "local");
 const SHOWN = "https://smith-plumbing.example";
 
-function site(origin: string, fixed: boolean): Site {
+export function site(origin: string, fixed: boolean): Site {
   const urls = ["/", "/services/", "/about/", "/contact/"];
   const lastmod = fixed ? "2026-12-01T09:00:00+00:00" : "2026-12-01T09:00:00";
   const img = fixed ? '<img src="/van.jpg" alt="Our van outside a job in Headingley" width="800" height="533">' : '<img src="/van.jpg" alt="Our van outside a job in Headingley">';
@@ -91,23 +92,25 @@ const clean = (text: string, origin: string) =>
     .replace(/127\.0\.0\.1(:\d+)?/g, "smith-plumbing.example")
     .replace(/in \d+\.\ds on \d{4}-\d\d-\d\d \d\d:\d\d UTC/g, "on 20 December 2026");
 
-const before = await run(false);
-const after = await run(true);
-// The two crawls ran on different ports: give the after crawl the before origin so the diff lines up.
-const rebased = JSON.parse(JSON.stringify(after.r).split(after.origin).join(before.origin));
-const d = diff(before.r, rebased);
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const before = await run(false);
+  const after = await run(true);
+  // The two crawls ran on different ports: give the after crawl the before origin so the diff lines up.
+  const rebased = JSON.parse(JSON.stringify(after.r).split(after.origin).join(before.origin));
+  const d = diff(before.r, rebased);
 
-mkdirSync(OUT, { recursive: true });
-writeFileSync(join(OUT, "before-report.md"), clean(renderReport(before.r), before.origin));
-writeFileSync(join(OUT, "after-report.md"), clean(renderReport(after.r), after.origin));
-writeFileSync(join(OUT, "before-fixes.md"), clean(renderPlainFixes(before.r), before.origin));
-const summary = {
-  before: before.r.findings.map((f) => `${f.id} ${f.url}`),
-  after: rebased.findings.map((f: { id: string; url: string }) => `${f.id} ${f.url}`),
-  fixed: d.fixed.map((f) => `${f.id} ${f.url}`),
-  stillOpen: d.stillOpen.map((f) => `${f.id} ${f.url}`),
-  new: d.new.map((f) => `${f.id} ${f.url}`),
-  notRechecked: d.notRechecked.map((f) => `${f.id} ${f.url}`),
-};
-writeFileSync(join(OUT, "diff.json"), clean(JSON.stringify(summary, null, 2), before.origin) + "\n");
-console.log(clean(JSON.stringify(summary, null, 2), before.origin));
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, "before-report.md"), clean(renderReport(before.r), before.origin));
+  writeFileSync(join(OUT, "after-report.md"), clean(renderReport(after.r), after.origin));
+  writeFileSync(join(OUT, "before-fixes.md"), clean(renderPlainFixes(before.r), before.origin));
+  const summary = {
+    before: before.r.findings.map((f) => `${f.id} ${f.url}`),
+    after: rebased.findings.map((f: { id: string; url: string }) => `${f.id} ${f.url}`),
+    fixed: d.fixed.map((f) => `${f.id} ${f.url}`),
+    stillOpen: d.stillOpen.map((f) => `${f.id} ${f.url}`),
+    new: d.new.map((f) => `${f.id} ${f.url}`),
+    notRechecked: d.notRechecked.map((f) => `${f.id} ${f.url}`),
+  };
+  writeFileSync(join(OUT, "diff.json"), clean(JSON.stringify(summary, null, 2), before.origin) + "\n");
+  console.log(clean(JSON.stringify(summary, null, 2), before.origin));
+}
