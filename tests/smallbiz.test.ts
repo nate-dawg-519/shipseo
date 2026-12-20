@@ -377,7 +377,7 @@ describe("lessons from the live re-run", () => {
     try {
       const moved = await audit({ url: s.origin + "/", max: 10 });
       const f = moved.findings.find((x) => x.id === "local.nap-mismatch");
-      expect(f?.evidence).toContain("postcode DL6 2LG, but the pages show TS179PP");
+      expect(f?.evidence).toContain("postcode DL6 2LG, but the pages show TS17 9PP");
     } finally {
       await s.close();
     }
@@ -394,5 +394,20 @@ describe("lessons from the live re-run", () => {
     } finally {
       await s.close();
     }
+  });
+});
+
+describe("lessons from the second live re-run", () => {
+  it("reads Get directions buttons one by one and knows GoDaddy's map", () => {
+    expect(parsePage(`<html><body><a href="tel:07772301640">07772301640</a><a href="/d">Get directions</a><a href="/p">Privacy Policy</a></body></html>`, "https://example.com/").local?.mapsLink).toBe(true);
+    expect(parsePage(`<html><body><div data-aid="CONTACT_MAP_REND"></div></body></html>`, "https://example.com/").local?.mapsLink).toBe(true);
+  });
+
+  it("ignores text only the builder's editor shows", () => {
+    expect(parsePage(`<html><body><footer><div class="sqs-blockStatus">Double-click to edit this block</div><p>Bean Co</p></footer></body></html>`, "https://example.com/").local?.lorem).toBe(false);
+  });
+
+  it("reads hours written without a weekday", () => {
+    expect(readLocal("Hours: Open today 08:00 – 17:00, By appointment only", false, false, null).hours).toBe(true);
   });
 });

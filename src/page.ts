@@ -42,7 +42,7 @@ const PHONE = /(?:\+44\s?(?:\(0\)\s?)?|\b0)(?:1\d{2,4}|2\d|3\d{2}|7\d{3}|8\d{2})
 const POSTCODE = /\b(?:GIR ?0AA|[A-PR-UWYZ](?:\d[\dA-HJKPSTUW]?|[A-HK-Y]\d[\dABEHMNPRV-Y]?) ?\d[ABD-HJLNP-UW-Z]{2})\b/g;
 const DAY = "(?:mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)";
 // "Avoid exercise for 24 hours" is aftercare, not opening hours: only "open 24 hours" and "24/7" count.
-const HOURS = new RegExp(`\\b${DAY}\\b[^.\\d]{0,30}\\d{1,2}(?:[:.]\\d{2})?\\s?(?:am|pm)?\\s?(?:-|–|to)\\s?\\d{1,2}|opening (?:hours|times)|business hours|open (?:daily|7 days|24 hours)|\\b24\\s?\\/\\s?7\\b`, "i");
+const HOURS = new RegExp(`\\b${DAY}\\b[^.\\d]{0,30}\\d{1,2}(?:[:.]\\d{2})?\\s?(?:am|pm)?\\s?(?:-|–|to)\\s?\\d{1,2}|\\b(?:hours|open(?: today| now)?)\\b[^.\\d]{0,15}\\d{1,2}[:.]\\d{2}\\s?(?:am|pm)?\\s?(?:-|–|to)\\s?\\d{1,2}|opening (?:hours|times)|business hours|open (?:daily|7 days|24 hours)|\\b24\\s?\\/\\s?7\\b`, "i");
 /** Builder placeholder text left on a live page. */
 const PLACEHOLDER = /\blorem ipsum\b|double-click (?:here )?to edit|click here to (?:add|edit) (?:your own )?text|this is a paragraph\. click|add your text here|your (?:business|company) name here/i;
 
@@ -166,9 +166,13 @@ export function parsePage(html: string, finalUrl: string): Omit<
     $("a[href], iframe[src]")
       .toArray()
       .some((el) => MAPS_LINK.test($(el).attr("href") ?? $(el).attr("src") ?? "")) ||
-    /maps\.googleapis\.com|maps\.gstatic\.com|wix-google-map|wixapps\.net\/[^"']*map|sqs-block-map|"googleMap"|google-map|map-block/i.test(html) ||
-    /\bget directions\b/i.test($("a, button").text());
+    /maps\.googleapis\.com|maps\.gstatic\.com|wix-google-map|wixapps\.net\/[^"']*map|sqs-block-map|"googleMap"|google-map|map-block|CONTACT_MAP_REND/i.test(html) ||
+    $("a, button")
+      .toArray()
+      .some((el) => /\bget directions\b/i.test($(el).text()));
   $("script, style, noscript, template, svg").remove();
+  // Text only the builder's editor shows (Squarespace's "Double-click to edit" status lines), and anything marked hidden.
+  $('.sqs-blockStatus, [hidden], [aria-hidden="true"], [style*="display:none"], [style*="display: none"]').remove();
   const bodyText = ($("main").length ? $("main") : $("body")).text().replace(/\s+/g, " ").trim();
   // Phone numbers, addresses and opening hours usually sit in the header or footer, outside <main>. Text nodes
   // are joined with spaces: builders put the postcode and the next line in neighbouring elements ("NorfolkNR8 6AF").

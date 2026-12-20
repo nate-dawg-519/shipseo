@@ -314,10 +314,14 @@ export const localChecks: Check[] = [
       // The postcode in the business markup should be one the pages show. Google's local results trust a business
       // whose name, address and phone agree everywhere; a moved shop with old markup sends people to the wrong place.
       const shown = new Set<string>();
+      const display = new Map<string, string>();
       const marked: { code: string; url: string }[] = [];
       const norm = (c: string) => c.replace(/\s+/g, "").toUpperCase();
       for (const p of htmlPages(ctx)) {
-        p.local?.postcodes.forEach((c) => shown.add(norm(c)));
+        p.local?.postcodes.forEach((c) => {
+          shown.add(norm(c));
+          if (!display.has(norm(c))) display.set(norm(c), c);
+        });
         const walk = (n: unknown) => {
           if (Array.isArray(n)) return n.forEach(walk);
           if (!n || typeof n !== "object") return;
@@ -332,7 +336,7 @@ export const localChecks: Check[] = [
       const off = marked.find((m) => !shown.has(norm(m.code)));
       if (!off) return [];
       // Any text inside the markup also lands in the page text on some builders; compare against visible postcodes only.
-      const visible = [...shown].filter((c) => !marked.some((m) => norm(m.code) === c));
+      const visible = [...shown].filter((c) => !marked.some((m) => norm(m.code) === c)).map((c) => display.get(c) ?? c);
       if (!visible.length) return [];
       return [
         finding(
