@@ -11,7 +11,7 @@ Crawled 5 pages (3 indexable) on 20 December 2026.
 - Sitemap: 4 URLs, with lastmod; 3 of 3 crawled indexable pages are listed
 - robots.txt: 1 group, 1 Sitemap line
 - AI crawlers: search agents allowed in robots.txt, training crawlers allowed, allowed at the edge; llms.txt missing
-- Hosts contacted: 127.0.0.1; nothing off-site
+- Hosts contacted: smith-plumbing.example; nothing off-site
 
 ## Deep checks
 

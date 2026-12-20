@@ -1,4 +1,4 @@
-# Your SEO to-do list for 127.0.0.1
+# Your SEO to-do list for smith-plumbing.example
 
 We could not tell which website builder your site uses, so the steps are general. If you use one, run again with --platform wix, squarespace, wordpress, shopify, webflow or godaddy.
 
@@ -78,7 +78,7 @@ Help: https://www.google.com/search?q=hide%20page%20from%20search%20engines
 ```text
 Hello,
 
-A free SEO check of 127.0.0.1 (ShipSEO) found a problem I cannot fix from my editor: your site gives Google mixed messages about hiding pages.
+A free SEO check of smith-plumbing.example (ShipSEO) found a problem I cannot fix from my editor: your site gives Google mixed messages about hiding pages.
 
 What it found: robots.txt has 1 Noindex line (Noindex: /quote/). Google has ignored these since September 2019, so those pages can still be indexed
 Affected: 2 pages, including:
@@ -110,7 +110,7 @@ Help: https://www.google.com/search?q=sitemap%20lastmod%20format
 ```text
 Hello,
 
-A free SEO check of 127.0.0.1 (ShipSEO) found a problem I cannot fix from my editor: the dates in your sitemap are in the wrong format.
+A free SEO check of smith-plumbing.example (ShipSEO) found a problem I cannot fix from my editor: the dates in your sitemap are in the wrong format.
 
 What it found: Every <lastmod> values are not in W3C Datetime format, e.g. "2026-12-01T09:00:00". Search engines ignore a lastmod they cannot read.
 Affected: https://smith-plumbing.example/sitemap.xml
@@ -139,7 +139,7 @@ Help: https://www.google.com/search?q=llms.txt
 ```text
 Hello,
 
-A free SEO check of 127.0.0.1 (ShipSEO) found a problem I cannot fix from my editor: no llms.txt file (optional).
+A free SEO check of smith-plumbing.example (ShipSEO) found a problem I cannot fix from my editor: no llms.txt file (optional).
 
 What it found: No /llms.txt (404)
 Affected: https://smith-plumbing.example/llms.txt
@@ -168,7 +168,7 @@ Help: https://www.google.com/search?q=gsc.low-ctr
 ```text
 Hello,
 
-A free SEO check of 127.0.0.1 (ShipSEO) found a problem I cannot fix from my editor: gsc.low-ctr.
+A free SEO check of smith-plumbing.example (ShipSEO) found a problem I cannot fix from my editor: gsc.low-ctr.
 
 What it found: 4.2% click-through at average position 3.2 from 9800 impressions; a plain result there usually gets about 10% (rough benchmark). Title: "Smith Plumbing: family plumbers in Leeds since 1998"
 Affected: https://smith-plumbing.example/
@@ -197,7 +197,7 @@ Help: https://www.google.com/search?q=image%20layout%20shift
 ```text
 Hello,
 
-A free SEO check of 127.0.0.1 (ShipSEO) found a problem I cannot fix from my editor: images make the page jump while it loads.
+A free SEO check of smith-plumbing.example (ShipSEO) found a problem I cannot fix from my editor: images make the page jump while it loads.
 
 What it found: 1 of 1 images have no width and height, e.g. /van.jpg
 Affected: https://smith-plumbing.example/

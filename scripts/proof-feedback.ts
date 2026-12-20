@@ -88,7 +88,7 @@ const clean = (text: string, origin: string) =>
   text
     .split(origin)
     .join(SHOWN)
-    .replace(/127\.0\.0\.1:\d+/g, "smith-plumbing.example")
+    .replace(/127\.0\.0\.1(:\d+)?/g, "smith-plumbing.example")
     .replace(/in \d+\.\ds on \d{4}-\d\d-\d\d \d\d:\d\d UTC/g, "on 20 December 2026");
 
 const before = await run(false);
