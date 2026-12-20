@@ -55,7 +55,7 @@ Then `context.crawl`: `linkTargetsChecked` against `linkTargets`, and `linkCheck
 | `verify` | What the re-crawl checks. |
 | `noindex` | `true` when the page carries noindex. Title, description and thin-content checks already skip these, and also skip copies whose canonical names another crawled page (a `?utm_` variant); structural ones (h1, canonical, links) keep them and set the flag so you can drop them in one filter. |
 
-For `links.broken-internal`, `data.broken[]` carries `cause` (`tracking-suffix`, `wrong-path`, `deleted`) and, when the crawler can tell, `suggest`: the live URL that was meant. Entries with `suggest` are mechanical repoints. Entries without are editorial: remove the link, keep the anchor text, and log the removal where the editor will see it.
+For `links.broken-internal`, `data.broken[]` carries `cause` (`tracking-suffix`, `wrong-path`, `deleted`) and, when the crawler can tell, `suggest`: the live URL that was meant. Entries with `suggest` are mechanical repoints. Entries without are editorial: remove the link, keep the anchor text, and log the removal where the editor will see it. Pages with exactly the same broken links are one finding: `data.pages` lists them, and more than one page means a shared menu, header or footer. `http.not-200` is one finding per dead page, with its http/https and www copies in `data.variants` and the pages that link to it in `data.linkedFrom`.
 
 `context.pages[]` has the full parse of every page (title, description, h1s, canonical, jsonLd, internalLinks, wordCount, framework) so you can write metadata from the page's own content without fetching again.
 

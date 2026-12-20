@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { audit, renderReport } from "../src/index.js";
 import { fetchErrorText } from "../src/crawler.js";
+import { httpChecks } from "../src/checks/http.js";
 import { LOCAL_BUSINESS_TYPES, ORGANIZATION_TYPES, SERVICE_TYPES } from "../src/checks/schema-types.js";
 import type { CrawlResult } from "../src/index.js";
 import { page, serve, type Site } from "./helpers/server.js";
@@ -125,5 +126,51 @@ describe("Shopify ProductGroup", () => {
     expect(ids(r)).not.toContain("schema.product-incomplete");
     const bare = await checkBoth({ ...group, hasVariant: [{ "@type": "Product", name: "250g" }] });
     expect(bare.findings.find((f) => f.id === "schema.product-incomplete")?.severity).toBe("medium");
+  });
+});
+
+describe("one dead page, one finding", () => {
+  /** A roofer's site: the same menu on three pages links to two project pages that no longer exist. */
+  function roofer(origin: string): Site {
+    const menu = ["/services/", "/contact/", "/project/roofing/", "/project/loft-conversions/"];
+    return {
+      "/robots.txt": { body: `User-agent: *\nAllow: /\n` },
+      "/": { body: page({ title: "Roofing and guttering in Durham | Smith Roofing", canonical: `${origin}/`, links: menu }) },
+      "/services/": { body: page({ title: "Roofing, guttering and loft conversions | Smith Roofing", canonical: `${origin}/services/`, links: menu }) },
+      "/contact/": { body: page({ title: "Contact Smith Roofing for a free quote in Durham", canonical: `${origin}/contact/`, links: [...menu, "/old-offer/"] }) },
+    };
+  }
+
+  it("rolls pages that share the same broken menu links into one finding, and keeps a page with different ones apart", async () => {
+    const s = await serve(roofer);
+    try {
+      const r = await audit({ url: s.origin + "/", max: 20 });
+      const broken = r.findings.filter((f) => f.id === "links.broken-internal");
+      expect(broken).toHaveLength(2);
+      const menu = broken.find((f) => new URL(f.url).pathname === "/");
+      expect(menu?.data?.pagesTotal).toBe(2);
+      expect((menu?.data?.pages as string[]).map((u) => new URL(u).pathname)).toEqual(["/", "/services/"]);
+      expect(menu?.evidence).toContain("same broken links are on 2 crawled pages");
+      const contact = broken.find((f) => new URL(f.url).pathname === "/contact/");
+      expect(contact?.data?.total).toBe(3);
+
+      const dead = r.findings.filter((f) => f.id === "http.not-200");
+      expect(dead.map((f) => new URL(f.url).pathname).sort()).toEqual(["/old-offer/", "/project/loft-conversions/", "/project/roofing/"]);
+      const roofing = dead.find((f) => f.url.endsWith("/project/roofing/"));
+      expect(roofing?.data?.linkedFromTotal).toBe(3);
+      expect(roofing?.evidence).toContain("3 crawled pages link to it");
+
+      // The same dead page also answering at the other scheme (a site serving both http and https) is still one finding.
+      const ctx = structuredClone(r.context);
+      const twin = ctx.pages.find((p) => p.requestedUrl.endsWith("/project/roofing/"))!;
+      ctx.pages.push({ ...twin, requestedUrl: twin.requestedUrl.replace("http://", "https://"), url: twin.url.replace("http://", "https://") });
+      const notFound = httpChecks.find((c) => c.id === "http.not-200")!.run(ctx);
+      const folded = notFound.filter((f) => f.url.includes("/project/roofing/"));
+      expect(folded).toHaveLength(1);
+      expect(folded[0].data?.variants).toHaveLength(2);
+      expect(folded[0].evidence).toContain("also answers at https://");
+    } finally {
+      await s.close();
+    }
   });
 });

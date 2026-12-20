@@ -52,7 +52,12 @@ The last row was found by reading the code, not on these twelve sites: none of t
 
 After the first two fixes, the fixed build was run again on eleven of the sites (not the rate-limited shop). Every finding was identical apart from the report's Platform line. The later fixes are covered by `tests/smallbiz.test.ts`.
 
-## Still noisy, by design for now
+## Counting each problem once
 
-- The roofer's 16 high findings describe six dead pages. Each dead page is counted at both its `http://` and `https://` address, and each page that links to them gets its own broken-links finding. Every finding is true, and the report's By cause section groups them, but the count looks worse than the problem.
-- ShipSEO always fetches the home page even when robots.txt disallows everything, so it can report the block. That is deliberate.
+The roofer's first report had 16 high findings for six dead pages. Each dead page was counted at both its `http://` and `https://` address, and each page that linked to them got its own broken-links finding. Every finding was true, but the count looked far worse than the problem.
+
+Now `http.not-200` is one finding per dead page, with its other addresses and the pages that link to it listed inside, and pages that share exactly the same broken links (a menu or footer on every page) are one broken-links finding that says to fix the shared part once. Covered by `tests/smallbiz.test.ts`.
+
+## By design
+
+ShipSEO always fetches the home page even when robots.txt disallows everything, so it can report the block.
