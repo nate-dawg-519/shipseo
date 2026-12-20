@@ -1,5 +1,9 @@
 import type { Check, Finding } from "../types.js";
 import { finding, pageFinding, htmlPages, indexablePages, isHome } from "./helpers.js";
+import { LOCAL_BUSINESS_TYPES, ORGANIZATION_TYPES, SERVICE_TYPES } from "./schema-types.js";
+
+/** "https://schema.org/Plumber" and "schema:Plumber" are the same type as "Plumber". */
+const bare = (t: string) => t.replace(/^(?:https?:\/\/schema\.org\/|schema:)/i, "");
 
 function typesIn(parsed: unknown): string[] {
   const out: string[] = [];
@@ -8,8 +12,8 @@ function typesIn(parsed: unknown): string[] {
     if (node && typeof node === "object") {
       const o = node as Record<string, unknown>;
       const t = o["@type"];
-      if (typeof t === "string") out.push(t);
-      if (Array.isArray(t)) out.push(...t.filter((x): x is string => typeof x === "string"));
+      if (typeof t === "string") out.push(bare(t));
+      if (Array.isArray(t)) out.push(...t.filter((x): x is string => typeof x === "string").map(bare));
       if (Array.isArray(o["@graph"])) walk(o["@graph"]);
     }
   };
@@ -33,15 +37,16 @@ function nodesIn(parsed: unknown): Record<string, unknown>[] {
 
 const typeList = (n: Record<string, unknown>): string[] => {
   const t = n["@type"];
-  return typeof t === "string" ? [t] : Array.isArray(t) ? t.filter((x): x is string => typeof x === "string") : [];
+  return (typeof t === "string" ? [t] : Array.isArray(t) ? t.filter((x): x is string => typeof x === "string") : []).map(bare);
 };
-const isOrg = (t: string) => /^(Organization|LocalBusiness|NewsMediaOrganization|Corporation|Person)$/.test(t) || /Business$|Store$|Organization$/.test(t);
+/** Who runs the site: any Organization or LocalBusiness subtype (Plumber, Bakery, NGO), or a Person. */
+const isOrg = (t: string) => t === "Person" || ORGANIZATION_TYPES.has(t) || LOCAL_BUSINESS_TYPES.has(t);
 const isArticle = (t: string) => /^(Article|BlogPosting|NewsArticle|TechArticle|Report|ScholarlyArticle)$/.test(t);
 const filled = (v: unknown) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length);
 const isProduct = (t: string) => t === "Product" || t === "ProductGroup" || t === "Vehicle" || t === "Car";
-const isLocalBusiness = (t: string) =>
-  t === "LocalBusiness" || (/Business$|Store$|^(Restaurant|AutoRepair|AutoDealer|Dentist|Hotel|Physician|Plumber|Electrician|HairSalon|BeautySalon|RealEstateAgent|Attorney|Notary)$/.test(t) && t !== "OnlineBusiness");
-const isService = (t: string) => t === "Service" || /Service$/.test(t);
+const isLocalBusiness = (t: string) => LOCAL_BUSINESS_TYPES.has(t);
+/** An offer of a service. ProfessionalService, LegalService and the like are LocalBusiness types, so they are not here. */
+const isService = (t: string) => SERVICE_TYPES.has(t);
 /** Types that describe something on sale or bookable: a page carrying any of them has its offer marked up. */
 const isCommercial = (t: string) =>
   isProduct(t) || isLocalBusiness(t) || isService(t) ||
@@ -105,7 +110,7 @@ export const schemaChecks: Check[] = [
       const home = htmlPages(ctx).find((p) => isHome(p.url, ctx.origin));
       if (!home) return [];
       const types = home.jsonLd.flatMap((b) => typesIn(b.parsed));
-      if (types.some((t) => /^(Organization|WebSite|LocalBusiness|NewsMediaOrganization|Corporation|Person)$/.test(t) || /Business$|Store$|Organization$/.test(t))) return [];
+      if (types.some((t) => t === "WebSite" || isOrg(t))) return [];
       return [
         finding(
           "schema.home-missing-org",
