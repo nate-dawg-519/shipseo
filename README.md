@@ -13,6 +13,7 @@ Free, open source technical SEO that fixes your site in its own repository, re-c
 [![Node](https://img.shields.io/badge/node-%E2%89%A522-1c7440)](https://nodejs.org/)
 [![Licence](https://img.shields.io/github/license/nate-dawg-519/shipseo?color=1c7440&label=licence)](LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nate-dawg-519/shipseo/badge)](https://scorecard.dev/viewer/?uri=github.com/nate-dawg-519/shipseo)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18411/badge)](https://www.bestpractices.dev/projects/18411)
 [![Security](https://github.com/nate-dawg-519/shipseo/actions/workflows/security.yml/badge.svg)](https://nate-dawg-519.github.io/shipseo/security/)
 [![Checks](https://img.shields.io/badge/checks-50%20tested-1c7440)](https://nate-dawg-519.github.io/shipseo/guide/#checks)
 [![Buy me a coffee](https://img.shields.io/badge/buy%20me%20a-coffee-1c7440)](https://ko-fi.com/shipseo)

@@ -5,10 +5,10 @@ The [Scorecard badge](https://scorecard.dev/viewer/?uri=github.com/nate-dawg-519
 | Check | Score | What happens next | Who |
 |---|---|---|---|
 | Signed-Releases | ? | Fixed in the release workflow. Scores from the next release (1.1.0) | Automatic |
-| Branch-Protection | ? | Move `main` to a repository ruleset, which Scorecard can read | Maintainer, 5 minutes |
-| CII-Best-Practices | 0 | Fill in the OpenSSF Best Practices form with the answers below | Maintainer, 30 minutes |
+| Branch-Protection | ? | Done 20 December: `main` now has the "Protect main" ruleset, which Scorecard can read | Done |
+| CII-Best-Practices | 0 | Done 20 December: [passing badge](https://www.bestpractices.dev/projects/18411), using the answers below | Done |
 | SAST | 7 | Already done. Rises on its own as new pull requests merge | Automatic |
-| Code-Review | 0 | Needs a second human reviewer. See [Code review and contributors](#code-review-and-contributors) | Maintainer and helpers |
+| Code-Review | 0 | Needs a second human reviewer. See [Code review and contributors](#code-review-and-contributors). Good first issues #24 to #28 are open | Maintainer and helpers |
 | Contributors | 3 | Needs people from other organisations to land changes | Community |
 | Maintained | 0 | The repository is under 90 days old. Scorecard ignores activity until then | Time (from 23 January 2027) |
 
@@ -26,7 +26,9 @@ Nothing to do by hand. Push the `v1.1.0` tag as usual ([RELEASE.md](RELEASE.md))
 
 ## Branch-Protection
 
-`main` already has classic branch protection (CI on Node 22, 24 and 26 must pass, no force pushes, no deletion). Scorecard shows `?` because the token its workflow runs with is not allowed to read classic branch protection settings. Repository rulesets are readable with that token, so moving the same rules into a ruleset turns `?` into a real score, with no extra secret to store.
+Done on 20 December (ruleset "Protect main"). The steps are kept here for reference.
+
+`main` already had classic branch protection (CI on Node 22, 24 and 26 must pass, no force pushes, no deletion). Scorecard shows `?` because the token its workflow runs with is not allowed to read classic branch protection settings. Repository rulesets are readable with that token, so moving the same rules into a ruleset turns `?` into a real score, with no extra secret to store.
 
 The ruleset below suits a solo maintainer who merges his own pull requests: every change goes through a pull request and green CI, and nobody, including the owner, can force push or delete `main`. It does not require an approving review, because nobody else can give one yet; that part of the score waits for a second reviewer (see below).
 
@@ -59,6 +61,8 @@ The GitHub mobile app has no repository settings, so use the website:
 Raise **Required approvals** to `1` and tick **Require review from Code Owners**. That lifts Branch-Protection to about 8 or 9 out of 10. Only do this once someone else can approve, or you will not be able to merge.
 
 ## CII-Best-Practices (OpenSSF Best Practices badge)
+
+Done on 20 December: ShipSEO is [project 18411](https://www.bestpractices.dev/projects/18411) and has the passing badge. Keep the answers true as the project changes; the steps below are kept for reference.
 
 1. Go to **[bestpractices.dev](https://www.bestpractices.dev/en)**, click **Get Your Badge Now**, and sign in with GitHub.
 2. Choose **nate-dawg-519/shipseo** and submit. The site fills in a lot automatically.
@@ -161,7 +165,7 @@ A few answers are about you personally (for example whether you know secure desi
 Code-Review counts how many recent changes were approved by someone other than their author. Contributors counts people from different organisations who have landed commits. Neither can be faked honestly, and neither should be. Realistic ways to raise them:
 
 1. **Ask one trusted person to review.** A friend or colleague who can read TypeScript or HTML. Add them under Settings, Collaborators with Write access (or Triage if they should only comment), and to `.github/CODEOWNERS`. Each pull request they approve before merging counts. Even approving the small ones helps.
-2. **Good first issues.** The `good first issue` and `help wanted` labels exist but no issues use them yet. Drafts are below; open the ones you like.
+2. **Good first issues.** Issues #24 to #28 were opened from the drafts below on 20 December.
 3. **Say it in launch posts.** One line such as "Looking for people to review pull requests or add framework notes" in the Reddit replies and the README brings in first contributors.
 4. **Thank people publicly.** A contributors line in the changelog and release notes for every outside change.
 5. **Reply to every outside pull request within a few days.** Quick, kind first reviews are what turns one-off contributors into regular ones.
