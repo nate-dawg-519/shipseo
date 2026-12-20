@@ -46,4 +46,23 @@ The before report also shows the impact column at work: `links.broken-internal` 
 
 ## 3. Live sites
 
-Run from a Mac with the same build, because the cloud machine that builds ShipSEO cannot reach live sites. Results are added below with the date.
+Run on 20 December 2026 at 13:56 UTC from a Mac, with the 1.1.0 build (58 checks), because the cloud machine that builds ShipSEO cannot reach live sites. Read-only crawls, 150 pages at most each, no Search Console data. Reports and to-do lists are in [live/](live/).
+
+| Site | Pages | Findings | By cause (checks per group) | First group |
+|---|---:|---:|---|---|
+| [GOV.UK](live/govuk/report.md) | 150 of 407,061 in the sitemap | 400 | 2 / 5 / 6 / 4 | `http.not-200` (1 page), `html.thin-server-html` (12 pages) |
+| [11ty.dev](live/11ty/report.md) | 150 | 461 | 2 / 7 / 9 / 3 | `links.broken-internal` (1 page), `html.thin-server-html` (2 pages) |
+| [blinkedpuzzles.com](live/blinked/report.md) | 125 | 145, all low | 1 / 1 / 1 / 2 | `html.thin-server-html` (template: /daily/, 18 of 18 pages) |
+| [futuretechnologyhq.com](live/ft/report.md) | 150 | 1 | 1 / 0 / 0 / 0 | `html.thin-server-html` (1 page) |
+| [ShipSEO's own site](live/shipseo/report.md) | 4 | 3 | 0 / 1 / 1 / 1 | nothing stops indexing |
+
+Groups: stops indexing / mixed signals / how you show up / housekeeping.
+
+What this shows:
+
+- **The first group really is short.** Across 579 pages and 1,010 findings, the "stops pages being found or indexed" group never held more than two checks. That is the point the r/TechSEO comment made, now measured.
+- **GOV.UK's tribunal noindex lands in the right place.** The 24 employment tribunal decision pages are noindexed on purpose and listed in the sitemap. After the first round of feedback we agreed the noindex is intended and the sitemap is the bug. The report now puts `robots.noindex-in-sitemap` under *Mixed or wrong signals*, not under *Stops indexing*, which is exactly that reading.
+- **`robots.noindex-conflict` stayed quiet on all five sites, and that is correct.** We checked the headers by hand: none of the GOV.UK tribunal pages sends an `X-Robots-Tag` header, and the decision pages carry a single `noindex, nofollow` meta tag. There is no conflict to find. The check firing is proven by the tests and the local run above; a live site with a real conflict will be added here when one turns up.
+- **No crashes, no off-site requests**, same as the 20-site run.
+
+One note on the run: a second GOV.UK crawl was started from `/employment-tribunal-decisions`, but ShipSEO samples the whole sitemap from the site root, so it crawled almost the same 150 pages as the first and is [kept for the record](live/govuk-tribunals/report.md) rather than counted twice. ShipSEO has no "this section only" option yet; that is noted as a follow-up. The two GOV.UK `before.json` files (51 MB each) were left out; re-running the command rebuilds them.

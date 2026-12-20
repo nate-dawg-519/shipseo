@@ -135,7 +135,7 @@
       <ol>
         <li><strong>Automated tests.</strong> Each new check has a test site that makes it fire and one that keeps it quiet. They run on Node 22, 24 and 26 on every change, and a change cannot reach <code>main</code> unless they pass.</li>
         <li><strong>A local before and after.</strong> A small test site with a problem in every group, crawled, fixed, then crawled again. <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/README.md">Read the run</a>: 7 of 8 planted problems fixed, and the eighth (a page that no longer exists) marked as not re-checked rather than claimed.</li>
-        <li><strong>Real, live sites.</strong> The same build run against sites people know, recorded with the date. Results go in the same write-up.</li>
+        <li><strong>Real, live sites.</strong> The same build run against GOV.UK, 11ty.dev and three of our own sites on 20 December: 579 pages, 1,010 findings, and the "stops indexing" group never held more than two checks. GOV.UK's intended tribunal noindex now lands under mixed signals, not blockers. <a href="https://github.com/nate-dawg-519/shipseo/blob/main/docs/proof/feedback/README.md#3-live-sites">See the live runs</a>.</li>
       </ol>
     </section>
     <section id="ask" aria-labelledby="ask-h">
