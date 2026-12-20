@@ -12,6 +12,17 @@ ShipSEO for everyone, not only developers, from launch feedback: most small busi
 - Severity by context. `canonical.missing` is low when the site shows no parameter URLs, no http or www copy answering without a redirect, and no shared titles; medium otherwise, with the reason in the evidence. `hreflang.no-self` is now high: without a self-reference the whole set can be ignored.
 - Two new checks (52 in all): `sitemap.lastmod-format` (low) flags lastmod values that are not W3C Datetime, such as a time with no time zone; `sitemap.curly-quotes` (high in the markup, medium in URLs) flags curly quotes that a word processor put in the sitemap. `SitemapInfo.quality` records both.
 - The gov.uk line in [docs/proof/20-sites.md](docs/proof/20-sites.md) is corrected: the noindex on tribunal decisions is almost certainly intended, so the sitemap is the thing to fix.
+- Five new checks for the pages that sell (57 in all), listed below.
+
+Five checks for the pages that sell:
+
+- `schema.product-incomplete`: Product markup without name, image, or an Offer with price, priceCurrency and availability (or a real review or rating). Medium when the page is not eligible for product rich results.
+- `schema.localbusiness-incomplete`: LocalBusiness-type markup without name or address (needed for local results), or without phone, opening hours or url.
+- `schema.service-incomplete`: Service markup that does not say what, by whom (provider) or where (areaServed).
+- `schema.offer-unmarked`: a page that shows a price and a short buy, book or quote button or link, with no Product, Offer, Service or similar markup. Headline links that merely contain "book a" do not count.
+- `schema.page-missing`: an indexable page (not the home page) with no structured data at all.
+
+The report now lists checks with nothing to look at (no articles, no products, no services, no home Organization) under "Nothing to check" instead of counting them as passed.
 
 Security hardening, with a public [security page](https://nate-dawg-519.github.io/shipseo/security/) that links each claim to its evidence. The security work changes no checks or findings.
 

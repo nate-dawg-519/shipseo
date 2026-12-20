@@ -63,6 +63,11 @@ const LABELS: Record<string, string> = {
   "schema.article-incomplete": "Articles carry headline, dates and author",
   "ai.llms-txt-missing": "llms.txt present",
   "ai.llms-txt-thin": "llms.txt has an H1 and links",
+  "schema.product-incomplete": "Products carry name, image and an Offer with price, currency and stock",
+  "schema.localbusiness-incomplete": "Local businesses carry name, address, phone and opening hours",
+  "schema.service-incomplete": "Services say what, by whom and where",
+  "schema.offer-unmarked": "Pages with a price and a buy or book action have Product, Offer or Service markup",
+  "schema.page-missing": "Every indexable page has structured data",
 };
 
 export function summarise(findings: Finding[], ctx: SiteContext, durationMs: number): CrawlResult["summary"] {
@@ -352,13 +357,22 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
 
   // Passed
   const fired = new Set(byId.keys());
-  const passed = allChecks.map((c) => c.id).filter((id) => !fired.has(id));
+  const quiet = allChecks.filter((c) => !fired.has(c.id));
+  // A check with nothing to look at (no products, no articles) has not passed; say so instead.
+  const idle = quiet.filter((c) => c.applies && !c.applies(ctx)).map((c) => c.id);
+  const passed = quiet.map((c) => c.id).filter((id) => !idle.includes(id));
   L.push("## Passed");
   L.push("");
   L.push(`${passed.length} of ${allChecks.length} checks found nothing:`);
   L.push("");
   for (const id of passed) L.push(`- ${LABELS[id] ?? id}`);
   L.push("");
+  if (idle.length) {
+    L.push(`Nothing to check for ${idle.length} more, because the site has none of what they look at:`);
+    L.push("");
+    for (const id of idle) L.push(`- ${LABELS[id] ?? id}`);
+    L.push("");
+  }
 
   // Severity table
   L.push("## Counts");

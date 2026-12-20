@@ -110,9 +110,16 @@ export function parsePage(html: string, finalUrl: string): Omit<
   const platform = detectPlatform(html, generator);
   const seoPlugin = platform === "wordpress" ? detectSeoPlugin(html) : null;
 
+  // Selling signals, read before scripts go: a clickable buy, book or quote action, and a price in the visible text.
+  // The control's whole label must be a short action ("Add to basket", "Book now"), so a headline link such as "how to book a payload" is not one.
+  const BUY = /^(add to (cart|basket|bag)|buy( it)? now|buy|order( now)?|book( now| online| a \w+| an \w+| your \w+)?|get a quote|request a quote|get a free quote|checkout|reserve( now)?)$/i;
+  const buy = $("a, button, input[type=submit], input[type=button]")
+    .toArray()
+    .some((el) => BUY.test(($(el).text() || $(el).attr("value") || $(el).attr("aria-label") || "").replace(/\s+/g, " ").trim().replace(/[.!→›»]+$/, "").trim()));
   $("script, style, noscript, template, svg").remove();
   const bodyText = ($("main").length ? $("main") : $("body")).text().replace(/\s+/g, " ").trim();
   const wordCount = bodyText ? bodyText.split(" ").length : 0;
+  const price = /(?:[£$€]\s?\d[\d,]*(?:\.\d{2})?|\b\d[\d,]*(?:\.\d{2})?\s?(?:GBP|USD|EUR)\b)/.test(bodyText);
 
   return {
     title: text("head > title") ?? text("title"),
@@ -140,6 +147,7 @@ export function parsePage(html: string, finalUrl: string): Omit<
     imagesMissingDimensions: missingDimensions,
     hreflang,
     wordCount,
+    commerce: { price, buy },
     generator,
     framework,
     platform,

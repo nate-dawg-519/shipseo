@@ -100,7 +100,7 @@
           "name": "Do I need API keys or a paid SEO tool?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. The 52 checks only talk to your own site. No Search Console, no Ahrefs, no headless browser, so it runs anywhere Node does, including a Raspberry Pi. If you want Core Web Vitals, rankings or AI citations as well, shipseo connect shows which providers it can use with a key you hold, what each costs, and lets you cap the spend per run."
+            "text": "No. The 57 checks only talk to your own site. No Search Console, no Ahrefs, no headless browser, so it runs anywhere Node does, including a Raspberry Pi. If you want Core Web Vitals, rankings or AI citations as well, shipseo connect shows which providers it can use with a key you hold, what each costs, and lets you cap the spend per run."
           }
         },
         {
@@ -610,7 +610,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
 <section class="sec" id="checks" aria-labelledby="checks-h">
   <div class="wrap split">
     <div>
-      <h2 id="checks-h">52 checks, each one tested</h2>
+      <h2 id="checks-h">57 checks, each one tested</h2>
       <p class="intro">Every check has a test site that makes it fire and a clean one that keeps it quiet. Each finding says what was seen, how to fix it, and how the re-crawl will confirm it.</p>
     </div>
     <div>
@@ -621,7 +621,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
         <div><dt>Canonicals <small>3</small></dt><dd>Missing or relative canonicals, and the ones that matter: loops, broken targets, and sitemap pages that point elsewhere.</dd></div>
         <div><dt>Redirects <small>4</small></dt><dd>Dead pages, redirect chains, mixed http and https, and www or http addresses that take more than one hop to reach you.</dd></div>
         <div><dt>AI search <small>8</small></dt><dd>AI search agents and training crawlers blocked in robots.txt, pages open to Google but closed to AI agents, crawlers blocked by your CDN while robots.txt says yes, nosnippet tags that keep pages out of AI Overviews, long pages with no sections to quote, and a missing or empty llms.txt.</dd></div>
-        <div><dt>Structured data <small>5</small></dt><dd>JSON-LD that doesn't parse or has no context. No Organization or WebSite markup on the home page, or no sameAs linking it to your other profiles. Articles without a headline, dates or author.</dd></div>
+        <div><dt>Structured data <small>10</small></dt><dd>JSON-LD that doesn't parse or has no context. No Organization or WebSite markup on the home page, or no sameAs linking it to your other profiles. Articles without a headline, dates or author. Product, local business and service markup missing what search needs (price, stock, address), pages that show a price and a buy or book button with no product markup, and pages with no structured data at all.</dd></div>
         <div><dt>Sharing <small>2</small></dt><dd>Missing Open Graph tags, and share images that return 404 so links show up blank.</dd></div>
         <div><dt>Page basics <small>7</small></dt><dd>Missing or doubled h1, language, mobile viewport, pages that render their content in the browser only, images without alt text or without width and height.</dd></div>
         <div><dt>International <small>4</small></dt><dd>hreflang codes that are not real codes (en-UK), sets that leave out the page itself, links that do not point back, and alternates that 404. Only on sites that use hreflang.</dd></div>
@@ -705,7 +705,7 @@ cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</
       <details><summary>Will it rewrite my content?</summary><p>No. It changes titles, descriptions, canonicals, robots rules, sitemaps, redirects, structured data, alt text, share tags and llms.txt. Your articles and page copy stay as they are unless you ask.</p></details>
       <details><summary>What stops it making things worse?</summary><p>Each finding is marked safe or not. Safe means adding something missing or repointing something broken. By default only safe fixes are made; anything that changes an existing value goes in the pull request as a recommendation for you to decide. And nothing is opened until a fresh crawl of your build shows the problem gone and nothing new broken.</p></details>
       <details><summary>Which frameworks does it understand?</summary><p>Next.js, Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom build scripts. WordPress sites get a report with the exact fixes, since the settings live in the database rather than a repository.</p></details>
-      <details><summary>Do I need API keys or a paid SEO tool?</summary><p>No. The 52 checks only talk to your own site. No Search Console, no Ahrefs, no headless browser, so it runs anywhere Node does, including a Raspberry Pi. If you want Core Web Vitals, rankings or AI citations as well, <code>shipseo connect</code> shows which providers it can use with a key you hold, what each costs, and lets you cap the spend per run.</p></details>
+      <details><summary>Do I need API keys or a paid SEO tool?</summary><p>No. The 57 checks only talk to your own site. No Search Console, no Ahrefs, no headless browser, so it runs anywhere Node does, including a Raspberry Pi. If you want Core Web Vitals, rankings or AI citations as well, <code>shipseo connect</code> shows which providers it can use with a key you hold, what each costs, and lets you cap the spend per run.</p></details>
       <details><summary>Where does my data go?</summary><p>Nowhere. Every request the crawler makes goes through an allowlist of your site, your local build and any provider you connected; anything else is refused before it is sent, and the report lists the hosts contacted. No telemetry, no account. Keys are scrubbed from every report and log. When you run the skills inside an AI coding agent, that agent sends the results to its model provider as part of your session, as it does with everything else in the session; the CLI on its own sends nothing.</p></details>
       <details><summary>What if my site is too big to crawl in one go?</summary><p>It tells you. If the crawl stops at its page limit, the report says how many pages were left, so a partial crawl is never presented as the whole site. Raise the limit with <code>--max</code>.</p></details>
       <details><summary>Can I run the crawler in CI?</summary><p>Yes, that is Watch mode. The GitHub Action checks the URL on every pull request, comments the diff since the baseline in <code>shipseo/before.json</code>, and fails the job on new findings at or above the severity you set. <code>shipseo init https://your-site.com</code> writes the workflow and a <code>.shipseo.json</code> of defaults into the repo. Elsewhere, <code>shipseo check --json</code> and <code>shipseo diff</code> do the same job by hand.</p></details>

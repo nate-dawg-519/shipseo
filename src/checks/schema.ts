@@ -38,6 +38,17 @@ const typeList = (n: Record<string, unknown>): string[] => {
 const isOrg = (t: string) => /^(Organization|LocalBusiness|NewsMediaOrganization|Corporation|Person)$/.test(t) || /Business$|Store$|Organization$/.test(t);
 const isArticle = (t: string) => /^(Article|BlogPosting|NewsArticle|TechArticle|Report|ScholarlyArticle)$/.test(t);
 const filled = (v: unknown) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length);
+const isProduct = (t: string) => t === "Product" || t === "ProductGroup" || t === "Vehicle" || t === "Car";
+const isLocalBusiness = (t: string) =>
+  t === "LocalBusiness" || (/Business$|Store$|^(Restaurant|AutoRepair|AutoDealer|Dentist|Hotel|Physician|Plumber|Electrician|HairSalon|BeautySalon|RealEstateAgent|Attorney|Notary)$/.test(t) && t !== "OnlineBusiness");
+const isService = (t: string) => t === "Service" || /Service$/.test(t);
+/** Types that describe something on sale or bookable: a page carrying any of them has its offer marked up. */
+const isCommercial = (t: string) =>
+  isProduct(t) || isLocalBusiness(t) || isService(t) ||
+  /^(Offer|AggregateOffer|Event|Course|Book|Trip|SoftwareApplication|WebApplication|MobileApplication|VideoGame|Menu)$/.test(t);
+const nodesOf = (p: { jsonLd: { parsed: unknown }[] }) => p.jsonLd.flatMap((b) => nodesIn(b.parsed));
+const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
+const anyPage = (ctx: Parameters<Check["run"]>[0], is: (t: string) => boolean) => htmlPages(ctx).some((p) => nodesOf(p).some((n) => typeList(n).some(is)));
 
 export const schemaChecks: Check[] = [
   {
@@ -114,6 +125,10 @@ export const schemaChecks: Check[] = [
   },
   {
     id: "schema.org-no-sameas",
+    applies: (ctx) => {
+      const home = htmlPages(ctx).find((p) => isHome(p.url, ctx.origin));
+      return !!home && nodesOf(home).some((n) => typeList(n).some(isOrg));
+    },
     run(ctx) {
       const home = htmlPages(ctx).find((p) => isHome(p.url, ctx.origin));
       if (!home) return [];
@@ -139,6 +154,7 @@ export const schemaChecks: Check[] = [
   },
   {
     id: "schema.article-incomplete",
+    applies: (ctx) => anyPage(ctx, isArticle),
     run(ctx) {
       const out: Finding[] = [];
       for (const p of indexablePages(ctx)) {
@@ -163,6 +179,161 @@ export const schemaChecks: Check[] = [
             ),
           );
         }
+      }
+      return out;
+    },
+  },
+  {
+    id: "schema.product-incomplete",
+    applies: (ctx) => anyPage(ctx, isProduct),
+    run(ctx) {
+      const out: Finding[] = [];
+      for (const p of indexablePages(ctx)) {
+        const product = nodesOf(p).find((n) => typeList(n).some(isProduct));
+        if (!product) continue;
+        const missing: string[] = [];
+        if (!filled(product.name)) missing.push("name");
+        const offers = asList(product.offers).filter((o): o is Record<string, unknown> => !!o && typeof o === "object");
+        if (!offers.length && !filled(product.review) && !filled(product.aggregateRating)) missing.push("offers, review or aggregateRating (one is required)");
+        for (const o of offers.slice(0, 1)) {
+          const spec = (o.priceSpecification ?? {}) as Record<string, unknown>;
+          if (!filled(o.price) && !filled(o.lowPrice) && !filled(spec.price)) missing.push("offers.price");
+          if (!filled(o.priceCurrency) && !filled(spec.priceCurrency)) missing.push("offers.priceCurrency");
+          if (!filled(o.availability)) missing.push("offers.availability");
+        }
+        if (!filled(product.image)) missing.push("image");
+        if (!missing.length) continue;
+        const ineligible = missing.some((m) => m === "name" || m.startsWith("offers, review") || m === "offers.price" || m === "offers.priceCurrency");
+        out.push(
+          pageFinding(
+            p,
+            "schema.product-incomplete",
+            ineligible ? "medium" : "low",
+            `${typeList(product).join(", ")} structured data is missing ${missing.join(", ")}${ineligible ? ": the page is not eligible for product rich results (price, stock and ratings in search)" : ""}`,
+            {
+              kind: "schema",
+              recipe:
+                "Fill the missing properties from what the page already shows: name from the h1, image from the main product photo, offers as an Offer with price (a number, no currency symbol), priceCurrency (ISO 4217, e.g. GBP), availability (https://schema.org/InStock or OutOfStock) and url. Add aggregateRating or review only from real reviews shown on the page; never invent them.",
+              safe: true,
+            },
+            "Re-crawl: the Product node has name, image and an Offer with price, priceCurrency and availability",
+            { missing, types: typeList(product) },
+          ),
+        );
+      }
+      return out;
+    },
+  },
+  {
+    id: "schema.localbusiness-incomplete",
+    applies: (ctx) => anyPage(ctx, isLocalBusiness),
+    run(ctx) {
+      const out: Finding[] = [];
+      for (const p of indexablePages(ctx)) {
+        const biz = nodesOf(p).find((n) => typeList(n).some(isLocalBusiness));
+        if (!biz) continue;
+        const missing = ["name", "address", "telephone", "openingHoursSpecification", "url"].filter(
+          (k) => !filled(biz[k]) && !(k === "openingHoursSpecification" && filled(biz.openingHours)),
+        );
+        if (!missing.length) continue;
+        const ineligible = missing.includes("name") || missing.includes("address");
+        out.push(
+          pageFinding(
+            p,
+            "schema.localbusiness-incomplete",
+            ineligible ? "medium" : "low",
+            `${typeList(biz).join(", ")} structured data is missing ${missing.join(", ")}${ineligible ? ": without name and address Google cannot use it for local results" : ""}`,
+            {
+              kind: "schema",
+              recipe:
+                "Fill from the contact page and footer: name, address as a PostalAddress (streetAddress, addressLocality, postalCode, addressCountry), telephone in international format, openingHoursSpecification from the opening hours shown, url of the site. Use the most specific type (AutoRepair, Dentist, Store). Leave out anything the site does not state.",
+              safe: true,
+            },
+            "Re-crawl: the LocalBusiness node has name, address, telephone, opening hours and url",
+            { missing, types: typeList(biz) },
+          ),
+        );
+      }
+      return out;
+    },
+  },
+  {
+    id: "schema.service-incomplete",
+    applies: (ctx) => anyPage(ctx, isService),
+    run(ctx) {
+      const out: Finding[] = [];
+      for (const p of indexablePages(ctx)) {
+        const svc = nodesOf(p).find((n) => typeList(n).some(isService));
+        if (!svc) continue;
+        const missing = ["name", "description", "provider", "areaServed"].filter((k) => !filled(svc[k]));
+        if (!missing.length) continue;
+        out.push(
+          pageFinding(
+            p,
+            "schema.service-incomplete",
+            "low",
+            `${typeList(svc).join(", ")} structured data is missing ${missing.join(", ")}: search and answer engines cannot tell what is offered, by whom or where`,
+            {
+              kind: "schema",
+              recipe:
+                "Fill from the page: name and description of the service as the page states them, provider as a reference to the site's Organization or LocalBusiness (@id), areaServed as the places the page says it covers, and offers with price and priceCurrency where a price is shown. Google shows no special result for Service, so this helps understanding, not appearance.",
+              safe: true,
+            },
+            "Re-crawl: the Service node has name, description, provider and areaServed",
+            { missing, types: typeList(svc) },
+          ),
+        );
+      }
+      return out;
+    },
+  },
+  {
+    id: "schema.offer-unmarked",
+    run(ctx) {
+      const out: Finding[] = [];
+      for (const p of indexablePages(ctx)) {
+        if (isHome(p.url, ctx.origin) || !p.commerce?.price || !p.commerce.buy) continue;
+        if (nodesOf(p).some((n) => typeList(n).some(isCommercial))) continue;
+        out.push(
+          pageFinding(
+            p,
+            "schema.offer-unmarked",
+            "medium",
+            "The page shows a price and a buy, book or quote action, but has no Product, Offer or Service structured data",
+            {
+              kind: "schema",
+              recipe:
+                "Add JSON-LD for what the page sells: Product with an Offer (price, priceCurrency, availability) for goods, Service with provider and offers for a service, or LocalBusiness for a place. Take every value from the page itself; leave out what it does not show.",
+              safe: true,
+            },
+            "Re-crawl: the page carries Product, Offer, Service or LocalBusiness structured data",
+          ),
+        );
+      }
+      return out;
+    },
+  },
+  {
+    id: "schema.page-missing",
+    run(ctx) {
+      const out: Finding[] = [];
+      for (const p of indexablePages(ctx)) {
+        if (isHome(p.url, ctx.origin) || p.jsonLd.length) continue;
+        out.push(
+          pageFinding(
+            p,
+            "schema.page-missing",
+            "low",
+            "Indexable page has no structured data at all",
+            {
+              kind: "schema",
+              recipe:
+                "Add JSON-LD in the page template for what the page is: Product or Service for something on sale, SoftwareApplication or WebApplication for a tool or game, Article for a post, plus BreadcrumbList from the page's path. Only values the page shows; when the right type is unclear, ask the owner.",
+              safe: true,
+            },
+            "Re-crawl: the page has at least one JSON-LD block",
+          ),
+        );
       }
       return out;
     },

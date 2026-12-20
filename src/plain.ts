@@ -500,6 +500,52 @@ const GUIDES: Record<string, PlainGuide> = {
     platforms: { wordpress: { steps: ["Check your theme shows author and date, and in Yoast SEO make sure posts are set as articles (Settings > Content types > Posts)."], who: "you" } },
     search: "blog post author date",
   },
+  "schema.product-incomplete": {
+    title: "Product pages are missing price, stock or photo details for Google",
+    why: "Without a price, currency and stock status in the page's product details, Google cannot show price and availability under your listing.",
+    who: "you",
+    steps: [
+      "For each product listed, make sure it has a price, a main photo and a stock status set in your shop settings.",
+      "If your shop builder already fills these in and the check still fails, your theme or a plugin is writing incomplete product details: ask your web designer or the theme's support.",
+    ],
+    platforms: {
+      shopify: { steps: ["Check each product has a price, an image and inventory tracking in Products. Most themes write the details from these; if the check still fails, ask the theme's developer."], who: "you" },
+      wordpress: { steps: ["In WooCommerce, check each product has a regular price, a product image and a stock status. If the check still fails, your SEO plugin's product settings or the theme is the place to look."], who: "you" },
+    },
+    search: "product structured data price availability",
+  },
+  "schema.localbusiness-incomplete": {
+    title: "Your business details for Google are missing an address, phone or opening hours",
+    why: "Google uses these details for local results and maps; without a name and address it cannot use them at all.",
+    who: "you",
+    steps: ["Fill in your business name, full address, phone number and opening hours in your site's business settings, exactly as they appear on your contact page."],
+    platforms: BUSINESS,
+    search: "business information address opening hours",
+  },
+  "schema.service-incomplete": {
+    title: "Your service pages do not say clearly what you offer, who you are or where",
+    why: "Search engines and AI assistants match services to people by what, who and where; missing pieces make that harder.",
+    who: "developer",
+    steps: ["Ask your web designer to complete the service details on these pages: the service name, a short description, your business as the provider, and the areas you cover."],
+    search: "service structured data",
+  },
+  "schema.offer-unmarked": {
+    title: "Pages that sell something have no product details for Google",
+    why: "These pages show a price and a buy or book button, but nothing tells search engines what is for sale, so they cannot show price or stock in results.",
+    who: "developer",
+    steps: [
+      "If these are products in your shop, check they are set up as products in the shop section, not as ordinary pages.",
+      "Otherwise ask your web designer to add product or service details (name, price, currency, availability) to these pages.",
+    ],
+    search: "add product structured data to page",
+  },
+  "schema.page-missing": {
+    title: "Some pages have no extra details for search engines",
+    why: "Structured details tell search engines and AI assistants what a page is (a product, a service, an article); pages without them are understood less well.",
+    who: "developer",
+    steps: ["Ask your web designer to add structured details to the page templates listed, starting with the pages that sell or explain what you do."],
+    search: "structured data",
+  },
   "og.missing": {
     title: "Pages have no preview for social media",
     why: "When someone shares your page on Facebook, WhatsApp or LinkedIn, it shows without a picture or proper title.",

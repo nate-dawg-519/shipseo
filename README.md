@@ -259,7 +259,7 @@ cp -r skills/* ~/.claude/skills/
 
 ## What it checks
 
-**52 checks, each with a test site that makes it fire and a clean one that keeps it quiet.** Every check only talks to your own site.
+**57 checks, each with a test site that makes it fire and a clean one that keeps it quiet.** Every check only talks to your own site.
 
 | Area | What it catches |
 |---|---|
@@ -274,11 +274,11 @@ cp -r skills/* ~/.claude/skills/
 | **International** | hreflang codes, self-reference, reciprocity and dead alternates (only on sites that use hreflang) |
 
 <details>
-<summary><b>All 52 check ids</b></summary>
+<summary><b>All 57 check ids</b></summary>
 
 <br>
 
-`http.not-200` `http.redirect-chain` `http.mixed-host` `http.origin-redirect` `title.missing` `title.duplicate` `title.length` `title.generic` `meta.description.missing` `meta.description.duplicate` `meta.description.length` `h1.missing` `h1.multiple` `canonical.missing` `canonical.relative` `canonical.mismatch` `robots.noindex-in-sitemap` `robots.blocked-in-sitemap` `robots.no-sitemap-directive` `robots.sitemap-404` `sitemap.missing` `sitemap.invalid` `sitemap.no-lastmod` `sitemap.orphan` `sitemap.lastmod-format` `sitemap.curly-quotes` `links.broken-internal` `links.redirected-internal` `schema.invalid-json` `schema.missing-context` `schema.home-missing-org` `og.missing` `og.image-unreachable` `html.lang-missing` `html.viewport-missing` `html.thin-server-html` `images.alt-missing` `images.dimensions-missing` `hreflang.invalid-code` `hreflang.no-self` `hreflang.not-reciprocal` `hreflang.target-not-200` `ai.bots-blocked` `ai.bots-blocked-at-edge` `ai.llms-txt-missing` `ai.llms-txt-thin` `ai.training-bots-blocked` `ai.pages-blocked-for-ai` `ai.snippet-blocked` `ai.content-unstructured` `schema.org-no-sameas` `schema.article-incomplete`
+`http.not-200` `http.redirect-chain` `http.mixed-host` `http.origin-redirect` `title.missing` `title.duplicate` `title.length` `title.generic` `meta.description.missing` `meta.description.duplicate` `meta.description.length` `h1.missing` `h1.multiple` `canonical.missing` `canonical.relative` `canonical.mismatch` `robots.noindex-in-sitemap` `robots.blocked-in-sitemap` `robots.no-sitemap-directive` `robots.sitemap-404` `sitemap.missing` `sitemap.invalid` `sitemap.no-lastmod` `sitemap.orphan` `sitemap.lastmod-format` `sitemap.curly-quotes` `links.broken-internal` `links.redirected-internal` `schema.invalid-json` `schema.missing-context` `schema.home-missing-org` `og.missing` `og.image-unreachable` `html.lang-missing` `html.viewport-missing` `html.thin-server-html` `images.alt-missing` `images.dimensions-missing` `hreflang.invalid-code` `hreflang.no-self` `hreflang.not-reciprocal` `hreflang.target-not-200` `ai.bots-blocked` `ai.bots-blocked-at-edge` `ai.llms-txt-missing` `ai.llms-txt-thin` `ai.training-bots-blocked` `ai.pages-blocked-for-ai` `ai.snippet-blocked` `ai.content-unstructured` `schema.org-no-sameas` `schema.article-incomplete` `schema.product-incomplete` `schema.localbusiness-incomplete` `schema.service-incomplete` `schema.offer-unmarked` `schema.page-missing`
 
 The [guide](https://nate-dawg-519.github.io/shipseo/guide/#checks) gives the severity, fix type and description of each, with a filter.
 
@@ -393,7 +393,7 @@ One honest caveat: when you run the skills inside an AI coding agent, the agent 
 <details>
 <summary><b>Do I need API keys or a paid SEO tool?</b></summary>
 
-<br>No. All 52 checks work with no keys. If you want Core Web Vitals, rankings or AI citations too, <code>shipseo connect</code> lists the providers it can use with a key you hold, what each costs, and lets you cap spend per run.
+<br>No. All 57 checks work with no keys. If you want Core Web Vitals, rankings or AI citations too, <code>shipseo connect</code> lists the providers it can use with a key you hold, what each costs, and lets you cap spend per run.
 
 </details>
 
