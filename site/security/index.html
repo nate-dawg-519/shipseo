@@ -144,7 +144,7 @@
       <p>Publishing happens in two separate jobs on purpose. The first installs dependencies and runs the tests with a read-only token and no publishing rights. The second never runs dependency code: it takes the packed tarball, and only it can prove its identity to npm. It runs in a dedicated <code>release</code> environment, and npm's trusted publisher for <code>shipseo</code> accepts nothing else.</p>
       <ul>
         <li><strong>Provenance on npm.</strong> Each version carries a signed SLSA provenance statement, shown as a green tick on <a href="https://www.npmjs.com/package/shipseo">npmjs.com</a>, linking it to the commit and workflow run that built it.</li>
-        <li><strong>Signed release files.</strong> From the next release, each GitHub release also carries the tarball and a Sigstore bundle, so the release can be checked without trusting npm.</li>
+        <li><strong>Signed release files.</strong> From the next release, each GitHub release also carries the tarball, its Sigstore bundle and the same provenance as an in-toto file (<code>.intoto.jsonl</code>), so the release can be checked without trusting npm.</li>
         <li><strong>Tag checks.</strong> A release only builds from a tag on <code>main</code> whose version matches <code>package.json</code>, the code and the changelog.</li>
       </ul>
 
