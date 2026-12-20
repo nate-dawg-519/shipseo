@@ -198,15 +198,20 @@ export const schemaChecks: Check[] = [
         if (!product) continue;
         const missing: string[] = [];
         if (!filled(product.name)) missing.push("name");
-        const offers = asList(product.offers).filter((o): o is Record<string, unknown> => !!o && typeof o === "object");
-        if (!offers.length && !filled(product.review) && !filled(product.aggregateRating)) missing.push("offers, review or aggregateRating (one is required)");
+        const objects = (v: unknown) => asList(v).filter((o): o is Record<string, unknown> => !!o && typeof o === "object");
+        // A ProductGroup (Shopify and WooCommerce variants) carries price and stock on each variant in hasVariant,
+        // which is how Google documents it. Read the first variant's offer rather than demand one on the group.
+        const variants = objects(product.hasVariant);
+        const offers = objects(product.offers).length ? objects(product.offers) : (variants.map((v) => objects(v.offers)).find((o) => o.length) ?? []);
+        const rated = [product, ...variants].some((n) => filled(n.review) || filled(n.aggregateRating));
+        if (!offers.length && !rated) missing.push("offers, review or aggregateRating (one is required)");
         for (const o of offers.slice(0, 1)) {
           const spec = (o.priceSpecification ?? {}) as Record<string, unknown>;
           if (!filled(o.price) && !filled(o.lowPrice) && !filled(spec.price)) missing.push("offers.price");
           if (!filled(o.priceCurrency) && !filled(spec.priceCurrency)) missing.push("offers.priceCurrency");
           if (!filled(o.availability)) missing.push("offers.availability");
         }
-        if (!filled(product.image)) missing.push("image");
+        if (!filled(product.image) && !variants.some((v) => filled(v.image))) missing.push("image");
         if (!missing.length) continue;
         const ineligible = missing.some((m) => m === "name" || m.startsWith("offers, review") || m === "offers.price" || m === "offers.priceCurrency");
         out.push(
@@ -234,15 +239,26 @@ export const schemaChecks: Check[] = [
     applies: (ctx) => anyPage(ctx, isLocalBusiness),
     run(ctx) {
       const out: Finding[] = [];
-      for (const p of indexablePages(ctx)) {
+      // Builders such as Squarespace print the same site-wide LocalBusiness block on every page. That is one
+      // thing to fix in one settings screen, so it is reported once (on the home page when crawled), with the page count.
+      const seen = new Map<string, Finding>();
+      const pages = [...indexablePages(ctx)].sort((a, b) => Number(isHome(b.url, ctx.origin)) - Number(isHome(a.url, ctx.origin)));
+      for (const p of pages) {
         const biz = nodesOf(p).find((n) => typeList(n).some(isLocalBusiness));
         if (!biz) continue;
         const missing = ["name", "address", "telephone", "openingHoursSpecification", "url"].filter(
           (k) => !filled(biz[k]) && !(k === "openingHoursSpecification" && filled(biz.openingHours)),
         );
         if (!missing.length) continue;
+        const key = JSON.stringify(biz);
+        const already = seen.get(key);
+        if (already) {
+          const d = already.data as { pages: number };
+          d.pages++;
+          continue;
+        }
         const ineligible = missing.includes("name") || missing.includes("address");
-        out.push(
+        const f = (
           pageFinding(
             p,
             "schema.localbusiness-incomplete",
@@ -255,9 +271,15 @@ export const schemaChecks: Check[] = [
               safe: true,
             },
             "Re-crawl: the LocalBusiness node has name, address, telephone, opening hours and url",
-            { missing, types: typeList(biz) },
-          ),
+            { missing, types: typeList(biz), pages: 1 },
+          )
         );
+        seen.set(key, f);
+        out.push(f);
+      }
+      for (const f of out) {
+        const n = (f.data as { pages: number }).pages;
+        if (n > 1) f.evidence += ` (the same block is on ${n} crawled pages: fix it once, site-wide)`;
       }
       return out;
     },

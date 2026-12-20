@@ -86,3 +86,44 @@ describe("report platform line", () => {
     }
   });
 });
+
+/** Both pages carry the same JSON-LD, as a builder's site-wide block would. */
+async function checkBoth(jsonLd: unknown, path = "/about/"): Promise<CrawlResult> {
+  const ld = `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`;
+  const s = await serve((origin) => {
+    const base = site(origin, jsonLd);
+    return { ...base, [path]: { body: (base["/about/"].body as string).replace("</head>", `${ld}</head>`) } };
+  });
+  try {
+    return await audit({ url: s.origin + "/", max: 10 });
+  } finally {
+    await s.close();
+  }
+}
+
+describe("findings from one site-wide block", () => {
+  it("reports a LocalBusiness block printed on every page once, with the page count", async () => {
+    const r = await checkBoth({ "@context": "https://schema.org", "@type": "LocalBusiness", name: "Bean Co", address: { "@type": "PostalAddress", streetAddress: "1 Mill Lane" }, openingHours: "Mo-Sa 08:00-16:00" });
+    const fs = r.findings.filter((f) => f.id === "schema.localbusiness-incomplete");
+    expect(fs).toHaveLength(1);
+    expect(new URL(fs[0].url).pathname).toBe("/");
+    expect(fs[0].data?.pages).toBe(2);
+    expect(fs[0].evidence).toContain("on 2 crawled pages");
+  });
+});
+
+describe("Shopify ProductGroup", () => {
+  it("reads price and stock from the variants, as Google documents", async () => {
+    const group = {
+      "@context": "https://schema.org",
+      "@type": "ProductGroup",
+      name: "House espresso blend",
+      productGroupID: "123",
+      hasVariant: [{ "@type": "Product", name: "House espresso blend 250g", image: "https://example.com/a.jpg", offers: { "@type": "Offer", price: "9.50", priceCurrency: "GBP", availability: "https://schema.org/InStock" } }],
+    };
+    const r = await checkBoth(group, "/about/");
+    expect(ids(r)).not.toContain("schema.product-incomplete");
+    const bare = await checkBoth({ ...group, hasVariant: [{ "@type": "Product", name: "250g" }] });
+    expect(bare.findings.find((f) => f.id === "schema.product-incomplete")?.severity).toBe("medium");
+  });
+});
