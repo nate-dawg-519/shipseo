@@ -136,8 +136,13 @@ If the build fails, the fix is reverted and recorded as deferred. If a finding s
 | `ai.content-unstructured` | low | 600 or more words with fewer than two h2 or h3 headings | no |
 | `schema.org-no-sameas` | low | Home page Organization or Person has no `sameAs` | yes |
 | `schema.article-incomplete` | low | Article-type JSON-LD without headline, datePublished, dateModified or author | yes |
+| `schema.product-incomplete` | medium (low when only recommended fields are missing) | Product JSON-LD without name, image, or an Offer with price, priceCurrency and availability (or a review or rating): not eligible for product rich results | yes |
+| `schema.localbusiness-incomplete` | medium (low when only recommended fields are missing) | LocalBusiness-type JSON-LD without name or address, or without telephone, opening hours or url | yes |
+| `schema.service-incomplete` | low | Service JSON-LD without name, description, provider or areaServed | yes |
+| `schema.offer-unmarked` | medium | Indexable page (not the home page) shows a price and a short buy, book or quote action, but has no Product, Offer, Service, LocalBusiness or similar JSON-LD | yes |
+| `schema.page-missing` | low | Indexable page (not the home page) has no JSON-LD at all | yes |
 
-Fifty checks. `--profile news` raises the title length limit to 110. Each one has a fixture test that makes it fire and a fixture test that makes it pass.
+Fifty-seven checks. `--profile news` raises the title length limit to 110. Each one has a fixture test that makes it fire and a fixture test that makes it pass. Checks that look at one kind of markup (articles, products, services, local businesses, the home Organization) are listed under "Nothing to check" in the report when the site has none, rather than as passed.
 
 ## Framework adapters
 

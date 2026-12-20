@@ -2,7 +2,7 @@
 
 We could not tell which website builder your site uses, so the steps are general. If you use one, run again with --platform wix, squarespace, wordpress, shopify, webflow or godaddy.
 
-10 things to fix, most important first. Tick them off as you go, then check the site again to confirm each one.
+11 things to fix, most important first. Tick them off as you go, then check the site again to confirm each one.
 
 ## You can do this yourself
 
@@ -116,6 +116,37 @@ What it found: Every <lastmod> values are not in W3C Datetime format, e.g. "2026
 Affected: https://smith-plumbing.example/sitemap.xml
 Suggested fix: Write <lastmod> as a date (2026-12-20) or a full date and time with a time zone (2026-12-20T09:30:00+00:00 or 2026-12-20T09:30:00Z). A time with no time zone, or a space instead of the T, is not valid.
 Check id: sitemap.lastmod-format
+
+Could you take a look, or tell me if there is a setting I can change myself?
+
+Thank you
+```
+
+</details>
+
+### [ ] Some pages have no extra details for search engines
+
+**Nice to have** (how you show up). Structured details tell search engines and AI assistants what a page is (a product, a service, an article); pages without them are understood less well. Affects 2 pages.
+
+1. Ask your web designer to add structured details to the page templates listed, starting with the pages that sell or explain what you do.
+
+Where: https://smith-plumbing.example/about/, https://smith-plumbing.example/contact/
+
+Help: https://www.google.com/search?q=structured%20data
+
+<details><summary>Message to copy and send</summary>
+
+```text
+Hello,
+
+A free SEO check of smith-plumbing.example (ShipSEO) found a problem I cannot fix from my editor: some pages have no extra details for search engines.
+
+What it found: Indexable page has no structured data at all
+Affected: 2 pages, including:
+- https://smith-plumbing.example/about/
+- https://smith-plumbing.example/contact/
+Suggested fix: Add JSON-LD in the page template for what the page is: Product or Service for something on sale, SoftwareApplication or WebApplication for a tool or game, Article for a post, plus BreadcrumbList from the page's path. Only values the page shows; when the right type is unclear, ask the owner.
+Check id: schema.page-missing
 
 Could you take a look, or tell me if there is a setting I can change myself?
 

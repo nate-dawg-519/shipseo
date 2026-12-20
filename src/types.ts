@@ -79,6 +79,8 @@ export interface PageData {
   /** WordPress SEO plugin in use (Yoast SEO, Rank Math, All in One SEO, SEOPress) */
   seoPlugin?: string | null;
   htmlBytes: number;
+  /** Selling signals in the server HTML: a price in the text, and a buy, book or quote button or link */
+  commerce?: { price: boolean; buy: boolean };
   inSitemap: boolean;
   error?: string;
 }
@@ -247,6 +249,8 @@ export interface CrawlOptions {
 export interface Check {
   id: string;
   run: (ctx: SiteContext) => Finding[];
+  /** False when the site has nothing this check looks at (no products, no articles): the report then says "nothing to check", not "passed". */
+  applies?: (ctx: SiteContext) => boolean;
 }
 
 export type Profile = "default" | "news";

@@ -37,10 +37,10 @@ What was planted, and what the fix was:
 
 Results ([before](local/before-report.md), [after](local/after-report.md), [to-do list](local/before-fixes.md), [diff](local/diff.json)):
 
-- Before: 11 findings. The report's By cause section put the three indexing blockers first, and the new check caught both the header conflict and the robots.txt line.
+- Before: 13 findings. The report's By cause section put the three indexing blockers first, and the new check caught both the header conflict and the robots.txt line.
 - After: **7 of 8 planted problems fixed.** The eighth, `http.not-200` on `/old-prices/`, is listed as *not re-checked*: once nothing links to the page, the after-crawl never fetches it, so ShipSEO does not claim it.
-- No new findings.
-- 3 findings left untouched on purpose (no llms.txt, no Organization schema, a low click-through hint from Search Console), to show the after report still reports what was not fixed.
+- One new finding, and it is the right one: `schema.page-missing` on `/services/`. While the page was noindexed, ShipSEO skipped it; once it became indexable, the page-level checks applied to it for the first time.
+- 5 findings left untouched on purpose (no llms.txt, no Organization schema, no structured data on two pages, a low click-through hint from Search Console), to show the after report still reports what was not fixed.
 
 The before report also shows the impact column at work: `links.broken-internal` touches `/about/` (22 clicks, 1,300 impressions), `sitemap.lastmod-format` is site-wide (the whole site's 496 clicks), and the wrongly noindexed `/services/` has no Search Console traffic at all, which is exactly why severity stays ahead of traffic in the ordering.
 

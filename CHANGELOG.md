@@ -12,11 +12,22 @@ ShipSEO for everyone, not only developers, from launch feedback: most small busi
 - Severity by context. `canonical.missing` is low when the site shows no parameter URLs, no http or www copy answering without a redirect, and no shared titles; medium otherwise, with the reason in the evidence. `hreflang.no-self` is now high: without a self-reference the whole set can be ignored.
 - Two new checks: `sitemap.lastmod-format` (low) flags lastmod values that are not W3C Datetime, such as a time with no time zone; `sitemap.curly-quotes` (high in the markup, medium in URLs) flags curly quotes that a word processor put in the sitemap. `SitemapInfo.quality` records both.
 - The gov.uk line in [docs/proof/20-sites.md](docs/proof/20-sites.md) is corrected: the noindex on tribunal decisions is almost certainly intended, so the sitemap is the thing to fix.
+- Five new checks for the pages that sell, listed below.
+
+Five checks for the pages that sell:
+
+- `schema.product-incomplete`: Product markup without name, image, or an Offer with price, priceCurrency and availability (or a real review or rating). Medium when the page is not eligible for product rich results.
+- `schema.localbusiness-incomplete`: LocalBusiness-type markup without name or address (needed for local results), or without phone, opening hours or url.
+- `schema.service-incomplete`: Service markup that does not say what, by whom (provider) or where (areaServed).
+- `schema.offer-unmarked`: a page that shows a price and a short buy, book or quote button or link, with no Product, Offer, Service or similar markup. Headline links that merely contain "book a" do not count.
+- `schema.page-missing`: an indexable page (not the home page) with no structured data at all.
+
+The report now lists checks with nothing to look at (no articles, no products, no services, no home Organization) under "Nothing to check" instead of counting them as passed.
 
 From the second round of feedback (20 December), every item listed with its proof on the new [You asked, we built](https://nate-dawg-519.github.io/shipseo/requests/) page:
 
 - Findings grouped by cause. `report.md` now opens with **By cause**: stops pages being found or indexed, mixed or wrong signals, how you show up in results, housekeeping. The first group is usually short; read it first. Every list in the report, `fixes.md` and the web checker is ordered the same way, and the web checker labels each problem with its group. `causeOf(id)` is exported, and `fix-guides.json` carries the table.
-- New check `robots.noindex-conflict` (53 in all): the robots meta tag, the googlebot meta tag and the X-Robots-Tag header disagree (one says index, another noindex), so Google follows the stricter one. High when the sitemap lists the page, medium otherwise. It also flags Noindex lines in robots.txt, which Google has ignored since September 2019.
+- New check `robots.noindex-conflict` (58 in all): the robots meta tag, the googlebot meta tag and the X-Robots-Tag header disagree (one says index, another noindex), so Google follows the stricter one. High when the sitemap lists the page, medium otherwise. It also flags Noindex lines in robots.txt, which Google has ignored since September 2019.
 - Noindex is now read from the googlebot meta tag and from `X-Robots-Tag: none` as well, in every check that skips noindex pages.
 - Impact ranking. With a Search Console export (`--gsc`) the By cause tables show the clicks and impressions of the pages each check touches (the whole site's for robots.txt and sitemap findings), and equally serious checks are ranked by that traffic. Severity still comes first: a page that is wrongly noindexed earns nothing, so its traffic says nothing about the fix. `impactOf()` is exported and `GscData.pageStats` holds per-page totals.
 - Proof: a local before and after run (`npx tsx scripts/proof-feedback.ts`) on a test site with a problem in every group, written to [docs/proof/feedback/](docs/proof/feedback/README.md).

@@ -2,7 +2,7 @@
 
 Crawled 4 pages (4 indexable) on 20 December 2026.
 
-**3 findings.** 2 can be fixed safely today, 1 need a decision.
+**6 findings.** 5 can be fixed safely today, 1 need a decision.
 
 ## Site
 
@@ -35,7 +35,7 @@ From your Performance export: **496 clicks**, 13200 impressions, 3.8% click-thro
 
 Read top to bottom. The first group is usually short, and nothing else matters for a page until it is fixed. Within each group, worst first; among equally serious checks, the ones touching the pages that earn the most search traffic come first.
 
-### 1. How you show up in results (3 checks)
+### 1. How you show up in results (4 checks)
 
 The pages are indexed. These decide what people see: the title, the snippet, the rich result, the card when the page is shared.
 
@@ -44,6 +44,7 @@ The pages are indexed. These decide what people see: the title, the snippet, the
 | `ai.llms-txt-missing` | low | 1 page | 496 clicks, 13200 impressions (whole site) |
 | `gsc.low-ctr` | low | 1 page | 410 clicks, 9800 impressions |
 | `schema.home-missing-org` | low | 1 page | 410 clicks, 9800 impressions |
+| `schema.page-missing` | low | 3 pages | 86 clicks, 3400 impressions |
 
 ## Ship today
 
@@ -53,6 +54,7 @@ Safe fixes: adding what is missing or repointing what is broken. None of these c
 |---|---|---|---|
 | `ai.llms-txt-missing` | low | 1 page | Add /llms.txt: an H1 with the site name, a one-paragraph summary, then H2 sections linking the key pages with one-line descriptions. Generate it from the sitemap. |
 | `schema.home-missing-org` | low | 1 page | Add a JSON-LD block with Organization (name, url, logo, sameAs) and WebSite (name, url). Use real values from the site footer and social links. |
+| `schema.page-missing` | low | 3 pages | Add JSON-LD in the page template for what the page is: Product or Service for something on sale, SoftwareApplication or WebApplication for a tool or game, Article for a post, plus BreadcrumbList from the page's path. Only values the page shows; when the right type is unclear, ask the owner. |
 
 ## Needs a decision
 
@@ -68,7 +70,7 @@ Worth knowing, rarely worth a PR on its own. News headlines over 70 characters l
 
 ## Passed
 
-51 of 53 checks found nothing:
+50 of 58 checks found nothing:
 
 - http, www and non-www all reach the site in one hop
 - Every sitemap and linked URL returns 200
@@ -101,8 +103,7 @@ Worth knowing, rarely worth a PR on its own. News headlines over 70 characters l
 - No internal links through redirects
 - All JSON-LD parses
 - All JSON-LD has @context
-- Home Organization lists its other profiles (sameAs)
-- Articles carry headline, dates and author
+- Pages with a price and a buy or book action have Product, Offer or Service markup
 - Open Graph tags present
 - og:image URLs resolve
 - html lang set
@@ -122,6 +123,14 @@ Worth knowing, rarely worth a PR on its own. News headlines over 70 characters l
 - Long pages are split into sections
 - llms.txt has an H1 and links
 
+Nothing to check for 5 more, because the site has none of what they look at:
+
+- Home Organization lists its other profiles (sameAs)
+- Articles carry headline, dates and author
+- Products carry name, image and an Offer with price, currency and stock
+- Local businesses carry name, address, phone and opening hours
+- Services say what, by whom and where
+
 ## Counts
 
 | Severity | Findings |
@@ -129,7 +138,7 @@ Worth knowing, rarely worth a PR on its own. News headlines over 70 characters l
 | critical | 0 |
 | high | 0 |
 | medium | 0 |
-| low | 3 |
+| low | 6 |
 
 ## Details
 
@@ -156,3 +165,13 @@ Worth knowing, rarely worth a PR on its own. News headlines over 70 characters l
 **Verify:** Re-crawl: home page JSON-LD includes Organization or WebSite
 
 - `/`: Home page has no Organization or WebSite structured data
+
+### `schema.page-missing` (low, 3, 3 pages)
+
+**Fix:** Add JSON-LD in the page template for what the page is: Product or Service for something on sale, SoftwareApplication or WebApplication for a tool or game, Article for a post, plus BreadcrumbList from the page's path. Only values the page shows; when the right type is unclear, ask the owner.
+
+**Verify:** Re-crawl: the page has at least one JSON-LD block
+
+- `/about/`: Indexable page has no structured data at all
+- `/contact/`: Indexable page has no structured data at all
+- `/services/`: Indexable page has no structured data at all

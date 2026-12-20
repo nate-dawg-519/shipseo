@@ -62,6 +62,11 @@ const RELEASED_CHECKS = [
   "schema.article-incomplete",
   "sitemap.lastmod-format",
   "sitemap.curly-quotes",
+  "schema.product-incomplete",
+  "schema.localbusiness-incomplete",
+  "schema.service-incomplete",
+  "schema.offer-unmarked",
+  "schema.page-missing",
   "robots.noindex-conflict",
 ];
 

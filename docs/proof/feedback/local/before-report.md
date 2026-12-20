@@ -2,7 +2,7 @@
 
 Crawled 5 pages (3 indexable) on 20 December 2026.
 
-**11 findings.** 6 can be fixed safely today, 5 need a decision.
+**13 findings.** 8 can be fixed safely today, 5 need a decision.
 
 ## Site
 
@@ -54,7 +54,7 @@ Search engines can reach the pages but get told different things: which URL is t
 | `robots.noindex-in-sitemap` | critical | 1 page | none in Search Console (not indexed, or new) |
 | `sitemap.lastmod-format` | low | 1 page | 496 clicks, 13200 impressions (whole site) |
 
-### 3. How you show up in results (4 checks)
+### 3. How you show up in results (5 checks)
 
 The pages are indexed. These decide what people see: the title, the snippet, the rich result, the card when the page is shared.
 
@@ -64,6 +64,7 @@ The pages are indexed. These decide what people see: the title, the snippet, the
 | `ai.llms-txt-missing` | low | 1 page | 496 clicks, 13200 impressions (whole site) |
 | `gsc.low-ctr` | low | 1 page | 410 clicks, 9800 impressions |
 | `schema.home-missing-org` | low | 1 page | 410 clicks, 9800 impressions |
+| `schema.page-missing` | low | 2 pages | 86 clicks, 3400 impressions |
 
 ### 4. Housekeeping (1 check)
 
@@ -84,6 +85,7 @@ Safe fixes: adding what is missing or repointing what is broken. None of these c
 | `meta.description.missing` | medium | 1 page | Add a meta description of 120 to 155 characters that states what the page offers and who it is for. Summarise the first paragraph, do not stuff keywords. |
 | `ai.llms-txt-missing` | low | 1 page | Add /llms.txt: an H1 with the site name, a one-paragraph summary, then H2 sections linking the key pages with one-line descriptions. Generate it from the sitemap. |
 | `schema.home-missing-org` | low | 1 page | Add a JSON-LD block with Organization (name, url, logo, sameAs) and WebSite (name, url). Use real values from the site footer and social links. |
+| `schema.page-missing` | low | 2 pages | Add JSON-LD in the page template for what the page is: Product or Service for something on sale, SoftwareApplication or WebApplication for a tool or game, Article for a post, plus BreadcrumbList from the page's path. Only values the page shows; when the right type is unclear, ask the owner. |
 | `images.dimensions-missing` | low | 1 page | Add width and height attributes (or a CSS aspect-ratio) to every <img> so the browser reserves the space before the image loads. This is the most common cause of layout shift (CLS). |
 
 ## Needs a decision
@@ -106,7 +108,7 @@ Worth knowing, rarely worth a PR on its own. News headlines over 70 characters l
 
 ## Passed
 
-44 of 53 checks found nothing:
+43 of 58 checks found nothing:
 
 - http, www and non-www all reach the site in one hop
 - No redirect chains
@@ -133,8 +135,7 @@ Worth knowing, rarely worth a PR on its own. News headlines over 70 characters l
 - No internal links through redirects
 - All JSON-LD parses
 - All JSON-LD has @context
-- Home Organization lists its other profiles (sameAs)
-- Articles carry headline, dates and author
+- Pages with a price and a buy or book action have Product, Offer or Service markup
 - Open Graph tags present
 - og:image URLs resolve
 - html lang set
@@ -153,6 +154,14 @@ Worth knowing, rarely worth a PR on its own. News headlines over 70 characters l
 - Long pages are split into sections
 - llms.txt has an H1 and links
 
+Nothing to check for 5 more, because the site has none of what they look at:
+
+- Home Organization lists its other profiles (sameAs)
+- Articles carry headline, dates and author
+- Products carry name, image and an Offer with price, currency and stock
+- Local businesses carry name, address, phone and opening hours
+- Services say what, by whom and where
+
 ## Counts
 
 | Severity | Findings |
@@ -160,7 +169,7 @@ Worth knowing, rarely worth a PR on its own. News headlines over 70 characters l
 | critical | 1 |
 | high | 4 |
 | medium | 1 |
-| low | 5 |
+| low | 7 |
 
 ## Details
 
@@ -242,6 +251,15 @@ By target (1 distinct URLs explain 1 pages):
 **Verify:** Re-crawl: home page JSON-LD includes Organization or WebSite
 
 - `/`: Home page has no Organization or WebSite structured data
+
+### `schema.page-missing` (low, 2, 2 pages)
+
+**Fix:** Add JSON-LD in the page template for what the page is: Product or Service for something on sale, SoftwareApplication or WebApplication for a tool or game, Article for a post, plus BreadcrumbList from the page's path. Only values the page shows; when the right type is unclear, ask the owner.
+
+**Verify:** Re-crawl: the page has at least one JSON-LD block
+
+- `/about/`: Indexable page has no structured data at all
+- `/contact/`: Indexable page has no structured data at all
 
 ### `images.dimensions-missing` (low, 1, 1 page)
 
