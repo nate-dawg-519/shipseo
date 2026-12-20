@@ -97,3 +97,5 @@ If `summary.partial` is set, the first line says so. Never present a sampled cra
 ## Reading the site context
 
 Before writing any metadata, read the home page and two representative pages from `context.pages[]`. Note the brand name as the site writes it, the title pattern it already uses (`Page | Brand` or `Page - Brand`), the tone of existing descriptions, and the language. Match them. A site that writes `Future Technology | Tech news` does not want `Future Technology - Tech News`.
+
+For `schema.home-missing-org` on a local business, `data.draft` is a LocalBusiness block filled in only from what the site shows (type guessed from the home page's title and h1, name, url, the first phone number and postcode). Show it to the owner to check and complete; never add an address, hours or profile links the site does not state.

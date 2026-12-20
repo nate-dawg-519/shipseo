@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { audit, renderReport } from "../src/index.js";
+import { audit, headlines, isLater, plainGuide, renderPlainFixes, renderReport } from "../src/index.js";
+import { readLocal } from "../src/page.js";
+import { guessBusinessType, localChecks } from "../src/checks/local.js";
+import { toWebReport } from "../web/server.js";
 import { fetchErrorText } from "../src/crawler.js";
 import { httpChecks } from "../src/checks/http.js";
 import { LOCAL_BUSINESS_TYPES, ORGANIZATION_TYPES, SERVICE_TYPES } from "../src/checks/schema-types.js";
@@ -172,5 +175,123 @@ describe("one dead page, one finding", () => {
     } finally {
       await s.close();
     }
+  });
+});
+
+describe("small business checks", () => {
+  type Knobs = { robots?: string; homeRobots?: string; footer?: string; extraPages?: Site };
+  function trades(origin: string, o: Knobs = {}): Site {
+    const footer = o.footer ?? "<footer><p>Smith Roofing, 4 Mill Lane, Durham DH1 3AB. Call 0191 496 0000</p></footer>";
+    const body = (title: string, path: string, links: string[]) =>
+      page({ title, canonical: `${origin}${path}`, links, robots: path === "/" ? o.homeRobots : undefined, h1: ["Roofing and guttering in Durham"] }).replace("</body>", `${footer}</body>`);
+    return {
+      "/robots.txt": { body: o.robots ?? `User-agent: *\nAllow: /\n` },
+      "/": { body: body("Roofer in Durham, repairs and new roofs | Smith Roofing", "/", ["/services/", "/contact/", ...Object.keys(o.extraPages ?? {})]) },
+      "/services/": { body: body("Roof repairs, guttering and fascias in Durham | Smith Roofing", "/services/", ["/"]) },
+      "/contact/": { body: body("Contact Smith Roofing for a free roofing quote", "/contact/", ["/"]) },
+      ...(o.extraPages ?? {}),
+    };
+  }
+  async function run(o: Knobs = {}): Promise<CrawlResult> {
+    const s = await serve((origin) => trades(origin, o));
+    try {
+      return await audit({ url: s.origin + "/", max: 20 });
+    } finally {
+      await s.close();
+    }
+  }
+
+  it("reads phone numbers, postcodes, opening hours, tel: links and map links from the page", () => {
+    const l = readLocal("Call 0191 496 0000 or +44 (0)7700 900123. Unit 4, Durham DH1 3AB. Open Mon - Fri 8am - 5pm. Order 1234 on 12 March 2020 for £1,200", true, false, null);
+    expect(l.phones).toEqual(["0191 496 0000", "+44 (0)7700 900123"]);
+    expect(l.postcodes).toEqual(["DH1 3AB"]);
+    expect(l.hours).toBe(true);
+    expect(readLocal("Prices from £45, est. 2014, invoice 1234 567 890", false, false, null).phones).toEqual([]);
+  });
+
+  it("treats a trades site as a local business: medium, the right type, and a draft filled in from the page", async () => {
+    const r = await run();
+    const org = r.findings.find((f) => f.id === "schema.home-missing-org");
+    expect(org?.severity).toBe("medium");
+    expect(org?.evidence).toContain("looks like a local business (phone 0191 496 0000, postcode DH1 3AB");
+    expect(org?.data?.draft).toMatchObject({ "@type": "RoofingContractor", name: "Smith Roofing", telephone: "0191 496 0000", address: { postalCode: "DH1 3AB" } });
+    expect(guessBusinessType({ title: "Hair and beauty in Leeds | Salon No 6", h1s: [], description: null } as never)).toBe("HairSalon");
+    expect(guessBusinessType({ title: "Speciality coffee roasters | Bean Co", h1s: [], description: null } as never)).toBe("CafeOrCoffeeShop");
+  });
+
+  it("flags a phone number nobody can tap, and missing hours and map", async () => {
+    const r = await run();
+    expect(r.findings.find((f) => f.id === "local.phone-not-tappable")?.fix.recipe).toContain('href="tel:+441914960000"');
+    expect(r.findings.find((f) => f.id === "local.contact-details-missing")?.data?.missing).toEqual(["opening hours", "a link to your Google Business Profile or map"]);
+    const good = await run({
+      footer: '<footer><p>Call <a href="tel:+441914960000">0191 496 0000</a>. Opening hours: Mon-Fri 8am-5pm. <a href="https://maps.app.goo.gl/abc">Find us on Google</a></p></footer>',
+    });
+    expect(ids(good)).not.toContain("local.phone-not-tappable");
+    expect(ids(good)).not.toContain("local.contact-details-missing");
+  });
+
+  it("says nothing local about a site with no local signals", async () => {
+    const r = await run({ footer: "<footer><p>Made with care.</p></footer>" });
+    for (const id of ["local.phone-not-tappable", "local.contact-details-missing"]) expect(ids(r)).not.toContain(id);
+    expect(r.findings.find((f) => f.id === "schema.home-missing-org")?.severity).toBe("low");
+  });
+
+  it("leads with a site hidden from Google, in the report, the to-do list and the web checker", async () => {
+    const r = await run({ robots: "User-agent: *\nDisallow: /\n" });
+    const f = r.findings.find((x) => x.id === "robots.site-blocked");
+    expect(f?.severity).toBe("critical");
+    const head = headlines(r).blocked;
+    expect(head).toContain("Google cannot show your site at all");
+    const md = renderPlainFixes(r);
+    expect(md.indexOf("**Fix this first.**")).toBeLessThan(md.indexOf("## "));
+    expect(renderReport(r)).toContain("> **Fix this first.**");
+    expect(toWebReport(r, r.context.origin, { maxPages: 50, timeLimitMs: 60000 }).headlines?.blocked).toBe(head);
+    const noindex = await run({ homeRobots: "noindex" });
+    expect(noindex.findings.find((x) => x.id === "robots.site-blocked")?.evidence).toContain("home page tells search engines not to index it");
+    expect(ids(await run())).not.toContain("robots.site-blocked");
+  });
+
+  it("says when only a page or two could be seen", async () => {
+    const s = await serve((origin) => ({ "/": { body: page({ title: "Dog grooming in Hexham | Peppers Grooming", canonical: `${origin}/`, links: [] }) } }));
+    try {
+      const r = await audit({ url: s.origin + "/", max: 20 });
+      expect(headlines(r).fewPages).toContain("We could only see 1 page");
+      expect(renderPlainFixes(r)).toContain("**Only part of the site was checked.**");
+    } finally {
+      await s.close();
+    }
+    expect(headlines(await run()).fewPages).toBeNull();
+  });
+
+  it("finds leftover starter pages and numbered page addresses", async () => {
+    const r = await run({
+      extraPages: {
+        "/hello-world/": { body: page({ title: "Hello world! | Smith Roofing", links: ["/"] }) },
+        "/about-5/": { body: page({ title: "About us | Smith Roofing", links: ["/"] }) },
+      },
+    });
+    const f = r.findings.find((x) => x.id === "content.leftover-template");
+    expect(f?.severity).toBe("medium");
+    expect((f?.data?.items as { url: string }[]).map((i) => new URL(i.url).pathname).sort()).toEqual(["/about-5/", "/hello-world/"]);
+    expect(ids(await run())).not.toContain("content.leftover-template");
+  });
+
+  it("flags a free builder address, and only that", async () => {
+    const r = await run();
+    expect(ids(r)).not.toContain("local.free-subdomain");
+    const check = localChecks.find((c) => c.id === "local.free-subdomain")!;
+    const f = check.run({ ...r.context, origin: "https://peppers5.godaddysites.com" });
+    expect(f[0]?.severity).toBe("medium");
+    expect(f[0]?.evidence).toContain("free GoDaddy address");
+    expect(check.run({ ...r.context, origin: "https://www.smithroofing.co.uk" })).toEqual([]);
+  });
+
+  it("puts optional items and small builder-owned items under Can wait, never a blocker", () => {
+    const g = (id: string) => plainGuide(id);
+    expect(isLater(g("ai.llms-txt-missing"), "low", "developer", "wordpress")).toBe(true);
+    expect(isLater(g("images.dimensions-missing"), "low", "platform", "wix")).toBe(true);
+    expect(isLater(g("images.dimensions-missing"), "low", "developer", "wordpress")).toBe(false);
+    expect(isLater(g("meta.description.missing"), "medium", "you", "wix")).toBe(false);
+    expect(isLater(g("schema.page-missing"), "high", "developer", "wix")).toBe(false);
   });
 });

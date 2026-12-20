@@ -1,6 +1,7 @@
 import type { Check, Finding } from "../types.js";
 import { finding, pageFinding, htmlPages, indexablePages, isHome } from "./helpers.js";
 import { LOCAL_BUSINESS_TYPES, ORGANIZATION_TYPES, SERVICE_TYPES } from "./schema-types.js";
+import { draftLocalBusiness, localSignals } from "./local.js";
 
 /** "https://schema.org/Plumber" and "schema:Plumber" are the same type as "Plumber". */
 const bare = (t: string) => t.replace(/^(?:https?:\/\/schema\.org\/|schema:)/i, "");
@@ -111,6 +112,27 @@ export const schemaChecks: Check[] = [
       if (!home) return [];
       const types = home.jsonLd.flatMap((b) => typesIn(b.parsed));
       if (types.some((t) => t === "WebSite" || isOrg(t))) return [];
+      // A café, salon or roofer is a local business: tell search engines what kind, where and when, filled in from the site.
+      const local = localSignals(ctx);
+      if (local) {
+        const draft = draftLocalBusiness(ctx);
+        const why = [local.phones[0] && `phone ${local.phones[0]}`, local.postcodes[0] && `postcode ${local.postcodes[0]}`].filter(Boolean).join(", ");
+        return [
+          finding(
+            "schema.home-missing-org",
+            "medium",
+            home.url,
+            `This looks like a local business${why ? ` (${why} on the site)` : ""}, but the home page does not tell search engines what the business is, where it is or when it is open${types.length ? ` (found: ${types.join(", ")})` : ""}`,
+            {
+              kind: "schema",
+              recipe: `Add a ${draft["@type"]} JSON-LD block to the home page. data.draft is filled in from what the site already shows; check it, then add the street address (unless you visit customers), openingHoursSpecification and sameAs links to your Google, Facebook and other profiles. Use the same name, address and phone as your Google Business Profile.`,
+              safe: true,
+            },
+            "Re-crawl: home page JSON-LD includes a LocalBusiness type",
+            { types, local: true, draft },
+          ),
+        ];
+      }
       return [
         finding(
           "schema.home-missing-org",

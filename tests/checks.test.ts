@@ -58,6 +58,11 @@ const COVERED_ELSEWHERE = [
   "sitemap.lastmod-format", // tests/everyone.test.ts
   "sitemap.curly-quotes", // tests/everyone.test.ts
   "robots.noindex-conflict", // tests/feedback.test.ts
+  "robots.site-blocked", // tests/smallbiz.test.ts
+  "local.phone-not-tappable", // tests/smallbiz.test.ts
+  "local.contact-details-missing", // tests/smallbiz.test.ts
+  "local.free-subdomain", // tests/smallbiz.test.ts
+  "content.leftover-template", // tests/smallbiz.test.ts
   "sitemap.missing",
   "sitemap.invalid",
   "http.mixed-host",

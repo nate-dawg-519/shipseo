@@ -34,6 +34,29 @@ export function looksLikeAsset(url: string): boolean {
   }
 }
 
+/** Google Maps and Business Profile addresses, as links or embedded maps. */
+const MAPS_LINK = /^(?:https?:)?\/\/(?:(?:www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps|g\.page|business\.google\.com|share\.google|g\.co\/kgs)/i;
+/** UK numbers (01, 02, 03, 07, 08, +44) with the usual spacing. Other countries are matched only in +CC form. */
+const PHONE = /(?:\+44\s?(?:\(0\)\s?)?|\b0)(?:1\d{2,4}|2\d|3\d{2}|7\d{3}|8\d{2})[\s-]?\d{3,4}[\s-]?\d{3,4}\b|\+(?!44)[1-9]\d{0,2}[\s-]?\(?\d{1,4}\)?(?:[\s-]?\d{2,4}){2,4}\b/g;
+/** A full UK postcode, as written on a page. */
+const POSTCODE = /\b(?:GIR ?0AA|[A-PR-UWYZ](?:\d[\dA-HJKPSTUW]?|[A-HK-Y]\d[\dABEHMNPRV-Y]?) ?\d[ABD-HJLNP-UW-Z]{2})\b/g;
+const DAY = "(?:mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)";
+const HOURS = new RegExp(`\\b${DAY}\\b[^.\\d]{0,30}\\d{1,2}(?:[:.]\\d{2})?\\s?(?:am|pm)?\\s?(?:-|–|to)\\s?\\d{1,2}|opening (?:hours|times)|open (?:daily|7 days)|24\\s?(?:hours|hrs|\\/7)`, "i");
+
+/** What a local customer looks for on a page: a phone number, an address, opening hours, a way to tap to call and a map. */
+export function readLocal(text: string, tel: boolean, mapsLink: boolean, siteName: string | null): NonNullable<PageData["local"]> {
+  const uniq = (xs: string[]) => [...new Set(xs.map((x) => x.trim()))].slice(0, 5);
+  return {
+    phones: uniq(text.match(PHONE) ?? []),
+    postcodes: uniq(text.match(POSTCODE) ?? []),
+    hours: HOURS.test(text),
+    tel,
+    mapsLink,
+    lorem: /\blorem ipsum\b/i.test(text),
+    siteName,
+  };
+}
+
 export function parsePage(html: string, finalUrl: string): Omit<
   PageData,
   "url" | "requestedUrl" | "status" | "redirectChain" | "contentType" | "fetchMs" | "xRobotsTag" | "inSitemap" | "htmlBytes"
@@ -116,8 +139,16 @@ export function parsePage(html: string, finalUrl: string): Omit<
   const buy = $("a, button, input[type=submit], input[type=button]")
     .toArray()
     .some((el) => BUY.test(($(el).text() || $(el).attr("value") || $(el).attr("aria-label") || "").replace(/\s+/g, " ").trim().replace(/[.!→›»]+$/, "").trim()));
+  // Local business signals, read before scripts go: a tap-to-call link, and a link or embed to the business's Google listing.
+  const tel = $('a[href^="tel:" i]').length > 0;
+  const mapsLink = $("a[href], iframe[src]")
+    .toArray()
+    .some((el) => MAPS_LINK.test($(el).attr("href") ?? $(el).attr("src") ?? ""));
   $("script, style, noscript, template, svg").remove();
   const bodyText = ($("main").length ? $("main") : $("body")).text().replace(/\s+/g, " ").trim();
+  // Phone numbers, addresses and opening hours usually sit in the header or footer, outside <main>.
+  const pageText = $("body").text().replace(/\s+/g, " ").trim();
+  const local = readLocal(pageText, tel, mapsLink, attr('meta[property="og:site_name" i]', "content"));
   const wordCount = bodyText ? bodyText.split(" ").length : 0;
   const price = /(?:[£$€]\s?\d[\d,]*(?:\.\d{2})?|\b\d[\d,]*(?:\.\d{2})?\s?(?:GBP|USD|EUR)\b)/.test(bodyText);
 
@@ -148,6 +179,7 @@ export function parsePage(html: string, finalUrl: string): Omit<
     hreflang,
     wordCount,
     commerce: { price, buy },
+    local,
     generator,
     framework,
     platform,
