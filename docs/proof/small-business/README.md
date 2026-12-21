@@ -58,6 +58,28 @@ The roofer's first report had 16 high findings for six dead pages. Each dead pag
 
 Now `http.not-200` is one finding per dead page, with its other addresses and the pages that link to it listed inside, and pages that share exactly the same broken links (a menu or footer on every page) are one broken-links finding that says to fix the shared part once. Covered by `tests/smallbiz.test.ts`.
 
+## Making it stand out for small businesses
+
+After the fixes above, ShipSEO gained checks and a to-do list built for these owners (see the changelog), and the new build was run on eleven of the sites twice more, checking every new finding by hand against the saved pages.
+
+| Run | New findings checked | False positives |
+|---|---|---|
+| First run of the new checks | about 40 | 8 |
+| After fixing those | about 40 | 3, fixed the same evening |
+
+What the false positives taught us, all now covered by tests:
+
+- Builders put the postcode and the next line in neighbouring elements, so text must be joined with spaces ("NorfolkNR8 6AF" hid a postcode).
+- A phone number in a tap-to-call link counts, and the number labelled Tel or Call is the business line, not the owner's mobile.
+- "Avoid exercise for 24 hours" is aftercare advice, not opening hours; "Open today 08:00 to 17:00" is opening hours.
+- Wix, Squarespace and GoDaddy draw their maps with scripts; the Maps API they load, and a Get directions button, count as a map.
+- The contact page has to be crawled even when a shop's sitemap fills the page budget with products.
+- The business name is the part of the title every page shares, not the last part of the home page title.
+- Roofers and builders go to the customer, so they are not told to add opening hours or a map.
+- Squarespace hides "Double-click to edit" from visitors; only text a visitor can see counts as placeholder text.
+
+What the new checks found that was real: a salon hidden from Google by robots.txt (now the first line of its report), two businesses on free builder addresses, three sites whose phone number cannot be tapped, numbered or copied page addresses on three sites, a builder's default site name in four page titles, a placeholder phone link, and a coffee roaster whose business details give a different postcode from its contact page.
+
 ## By design
 
 ShipSEO always fetches the home page even when robots.txt disallows everything, so it can report the block.

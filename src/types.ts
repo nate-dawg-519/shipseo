@@ -81,6 +81,8 @@ export interface PageData {
   htmlBytes: number;
   /** Selling signals in the server HTML: a price in the text, and a buy, book or quote button or link */
   commerce?: { price: boolean; buy: boolean };
+  /** What a local customer looks for: phone numbers and UK postcodes in the text, opening hours, a tel: link, a Google Maps link or embed */
+  local?: { phones: string[]; postcodes: string[]; hours: boolean; tel: boolean; mapsLink: boolean; lorem: boolean; siteName: string | null; telPlaceholder?: boolean };
   inSitemap: boolean;
   error?: string;
 }

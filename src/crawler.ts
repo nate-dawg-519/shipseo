@@ -85,6 +85,9 @@ function retryAfterMs(res: Response): number {
 
 type FetchImpl = typeof fetch;
 
+/** Contact, visit and opening-times pages: crawled early so local business checks see them. */
+const CONTACT_PATH = /\/(?:pages\/)?(?:contact(?:-us)?|get-in-touch|find-us|visit(?:-us)?|locations?|opening-(?:times|hours))\/?$/i;
+
 /**
  * One line saying why a request failed. Codes are not always strings: some sockets fail with the number 0.
  * Take the first non-empty text, so one odd link is reported as dead instead of crashing the whole run.
@@ -476,7 +479,8 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     for (const u of opts.urls) enqueue(toIdentity(u));
   } else {
     enqueue(start.toString());
-    const sample = sampleEvenly(sitemap.urls, max);
+    // Leave two places for the contact or visit page found from the home page; links fill them otherwise.
+    const sample = sampleEvenly(sitemap.urls, max > 8 ? max - 3 : max);
     sitemapSampled = sample.length;
     for (const u of sample) if (sameSite(u, origin)) enqueue(u);
   }
@@ -555,6 +559,18 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
         pages.push(page);
         log(`${page.status} ${page.url} (${page.fetchMs}ms)`);
         if (discoveryMode) {
+          // The contact or visit page holds what a local customer needs (phone, hours, map), and checks that say
+          // "no page shows X" are only fair if it was read. Put up to two of them first, even when the sitemap
+          // sample has already filled the page budget.
+          let priority = 0;
+          for (const l of page.internalLinks) {
+            if (priority >= 2 || !CONTACT_PATH.test(new URL(l).pathname) || queued.has(l.replace(/\/$/, "")) || seenPages.has(l.replace(/\/$/, ""))) continue;
+            if (enqueue(l)) {
+              queue.unshift(queue.pop()!);
+              if (pages.length + queue.length > max) queue.pop();
+              priority++;
+            }
+          }
           for (const l of page.internalLinks) {
             if (!looksLikeAsset(l) && pages.length + queue.length < max) enqueue(l);
           }

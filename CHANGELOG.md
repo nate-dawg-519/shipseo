@@ -1,8 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 Tested on twelve real small business sites (Wix, Squarespace, WordPress, Shopify, Webflow, GoDaddy); see `docs/proof/small-business/`.
+
+For small businesses, from what those twelve sites showed:
+
+- Reports, `fixes.md` and the web checker open with **Fix this first** when the whole site is hidden from Google (new check `robots.site-blocked`, critical: robots.txt disallows the home page for Googlebot, or the home page says noindex), and with **Only part of the site was checked** when the crawl could see only one or two pages. `headlines()` is shared by all three; the web report carries `headlines`.
+- The to-do list leads with what matters. Optional items (llms.txt, AI training crawlers, subheadings, pages with no structured data) and low items only a hosted builder can change go under a **Can wait** section at the end (`PlainFix.later`, `isLater()`, `later` on guides). The technical report is unchanged.
+- Local businesses are treated as local. When a page shows a UK phone number or postcode, `schema.home-missing-org` is medium, names the most specific type the home page's words point to (Plumber, RoofingContractor, HairSalon, CafeOrCoffeeShop and more) and carries `data.draft`, a LocalBusiness block filled in only from what the site shows.
+- Four new checks: `local.phone-not-tappable` (medium: a phone number with no tel: link anywhere), `local.contact-details-missing` (low: no phone, opening hours or Google Maps/Business Profile link on a local site), `local.free-subdomain` (medium: a free godaddysites.com, wixsite.com, myshopify.com or similar address), `content.leftover-template` (medium for "Hello world!", "Sample Page", Uncategorized or lorem ipsum; low for numbered or copied addresses such as about-5 and new-page-4). 63 checks.
+- `local.nap-mismatch` (medium): the postcode in the LocalBusiness markup is not one the pages show (a moved shop with old business details). 64 checks.
+- Checked against the twelve live sites a second time, which removed eight false positives: text from neighbouring elements is no longer glued together ("NorfolkNR8 6AF"), numbers in tel: links count, the labelled business number comes before a mobile, "24 hours" in aftercare advice is not opening hours, builder map widgets and Get directions buttons count as a map, the contact or visit page is crawled early even when the sitemap fills the page budget, the business name is the part of the title every page shares, trades that visit customers are not told to add opening hours or a map, and a crawl stopped by robots.txt says so instead of blaming scripts. Builder placeholders ("Double-click to edit", a "| Mysite" title, `tel:+10000000000`) count as leftover template content; text the builder hides from visitors does not. Hours written without a weekday ("Open today 08:00 to 17:00") count.
+- **Free checks for small businesses.** The home page and the web checker invite small businesses to ask for a free check through a new GitHub issue form (`free_check.yml`), with an opt-in for a named before and after.
+- Page records gain `local` (phones, postcodes, opening hours, tel: link, map link, placeholder text, og:site_name), read from the whole page, header and footer included.
 
 - Fixed: a link that failed with a numeric error code crashed the whole run with no report.
 - Fixed: `report.md` showed "Platform: Starfield" on GoDaddy sites; it now uses the same builder detection as `fixes.md`.

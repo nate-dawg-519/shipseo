@@ -39,6 +39,7 @@ export const CAUSE_WHY: Record<Cause, string> = {
 const BY_ID: Record<string, Cause> = {
   // Stops crawling or indexing
   "http.not-200": "blocks",
+  "robots.site-blocked": "blocks",
   "robots.blocked-in-sitemap": "blocks",
   "robots.noindex-conflict": "blocks",
   "robots.sitemap-404": "blocks",
@@ -62,11 +63,16 @@ const BY_ID: Record<string, Cause> = {
   "title.duplicate": "signals",
   "meta.description.duplicate": "signals",
   "html.lang-missing": "signals",
+  "local.free-subdomain": "signals",
+  "local.nap-mismatch": "signals",
   // How pages appear
   "title.missing": "appearance",
   "title.generic": "appearance",
   "meta.description.missing": "appearance",
   "h1.missing": "appearance",
+  "local.phone-not-tappable": "appearance",
+  "local.contact-details-missing": "appearance",
+  "content.leftover-template": "appearance",
   "html.viewport-missing": "appearance",
   "images.alt-missing": "appearance",
   "ai.snippet-blocked": "appearance",

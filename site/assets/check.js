@@ -139,8 +139,14 @@
       "Could you take a look, or tell me if there is a setting I can change myself?", "",
       "Thank you",
     ].join("\n");
+    var who = (ps && ps.who) || (g && g.who) || "developer";
+    // Mirrors isLater() in src/plain.ts: optional items, and small things only a hosted builder can change, wait at the end.
+    var hosted = false;
+    ((guides && guides.platforms) || []).forEach(function (x) { if (x.id === p && x.hosted) hosted = true; });
+    var later = sev !== "critical" && sev !== "high" && (!!(g && g.later) || (hosted && sev === "low" && who !== "you"));
     return {
-      id: f.id, severity: sev, title: title, why: g ? g.why : "", who: (ps && ps.who) || (g && g.who) || "developer",
+      later: later,
+      id: f.id, severity: sev, title: title, why: g ? g.why : "", who: who,
       steps: steps, help: (ps && ps.help) || helpUrl(p, g ? g.search : f.id), pages: pages, evidence: f.evidence, recipe: f.fix.recipe, message: message,
     };
   };
@@ -240,7 +246,12 @@
     var L = ["SEO to-do list for " + host, "Checked with ShipSEO " + report.shipseo + " on " + report.checkedAt.slice(0, 10)];
     if (platform && platform !== "other") L.push("Steps for " + platformName(platform));
     L.push("");
+    var hl = report.headlines || {};
+    if (hl.blocked) L.push("FIX THIS FIRST: " + hl.blocked, "");
+    if (hl.fewPages) L.push("ONLY PART OF THE SITE WAS CHECKED: " + hl.fewPages, "");
     if (!fixes.length) { L.push("Nothing to fix. Well done."); return L.join("\n"); }
+    var waiting = fixes.filter(function (f) { return f.later; });
+    fixes = fixes.filter(function (f) { return !f.later; });
     ["you", "developer", "platform"].forEach(function (who) {
       var g = fixes.filter(function (f) { return f.who === who; });
       if (!g.length) return;
@@ -255,6 +266,11 @@
         L.push("");
       });
     });
+    if (waiting.length) {
+      L.push("CAN WAIT", "Optional, or small things your website builder mostly looks after.", "");
+      waiting.forEach(function (f) { L.push("- " + f.title + (f.pages.length > 1 ? " (" + f.pages.length + " pages)" : "") + ". " + f.why); });
+      L.push("");
+    }
     L.push("When you have made the changes, check the site again at https://nate-dawg-519.github.io/shipseo/check/ to confirm each one.");
     return L.join("\n");
   };
@@ -279,12 +295,17 @@
   };
 
   var paintTodo = function (report) {
-    var groups = group(report.findings);
+    var all = group(report.findings);
+    var groups = all.filter(function (fs) { return !plainFix(fs, currentPlatform, report).later; });
+    var waiting = all.filter(function (fs) { return plainFix(fs, currentPlatform, report).later; });
     var list = $("todolist");
     list.textContent = "";
+    var hl = report.headlines || {};
+    if (hl.blocked) { var b = el("div", "note note-urgent"); b.appendChild(el("p", null, "")); b.firstChild.appendChild(el("b", null, "Fix this first. ")); b.firstChild.appendChild(document.createTextNode(hl.blocked)); list.appendChild(b); }
+    if (hl.fewPages) { var fp = el("div", "note"); fp.appendChild(el("p", null, "")); fp.firstChild.appendChild(el("b", null, "Only part of the site was checked. ")); fp.firstChild.appendChild(document.createTextNode(hl.fewPages)); list.appendChild(fp); }
     var total = groups.length;
     var tick = function () { updateProgress(report, total); };
-    if (!total) list.appendChild(el("p", null, "Nothing to fix. Well done."));
+    if (!total) list.appendChild(el("p", null, waiting.length ? "Good news: nothing needs fixing now. A few small things can wait until you have time." : "Nothing to fix. Well done."));
     ["you", "developer", "platform"].forEach(function (who) {
       var mine = groups.filter(function (fs) { return plainFix(fs, currentPlatform, report).who === who; });
       if (!mine.length) return;
@@ -295,6 +316,17 @@
       list.appendChild(box);
       renderGroups(box, mine, report, currentPlatform, tick);
     });
+    if (waiting.length) {
+      var wd = el("details", "later");
+      var ws = el("summary", null, "Can wait ");
+      ws.appendChild(el("span", "count", plural(waiting.length, "thing")));
+      wd.appendChild(ws);
+      wd.appendChild(el("p", "small", "Optional, or small things your website builder mostly looks after. Worth a look once everything above is done."));
+      var wbox = el("div", "findings");
+      wd.appendChild(wbox);
+      renderGroups(wbox, waiting, report, currentPlatform);
+      list.appendChild(wd);
+    }
     tick();
   };
 

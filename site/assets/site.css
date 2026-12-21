@@ -102,6 +102,9 @@ code, pre, kbd, .mono { font-family: "Martian Mono", ui-monospace, monospace; fo
 
 .note { border: 1px solid var(--rule); border-left: 3px solid var(--link); background: var(--sheet); border-radius: 8px; padding: 14px 18px; margin: 20px 0; font-size: 16px; }
 .note p { margin: 0; }
+.note-urgent { border-left-color: #b42318; }
+details.later { margin-top: 24px; }
+details.later > summary { cursor: pointer; font-weight: 600; }
 .note p + p { margin-top: 8px; }
 .note.good { border-left-color: var(--add-ink); }
 .note.warn { border-left-color: var(--warn-ink); }
