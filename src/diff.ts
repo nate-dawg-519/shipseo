@@ -1,4 +1,4 @@
-import { describeBuild, sameBuild } from "./build.js";
+import { describeBuild, elementFor, sameBuild } from "./build.js";
 import type { CrawlResult, Finding } from "./types.js";
 
 export interface DiffResult {
@@ -150,12 +150,14 @@ export function renderDiff(before: CrawlResult, after: CrawlResult, d: DiffResul
   table("Fixed in this change", d.fixed);
   table("Fixed, but not by this change", d.fixedElsewhere);
   table("Still open", d.stillOpen);
+  lines.push(...touchedElements(before, after, d.stillOpen));
   table("New since the baseline", d.new, "> New findings after a fix usually mean the fix introduced a regression. Check these before merging.");
   table("Borderline (threshold noise, not regressions)", d.borderline, "> These sit within a few units of a length or word-count threshold and flipped without a content change.");
   table("Not re-checked", d.notRechecked, "> The re-check could not test these: the page was missing or not 200 in the after-crawl, or the probe (origin variants, AI user agents) does not run against a local build. Re-run `recheck` without `--max`, against the full `before.json`, or check them on the live site after deploy.");
   if (after.context.fetchOrigin === after.context.origin) {
     lines.push("### Row for the PR's live-check log", "");
-    lines.push("| Checked at (UTC) | Live build | Result |", "|---|---|---|", liveCheckRow(after, d), "");
+    lines.push("> Add this row to the log; never edit earlier rows. `shipseo diff ... --log <file>` appends it for you.", "");
+    lines.push(LIVE_LOG_HEADER, liveCheckRow(after, d), "");
   }
   return lines.join("\n");
 }
@@ -188,9 +190,49 @@ function runsTable(before: CrawlResult, after: CrawlResult, d: DiffResult): stri
   return out;
 }
 
-/** One row for a fix PR's live-check log: when, which build, and the result. */
+export const LIVE_LOG_HEADER = "| Run | Checked at (UTC) | Live build | Result | Still open |\n|---|---|---|---|---|";
+
+/** One row for a fix PR's live-check log: run id, when, which build, the result. Rows are only ever added, never edited. */
 export function liveCheckRow(after: CrawlResult, d: DiffResult): string {
   const c = after.context;
   const build = c.build?.id ?? (c.build?.assets ? `assets ${c.build.assets}` : "not reported");
-  return `| ${when(c.startedAt)} | \`${build}\` | ${d.fixed.length} fixed, ${d.stillOpen.length} still open, ${d.new.length} new |`;
+  const open = [...new Set(d.stillOpen.map((f) => f.id))];
+  const openText = open.length ? open.slice(0, 5).map((id) => `\`${id}\``).join(", ") + (open.length > 5 ? ` and ${open.length - 5} more` : "") : "none";
+  return `| \`${c.runId ?? "unknown"}\` | ${when(c.startedAt)} | \`${build}\` | ${d.fixed.length} fixed, ${d.stillOpen.length} still open, ${d.new.length} new | ${openText} |`;
+}
+
+/**
+ * Add this run to a live-check log, creating it with a header if needed. Never rewrites earlier rows, so a later
+ * failing run cannot erase the passing run that proved a fix shipped. A run already in the log is not added twice.
+ * Returns false when the run was already there.
+ */
+export function appendLiveLog(existing: string | null, after: CrawlResult, d: DiffResult): { text: string; added: boolean } {
+  const row = liveCheckRow(after, d);
+  const id = after.context.runId;
+  const base = existing && existing.trim() ? existing.replace(/\s*$/, "\n") : `${LIVE_LOG_HEADER}\n`;
+  if (id && base.includes(`\`${id}\``)) return { text: base, added: false };
+  return { text: base + row + "\n", added: true };
+}
+
+/** For each still-open finding, whether the element its fix touches changed between the two runs. */
+function touchedElements(before: CrawlResult, after: CrawlResult, open: Finding[]): string[] {
+  const pageOf = (r: CrawlResult, url: string) => r.context.pages.find((p) => trim(p.url) === trim(url) || trim(p.requestedUrl) === trim(url));
+  const rows: string[] = [];
+  for (const f of open) {
+    const el = elementFor(f.id);
+    if (!el) continue;
+    const b = pageOf(before, f.url)?.elements?.[el];
+    const a = pageOf(after, f.url)?.elements?.[el];
+    if (!b || !a) continue;
+    rows.push(`| \`${f.id}\` | \`${short(f.url, before.context.origin)}\` | ${el} | ${b === a ? "unchanged since the baseline" : `changed (\`${b}\` to \`${a}\`), still failing`} |`);
+  }
+  if (!rows.length) return [];
+  return [
+    "> Did the part of the page each fix touches change? Unchanged means the fix never reached this page (not deployed, cached, or reverted); changed means it arrived and is not enough.",
+    "",
+    "| Check | URL | Element | Since the baseline |",
+    "|---|---|---|---|",
+    ...rows.slice(0, 50),
+    "",
+  ];
 }

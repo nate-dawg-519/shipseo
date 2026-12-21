@@ -70,6 +70,8 @@ export interface PageData {
   wordCount: number;
   /** Number of h2 and h3 elements: how far the text is broken into sections an answer engine can quote */
   subheadings?: number;
+  /** Hash of each element a fix can touch (title, description, canonical, robots, h1, og, jsonld, ...), or "absent". Absent on results from before 1.3.0. */
+  elements?: Record<string, string>;
   /** <meta name="generator"> as written */
   generator: string | null;
   /** Framework or platform guess from the generator tag or HTML markers */
@@ -164,6 +166,8 @@ export interface SiteContext {
   origin: string;
   /** Origin actually fetched (differs when --base is used to re-check a local build) */
   fetchOrigin: string;
+  /** Unique id of this run, e.g. 20261221T141203Z-3f9a. Absent on results from before 1.3.0. */
+  runId?: string;
   /** When the crawl started (UTC, ISO 8601). Before 1.3.0 this was when it finished. */
   startedAt: string;
   /** When the crawl finished (UTC, ISO 8601). Absent on results from before 1.3.0. */

@@ -36,7 +36,7 @@ Top level: `shipseo` (version string), `context`, `findings` (array of Finding),
 
 `summary` always has `pages`, `findings`, `bySeverity` (object with the four severities), `safeFixes`, `durationMs`, and optional `partial` (string). A partial crawl is always declared there.
 
-`context` always has `origin`, `fetchOrigin`, `startedAt`, `pages`, `robots`, `sitemap`, `linkStatus`, `crawl`, `profile`. Since 1.3.0, `startedAt` is when the crawl started (it was when it finished), and `context` may also have `finishedAt` and `build` (`id`, `source`, `assets`, `assetCount`, all optional). `context.crawl` always has `mode` (`discover` or `recheck`), `max`, `hitMax`, `allowedHosts`, `refusedRequests`. Page records (`context.pages[]`) always have `url`, `requestedUrl`, `status`, `title`, `description`, `h1s`, `canonical`, `internalLinks`, `wordCount`, `inSitemap`. Other fields may be added.
+`context` always has `origin`, `fetchOrigin`, `startedAt`, `pages`, `robots`, `sitemap`, `linkStatus`, `crawl`, `profile`. Since 1.3.0, `startedAt` is when the crawl started (it was when it finished), and `context` may also have `runId`, `finishedAt` and `build` (`id`, `source`, `assets`, `assetCount`, all optional), and page records may have `elements` (element name to a short hash, or `absent`). `context.crawl` always has `mode` (`discover` or `recheck`), `max`, `hitMax`, `allowedHosts`, `refusedRequests`. Page records (`context.pages[]`) always have `url`, `requestedUrl`, `status`, `title`, `description`, `h1s`, `canonical`, `internalLinks`, `wordCount`, `inSitemap`. Other fields may be added.
 
 `deep`, when present, has `budgetUsd`, `providers[]` (each with `provider`, `ran`, `requests`, `usdSpent`, `usdEstimated`, `findings`, `notes`), and `data`.
 

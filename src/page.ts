@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { elementHashes } from "./build.js";
 import { detectPlatform, detectSeoPlugin } from "./platform.js";
 import type { JsonLdBlock, PageData } from "./types.js";
 
@@ -210,6 +211,7 @@ export function parsePage(html: string, finalUrl: string): Omit<
     imagesMissingAlt: missingAlt,
     imagesMissingDimensions: missingDimensions,
     hreflang,
+    elements: elementHashes($),
     wordCount,
     commerce: { price, buy },
     local,

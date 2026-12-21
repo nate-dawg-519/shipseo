@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import * as cheerio from "cheerio";
+import type { CheerioAPI } from "cheerio";
 
 /**
  * Which build of the site answered a check. Recorded on every run so a fix PR's
@@ -12,7 +13,7 @@ export interface BuildInfo {
   id?: string;
   /** Where the id came from, e.g. `header x-commit`, `meta build-id`, `Next.js buildId` */
   source?: string;
-  /** Short hash of the home page's own script and stylesheet URLs. Changes when a bundler emits new hashed files. */
+  /** Short hash of the home page's own script and stylesheet paths (same origin, query strings removed). Changes when a bundler emits new hashed files. */
   assets?: string;
   /** Number of asset URLs behind the fingerprint */
   assetCount?: number;
@@ -105,7 +106,8 @@ export function readBuild(headers: Headers | null, html: string, pageUrl: string
     if (!raw || !origin) return;
     try {
       const u = new URL(raw, pageUrl);
-      if (u.origin === origin) assets.add(u.pathname + u.search);
+      // Query strings are left out: cache-busting (?ver=6.4, ?v=1712345) changes them without a new build.
+      if (u.origin === origin) assets.add(u.pathname);
     } catch {
       /* skip */
     }
@@ -131,4 +133,64 @@ export function sameBuild(a: BuildInfo | undefined, b: BuildInfo | undefined): b
   if (a.id && b.id) return a.id === b.id;
   if (a.assets && b.assets) return a.assets === b.assets;
   return undefined;
+}
+
+/**
+ * The parts of a page that fixes change, each hashed from its normalised HTML. A site-wide fingerprint moves
+ * for reasons unrelated to a fix (a plugin update, a new third-party script); the hash of the element a fix
+ * touches moves only when that element does. "absent" when the page has none.
+ */
+export const ELEMENT_SELECTORS: Record<string, string> = {
+  title: "head title",
+  description: 'meta[name="description" i]',
+  canonical: 'link[rel="canonical" i]',
+  robots: 'meta[name="robots" i], meta[name="googlebot" i]',
+  h1: "h1",
+  og: 'meta[property^="og:" i]',
+  jsonld: 'script[type="application/ld+json" i]',
+  hreflang: 'link[rel="alternate" i][hreflang]',
+  viewport: 'meta[name="viewport" i]',
+  lang: "html",
+  images: "img",
+  tel: 'a[href^="tel:" i]',
+};
+
+const normaliseHtml = (html: string) => html.replace(/\s+/g, " ").replace(/>\s+</g, "><").trim();
+
+export function elementHashes($: CheerioAPI): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, sel] of Object.entries(ELEMENT_SELECTORS)) {
+    const parts: string[] = [];
+    $(sel).each((_, el) => {
+      if (key === "lang") parts.push(`lang=${($(el).attr("lang") ?? "").trim().toLowerCase()}`);
+      else if (key === "jsonld") parts.push(normaliseHtml($(el).text()));
+      else if (key === "h1") parts.push(normaliseHtml($(el).text()));
+      else parts.push(normaliseHtml($.html(el)));
+    });
+    out[key] = parts.length && !(key === "lang" && parts[0] === "lang=") ? createHash("sha256").update(parts.join("\n")).digest("hex").slice(0, 10) : "absent";
+  }
+  return out;
+}
+
+/** Which element a finding's fix touches, by check id. Undefined for site-level checks (robots.txt, sitemaps, redirects). */
+export function elementFor(checkId: string): string | undefined {
+  if (checkId.startsWith("title.")) return "title";
+  if (checkId.startsWith("meta.description.")) return "description";
+  if (checkId.startsWith("canonical.")) return "canonical";
+  if (checkId === "robots.noindex-conflict" || checkId === "robots.noindex-in-sitemap" || checkId === "ai.snippet-blocked") return "robots";
+  if (checkId.startsWith("h1.")) return "h1";
+  if (checkId.startsWith("og.")) return "og";
+  if (checkId.startsWith("schema.") || checkId === "local.nap-mismatch") return "jsonld";
+  if (checkId.startsWith("hreflang.")) return "hreflang";
+  if (checkId === "html.viewport-missing") return "viewport";
+  if (checkId === "html.lang-missing") return "lang";
+  if (checkId.startsWith("images.")) return "images";
+  if (checkId === "local.phone-not-tappable") return "tel";
+  return undefined;
+}
+
+/** A run id that sorts by time and stays unique when two runs start in the same second. */
+export function newRunId(startedAt: string): string {
+  const stamp = startedAt.replace(/[-:]/g, "").replace(/\.\d+/, "");
+  return `${stamp}-${createHash("sha256").update(startedAt + Math.random()).digest("hex").slice(0, 4)}`;
 }

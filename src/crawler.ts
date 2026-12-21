@@ -1,5 +1,5 @@
 import { decidingRule, isAllowed as robotsAllow, parseRobots } from "./robots.js";
-import { readBuild } from "./build.js";
+import { newRunId, readBuild } from "./build.js";
 import { guardedFetch, HostNotAllowedError, NetworkPolicy, PrivateAddressError } from "./network.js";
 import { looksLikeAsset, normaliseUrl, parsePage, sameSite } from "./page.js";
 import type { CrawlOptions, CrawlMeta, OriginVariant, PageData, RobotsTxt, SiteContext, SitemapInfo } from "./types.js";
@@ -661,6 +661,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   return {
     origin,
     fetchOrigin,
+    runId: newRunId(startedAt),
     startedAt,
     finishedAt: new Date().toISOString(),
     build,

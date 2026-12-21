@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { audit, describeBuild, diff, liveCheckRow, readBuild, renderDiff, renderReport, sameBuild } from "../src/index.js";
+import * as cheerio from "cheerio";
+import { appendLiveLog, audit, describeBuild, diff, elementFor, elementHashes, liveCheckRow, LIVE_LOG_HEADER, readBuild, renderDiff, renderReport, sameBuild } from "../src/index.js";
 import { serve } from "./helpers/server.js";
 
 const page = (head = "", body = "<h1>Hi</h1>") => `<!doctype html><html lang="en"><head><title>Home page for a test</title>${head}</head><body>${body}</body></html>`;
@@ -41,6 +42,45 @@ describe("readBuild", () => {
   });
 });
 
+describe("asset fingerprint and touched elements", () => {
+  it("ignores cache-busting query strings", () => {
+    const a = readBuild(null, page('<link rel="stylesheet" href="/wp/style.css?ver=6.4"><script src="/wp/app.js?v=1"></script>'), "https://x.test/");
+    const b = readBuild(null, page('<link rel="stylesheet" href="/wp/style.css?ver=6.5"><script src="/wp/app.js?v=2"></script>'), "https://x.test/");
+    expect(b.assets).toBe(a.assets);
+  });
+
+  it("hashes each element a fix touches, and only that element moves", () => {
+    const before = elementHashes(cheerio.load(page('<meta name="description" content="Old">  <script src="/x.js"></script>')));
+    const after = elementHashes(cheerio.load(page('<meta   name="description" content="New"><script src="/y.js"></script>')));
+    const spaced = elementHashes(cheerio.load(page('<meta name="description"    content="Old">')));
+    expect(before.description).not.toBe(after.description);
+    expect(before.title).toBe(after.title);
+    expect(spaced.description).toBe(before.description);
+    expect(before.canonical).toBe("absent");
+    expect(elementFor("meta.description.missing")).toBe("description");
+    expect(elementFor("schema.product-incomplete")).toBe("jsonld");
+    expect(elementFor("sitemap.missing")).toBeUndefined();
+  });
+});
+
+describe("live-check log", () => {
+  const fake = (runId: string, fixed: number) =>
+    [{ context: { runId, startedAt: "2026-12-21T14:00:00.000Z", build: { id: "abc" } } } as never, { fixed: new Array(fixed), stillOpen: [], new: [] } as never] as const;
+
+  it("only ever appends, and never adds the same run twice", () => {
+    const [a1, d1] = fake("20261221T140000Z-aaaa", 3);
+    const first = appendLiveLog(null, a1, d1);
+    expect(first.text.startsWith(LIVE_LOG_HEADER)).toBe(true);
+    const [a2, d2] = fake("20261221T150000Z-bbbb", 0);
+    const second = appendLiveLog(first.text, a2, d2);
+    expect(second.added).toBe(true);
+    // The earlier passing row is still there, word for word.
+    expect(second.text.startsWith(first.text)).toBe(true);
+    expect(second.text.trim().split("\n")).toHaveLength(4);
+    expect(appendLiveLog(second.text, a2, d2)).toEqual({ text: second.text, added: false });
+  });
+});
+
 describe("build and time in the live check", () => {
   const site = (commit: string, fixed: boolean) => ({
     "/": { headers: { "x-commit": commit }, body: page('<script src="/assets/app.1a2b.js" defer></script>' + (fixed ? '<meta name="description" content="A plain test page that now has a proper description for search results.">' : ""), '<h1>Hi</h1><a href="/about/">About</a>') },
@@ -70,7 +110,8 @@ describe("build and time in the live check", () => {
       expect(md).toContain("| Run | Checked at (UTC) | Site fetched | Build |");
       expect(md).toContain("Same build as the baseline");
       expect(md).toContain("Row for the PR's live-check log");
-      expect(liveCheckRow(after, d)).toMatch(/^\| \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \| `abc1234` \| \d+ fixed, \d+ still open, \d+ new \|$/);
+      expect(liveCheckRow(after, d)).toMatch(/^\| `\d{8}T\d{6}Z-[0-9a-f]{4}` \| \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \| `abc1234` \| \d+ fixed, \d+ still open, \d+ new \| .+ \|$/);
+      expect(after.context.runId).not.toBe(before.context.runId);
     } finally {
       await s.close();
     }
@@ -90,6 +131,9 @@ describe("build and time in the live check", () => {
       expect(d.stillOpen.length).toBeGreaterThan(0);
       expect(renderDiff(before, after, d)).toContain("New build since the baseline");
       expect(liveCheckRow(after, d)).toContain("`def5678`");
+      const md = renderDiff(before, after, d);
+      expect(md).toContain("| Check | URL | Element | Since the baseline |");
+      expect(md).toMatch(/meta\.description\.missing` \| `\/` \| description \| unchanged since the baseline/);
     } finally {
       await s.close();
     }
