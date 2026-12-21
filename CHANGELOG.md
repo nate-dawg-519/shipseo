@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Which build was checked, and when.** Every check now records the build the site served (`context.build`: a build id or commit from a header such as `x-commit` or `x-build-id`, a `<meta name="build-id">`-style tag, or the Next.js build id, plus a fingerprint of the site's own script and stylesheet URLs), and when the crawl started and finished (`context.startedAt` is now the start; `context.finishedAt` is new). The report shows the build. `shipseo diff` opens with a table of both runs (time, site fetched, build), says **Same build as the baseline** when a live re-check is still on the pre-fix build (not deployed yet, not a failed fix) and **New build since the baseline** when a deployed build still shows the problem (did not take, or was reverted), and ends with a row for the fix PR's live-check log. Suggested on Reddit: "never shipped" and "shipped then reverted" now look different.
+
 ## 1.2.0
 
 Tested on twelve real small business sites (Wix, Squarespace, WordPress, Shopify, Webflow, GoDaddy); see `docs/proof/small-business/`.

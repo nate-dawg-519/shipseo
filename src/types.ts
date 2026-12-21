@@ -164,7 +164,12 @@ export interface SiteContext {
   origin: string;
   /** Origin actually fetched (differs when --base is used to re-check a local build) */
   fetchOrigin: string;
+  /** When the crawl started (UTC, ISO 8601). Before 1.3.0 this was when it finished. */
   startedAt: string;
+  /** When the crawl finished (UTC, ISO 8601). Absent on results from before 1.3.0. */
+  finishedAt?: string;
+  /** Which build of the site answered the start URL. Absent on results from before 1.3.0. */
+  build?: import("./build.js").BuildInfo;
   robots: RobotsTxt;
   sitemap: SitemapInfo;
   llmsTxt: { found: boolean; status: number; url?: string; startsWithH1: boolean; linkCount: number; bytes: number };
