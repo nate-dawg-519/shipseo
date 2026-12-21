@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { audit, OriginUnreachableError, VERSION, connectedDeepProviders, loadDotEnv, FileCache } from "./index.js";
 import { appendLiveLog, diff, renderDiff } from "./diff.js";
@@ -313,9 +313,15 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
     if (flags.json) process.stdout.write(JSON.stringify(d, null, 2) + "\n");
     else process.stdout.write(renderDiff(before, after, d) + "\n");
     if (typeof flags.log === "string") {
-      const prior = existsSync(flags.log) ? readFileSync(flags.log, "utf8") : null;
-      const { text, added } = appendLiveLog(prior, after, d);
-      if (added) writeFileSync(flags.log, text);
+      let prior: string | null = null;
+      try {
+        prior = readFileSync(flags.log, "utf8");
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+      }
+      const { added, append } = appendLiveLog(prior, after, d);
+      // Append only: earlier rows on disk are never rewritten, even if the file changed since it was read.
+      if (added) appendFileSync(flags.log, append);
       process.stderr.write(added ? `Added run ${after.context.runId ?? ""} to ${flags.log}\n` : `Run ${after.context.runId} is already in ${flags.log}; nothing added\n`);
     }
     return;

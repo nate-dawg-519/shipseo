@@ -206,12 +206,14 @@ export function liveCheckRow(after: CrawlResult, d: DiffResult): string {
  * failing run cannot erase the passing run that proved a fix shipped. A run already in the log is not added twice.
  * Returns false when the run was already there.
  */
-export function appendLiveLog(existing: string | null, after: CrawlResult, d: DiffResult): { text: string; added: boolean } {
+export function appendLiveLog(existing: string | null, after: CrawlResult, d: DiffResult): { text: string; added: boolean; append: string } {
   const row = liveCheckRow(after, d);
   const id = after.context.runId;
-  const base = existing && existing.trim() ? existing.replace(/\s*$/, "\n") : `${LIVE_LOG_HEADER}\n`;
-  if (id && base.includes(`\`${id}\``)) return { text: base, added: false };
-  return { text: base + row + "\n", added: true };
+  const hasRows = Boolean(existing && existing.trim());
+  if (id && hasRows && existing!.includes(`\`${id}\``)) return { text: existing!, added: false, append: "" };
+  // What goes on the end of the file. The file is only ever appended to, never rewritten.
+  const append = hasRows ? (existing!.endsWith("\n") ? "" : "\n") + row + "\n" : `${LIVE_LOG_HEADER}\n${row}\n`;
+  return { text: (hasRows ? existing! : "") + append, added: true, append };
 }
 
 /** For each still-open finding, whether the element its fix touches changed between the two runs. */

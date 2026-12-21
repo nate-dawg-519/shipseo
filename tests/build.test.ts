@@ -77,7 +77,9 @@ describe("live-check log", () => {
     // The earlier passing row is still there, word for word.
     expect(second.text.startsWith(first.text)).toBe(true);
     expect(second.text.trim().split("\n")).toHaveLength(4);
-    expect(appendLiveLog(second.text, a2, d2)).toEqual({ text: second.text, added: false });
+    expect(appendLiveLog(second.text, a2, d2)).toEqual({ text: second.text, added: false, append: "" });
+    // What is written to disk is only the new row on the end.
+    expect(first.text + second.append).toBe(second.text);
   });
 });
 
