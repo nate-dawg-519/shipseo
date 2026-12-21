@@ -6,6 +6,7 @@ import { renderTrend, type Trend } from "./history.js";
 import { fmt, rating, THRESHOLDS, type CruxData, type MetricName } from "./providers/crux.js";
 import type { GscData } from "./providers/gsc.js";
 import { CAUSE_LABEL, CAUSE_RANK, CAUSE_WHY, CAUSES, causeOf, type Cause } from "./causes.js";
+import { platformLabel, sitePlatform } from "./platform.js";
 
 const SEV: Severity[] = ["critical", "high", "medium", "low"];
 const SEV_RANK: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -338,7 +339,10 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
   const votes = new Map<string, number>();
   for (const p of html) if (p.framework) votes.set(p.framework, (votes.get(p.framework) ?? 0) + 1);
   const top = [...votes.entries()].sort((a, b) => b[1] - a[1])[0];
-  const platform = home?.framework ?? (top && top[1] * 2 > html.length ? top[0] : null);
+  // A website builder found by its asset hosts wins over the generator's first word, which reads "Starfield"
+  // on GoDaddy and "Site" on WordPress sites running Site Kit. fixes.md uses the same detection.
+  const builder = sitePlatform(ctx).platform;
+  const platform = builder && builder !== "other" ? platformLabel(builder) : (home?.framework ?? (top && top[1] * 2 > html.length ? top[0] : null));
   L.push(`- Platform: ${platform ?? "not detected"}${home?.generator ? ` (generator: ${home.generator})` : ""}`);
   L.push(`- Sections crawled: ${topSections.map(([s, n]) => `${s} ${n}`).join(", ")}`);
   L.push(`- Sitemap: ${ctx.sitemap.found ? `${ctx.sitemap.urlCount} URLs${ctx.sitemap.valid ? "" : " (invalid)"}, ${ctx.sitemap.lastmodCount ? "with" : "no"} lastmod; ${inSitemap} of ${indexable.length} crawled indexable pages are listed` : "not found"}`);

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Tested on twelve real small business sites (Wix, Squarespace, WordPress, Shopify, Webflow, GoDaddy); see `docs/proof/small-business/`.
+
+- Fixed: a link that failed with a numeric error code crashed the whole run with no report.
+- Fixed: `report.md` showed "Platform: Starfield" on GoDaddy sites; it now uses the same builder detection as `fixes.md`.
+- Fixed: a site-wide LocalBusiness block (Squarespace prints one on every page) is reported once, with `data.pages`, not once per page.
+- Fixed: a Shopify or WooCommerce ProductGroup is checked through its `hasVariant` offers, as Google documents, instead of being told it is not eligible.
+- One finding per dead page: `http.not-200` folds the http/https and www copies of a dead URL together (`data.variants`) and lists the pages that link to it (`data.linkedFrom`, `data.linkedFromTotal`). `links.broken-internal` rolls pages with exactly the same broken links (a shared menu or footer) into one finding, on the home page when it is one of them, with `data.pages` and `data.pagesTotal`.
+- Fixed: every schema.org LocalBusiness and Organization type now counts (Plumber, Bakery, CafeOrCoffeeShop, ProfessionalService and more), and ProfessionalService or LegalService is no longer checked as a Service offer. Full `https://schema.org/...` types are accepted.
+
 ## 1.1.1
 
 From the third round of feedback (20 December, evening), listed with proof on [You asked, we built](https://nate-dawg-519.github.io/shipseo/requests/):

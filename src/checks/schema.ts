@@ -1,5 +1,9 @@
 import type { Check, Finding } from "../types.js";
 import { finding, pageFinding, htmlPages, indexablePages, isHome } from "./helpers.js";
+import { LOCAL_BUSINESS_TYPES, ORGANIZATION_TYPES, SERVICE_TYPES } from "./schema-types.js";
+
+/** "https://schema.org/Plumber" and "schema:Plumber" are the same type as "Plumber". */
+const bare = (t: string) => t.replace(/^(?:https?:\/\/schema\.org\/|schema:)/i, "");
 
 function typesIn(parsed: unknown): string[] {
   const out: string[] = [];
@@ -8,8 +12,8 @@ function typesIn(parsed: unknown): string[] {
     if (node && typeof node === "object") {
       const o = node as Record<string, unknown>;
       const t = o["@type"];
-      if (typeof t === "string") out.push(t);
-      if (Array.isArray(t)) out.push(...t.filter((x): x is string => typeof x === "string"));
+      if (typeof t === "string") out.push(bare(t));
+      if (Array.isArray(t)) out.push(...t.filter((x): x is string => typeof x === "string").map(bare));
       if (Array.isArray(o["@graph"])) walk(o["@graph"]);
     }
   };
@@ -33,15 +37,16 @@ function nodesIn(parsed: unknown): Record<string, unknown>[] {
 
 const typeList = (n: Record<string, unknown>): string[] => {
   const t = n["@type"];
-  return typeof t === "string" ? [t] : Array.isArray(t) ? t.filter((x): x is string => typeof x === "string") : [];
+  return (typeof t === "string" ? [t] : Array.isArray(t) ? t.filter((x): x is string => typeof x === "string") : []).map(bare);
 };
-const isOrg = (t: string) => /^(Organization|LocalBusiness|NewsMediaOrganization|Corporation|Person)$/.test(t) || /Business$|Store$|Organization$/.test(t);
+/** Who runs the site: any Organization or LocalBusiness subtype (Plumber, Bakery, NGO), or a Person. */
+const isOrg = (t: string) => t === "Person" || ORGANIZATION_TYPES.has(t) || LOCAL_BUSINESS_TYPES.has(t);
 const isArticle = (t: string) => /^(Article|BlogPosting|NewsArticle|TechArticle|Report|ScholarlyArticle)$/.test(t);
 const filled = (v: unknown) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length);
 const isProduct = (t: string) => t === "Product" || t === "ProductGroup" || t === "Vehicle" || t === "Car";
-const isLocalBusiness = (t: string) =>
-  t === "LocalBusiness" || (/Business$|Store$|^(Restaurant|AutoRepair|AutoDealer|Dentist|Hotel|Physician|Plumber|Electrician|HairSalon|BeautySalon|RealEstateAgent|Attorney|Notary)$/.test(t) && t !== "OnlineBusiness");
-const isService = (t: string) => t === "Service" || /Service$/.test(t);
+const isLocalBusiness = (t: string) => LOCAL_BUSINESS_TYPES.has(t);
+/** An offer of a service. ProfessionalService, LegalService and the like are LocalBusiness types, so they are not here. */
+const isService = (t: string) => SERVICE_TYPES.has(t);
 /** Types that describe something on sale or bookable: a page carrying any of them has its offer marked up. */
 const isCommercial = (t: string) =>
   isProduct(t) || isLocalBusiness(t) || isService(t) ||
@@ -105,7 +110,7 @@ export const schemaChecks: Check[] = [
       const home = htmlPages(ctx).find((p) => isHome(p.url, ctx.origin));
       if (!home) return [];
       const types = home.jsonLd.flatMap((b) => typesIn(b.parsed));
-      if (types.some((t) => /^(Organization|WebSite|LocalBusiness|NewsMediaOrganization|Corporation|Person)$/.test(t) || /Business$|Store$|Organization$/.test(t))) return [];
+      if (types.some((t) => t === "WebSite" || isOrg(t))) return [];
       return [
         finding(
           "schema.home-missing-org",
@@ -193,15 +198,20 @@ export const schemaChecks: Check[] = [
         if (!product) continue;
         const missing: string[] = [];
         if (!filled(product.name)) missing.push("name");
-        const offers = asList(product.offers).filter((o): o is Record<string, unknown> => !!o && typeof o === "object");
-        if (!offers.length && !filled(product.review) && !filled(product.aggregateRating)) missing.push("offers, review or aggregateRating (one is required)");
+        const objects = (v: unknown) => asList(v).filter((o): o is Record<string, unknown> => !!o && typeof o === "object");
+        // A ProductGroup (Shopify and WooCommerce variants) carries price and stock on each variant in hasVariant,
+        // which is how Google documents it. Read the first variant's offer rather than demand one on the group.
+        const variants = objects(product.hasVariant);
+        const offers = objects(product.offers).length ? objects(product.offers) : (variants.map((v) => objects(v.offers)).find((o) => o.length) ?? []);
+        const rated = [product, ...variants].some((n) => filled(n.review) || filled(n.aggregateRating));
+        if (!offers.length && !rated) missing.push("offers, review or aggregateRating (one is required)");
         for (const o of offers.slice(0, 1)) {
           const spec = (o.priceSpecification ?? {}) as Record<string, unknown>;
           if (!filled(o.price) && !filled(o.lowPrice) && !filled(spec.price)) missing.push("offers.price");
           if (!filled(o.priceCurrency) && !filled(spec.priceCurrency)) missing.push("offers.priceCurrency");
           if (!filled(o.availability)) missing.push("offers.availability");
         }
-        if (!filled(product.image)) missing.push("image");
+        if (!filled(product.image) && !variants.some((v) => filled(v.image))) missing.push("image");
         if (!missing.length) continue;
         const ineligible = missing.some((m) => m === "name" || m.startsWith("offers, review") || m === "offers.price" || m === "offers.priceCurrency");
         out.push(
@@ -229,15 +239,26 @@ export const schemaChecks: Check[] = [
     applies: (ctx) => anyPage(ctx, isLocalBusiness),
     run(ctx) {
       const out: Finding[] = [];
-      for (const p of indexablePages(ctx)) {
+      // Builders such as Squarespace print the same site-wide LocalBusiness block on every page. That is one
+      // thing to fix in one settings screen, so it is reported once (on the home page when crawled), with the page count.
+      const seen = new Map<string, Finding>();
+      const pages = [...indexablePages(ctx)].sort((a, b) => Number(isHome(b.url, ctx.origin)) - Number(isHome(a.url, ctx.origin)));
+      for (const p of pages) {
         const biz = nodesOf(p).find((n) => typeList(n).some(isLocalBusiness));
         if (!biz) continue;
         const missing = ["name", "address", "telephone", "openingHoursSpecification", "url"].filter(
           (k) => !filled(biz[k]) && !(k === "openingHoursSpecification" && filled(biz.openingHours)),
         );
         if (!missing.length) continue;
+        const key = JSON.stringify(biz);
+        const already = seen.get(key);
+        if (already) {
+          const d = already.data as { pages: number };
+          d.pages++;
+          continue;
+        }
         const ineligible = missing.includes("name") || missing.includes("address");
-        out.push(
+        const f = (
           pageFinding(
             p,
             "schema.localbusiness-incomplete",
@@ -250,9 +271,15 @@ export const schemaChecks: Check[] = [
               safe: true,
             },
             "Re-crawl: the LocalBusiness node has name, address, telephone, opening hours and url",
-            { missing, types: typeList(biz) },
-          ),
+            { missing, types: typeList(biz), pages: 1 },
+          )
         );
+        seen.set(key, f);
+        out.push(f);
+      }
+      for (const f of out) {
+        const n = (f.data as { pages: number }).pages;
+        if (n > 1) f.evidence += ` (the same block is on ${n} crawled pages: fix it once, site-wide)`;
       }
       return out;
     },
