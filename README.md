@@ -41,9 +41,9 @@ There are two ways in, depending on how you edit your site.
 | **In a website builder or dashboard** (Wix, Squarespace, WordPress, Shopify, Webflow, GoDaddy): small businesses, tradespeople, charities, individuals | **[The web checker](https://nate-dawg-519.github.io/shipseo/check/)**. Paste your address; nothing to install | A to-do list in plain English, most important first, with steps for your builder. Where only your platform or web designer can fix something, a message ready to copy and send. Copy it or download it as text. |
 | **In code, in a Git repository** (Next.js, Astro, Hugo, Eleventy, Jekyll, plain HTML and so on): developers and agencies | **`/shipseo` in Claude Code, Cursor or Codex**, or the `shipseo` CLI | The fixes made in your source, proved by a re-crawl of the build, and opened as one pull request. A GitHub Action keeps them fixed. |
 
-Run a small business and would rather someone else looked? [Ask for a free check](https://github.com/nate-dawg-519/shipseo/issues/new?template=free_check.yml).
-
 The checks are the same 64 either way. Developers can get the plain list too: `shipseo check` writes `fixes.md` next to the report.
+
+Run a small business and would rather someone else looked? [Ask for a free check](https://github.com/nate-dawg-519/shipseo/issues/new?template=free_check.yml).
 
 ## Works with
 
