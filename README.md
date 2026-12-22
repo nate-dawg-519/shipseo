@@ -43,6 +43,8 @@ There are two ways in, depending on how you edit your site.
 
 The checks are the same 64 either way. Developers can get the plain list too: `shipseo check` writes `fixes.md` next to the report.
 
+Run a small business and would rather someone else looked? [Ask for a free check](https://github.com/nate-dawg-519/shipseo/issues/new?template=free_check.yml).
+
 ## Works with
 
 What ShipSEO can do for each kind of site today. Every public website can be checked; the difference is how the fixes reach it.
@@ -94,6 +96,7 @@ Three rules hold for every run:
 |---|---|
 | **Fixes, not findings** | Finds where each value is generated (a Next.js layout, an Astro component, a Hugo partial, your own build script) and changes it there. |
 | **Proves its work** | Rebuilds your site, serves it locally and re-checks every URL from the first crawl before anything is opened. |
+| **Built for small businesses too** | The plain to-do list opens with **Fix this first** when the whole site is hidden from Google, and puts optional items under **Can wait**. Local checks catch a phone number you can't tap to call, missing opening hours or map, a free wixsite or godaddysites address, business details that don't match the pages, and leftover "Sample Page" content. For a plumber, café or salon it drafts the LocalBusiness block from what the site already shows. |
 | **Worst things first** | Every report opens with findings grouped by cause: what stops pages being indexed, then mixed signals, then how you show up, then housekeeping. Add a Search Console export and each group is ranked by the traffic the affected pages earn. |
 | **Thinks in templates** | 300 article pages without a description become *template: /article/ (300 of 300 pages)* and one fix, not 300. |
 | **Safe by default** | Only fixes that cannot make rankings worse are applied unless you say otherwise. Judgement calls go under *Needs a decision*. |
@@ -345,7 +348,7 @@ The report adds totals, top pages and *striking distance* queries (positions 8 t
 | **futuretechnologyhq.com**, 600 pages | First real run. Found 61 dead links, 17 wrong path prefixes and 333 leaked tracking tags, all from one build script. The fix was four lines. Broken-link pages went from 16 to 0. [Details](docs/proof/README.md) |
 | **20 well-known sites**, 3,000 pages | GOV.UK, the NHS, MDN, Stripe, Shopify, Next.js, Astro, Hugo, WordPress and more. No crashes and no off-site requests. [The write-up](docs/proof/20-sites.md), including what ShipSEO got wrong first and how that was fixed |
 | **11ty.dev**, Eleventy | No canonical on 119 of 120 pages. A two-line template fix cleared 117 of them on a local rebuild. [The proof log](docs/proof/README.md) |
-
+| **12 UK small business sites**, Wix, Squarespace, WordPress, Shopify, Webflow and GoDaddy | Builder detected on all twelve. Found a salon whose robots.txt blocks all of Google, a roofer linking to six dead pages and a shop with broken product markup. Two re-runs found 8, then 3, false positives in the new local checks; all fixed and tested. Businesses not named. [The write-up](docs/proof/small-business/README.md) |
 | **Community requests**, December 2026 | Every change people asked for after launch, each with a test and a before and after run. [You asked, we built](https://nate-dawg-519.github.io/shipseo/requests/) and [the proof](docs/proof/feedback/README.md) |
 
 > [!NOTE]
@@ -420,8 +423,10 @@ One honest caveat: when you run the skills inside an AI coding agent, the agent 
 - [x] First npm release, publishing from a tag, pinned Actions, Node 22+ (0.3.1)
 - [x] Search Console import, Chrome UX Report field data, trends since the last run, AI search checks, the web checker (1.0)
 - [x] 1.0: the contract is frozen and `@v1` is tagged for the Action
-- [ ] Scheduled runs that commit their history back to the repo, Search Console URL Inspection for key pages (1.1)
-- [ ] Content checks that need a model, such as intent match and duplicate paragraphs, behind a flag (1.2)
+- [x] Plain-English steps for Wix, Squarespace, WordPress, Shopify, Webflow and GoDaddy, findings grouped by cause, Search Console impact ranking (1.1)
+- [x] Small business checks: Fix this first, Can wait, local business checks and LocalBusiness drafts, tested on twelve real sites; 64 checks (1.2)
+- [ ] Scheduled runs that commit their history back to the repo, Search Console URL Inspection for key pages
+- [ ] Content checks that need a model, such as intent match and duplicate paragraphs, behind a flag
 
 Not planned: backlinks, rank tracking, or anything that needs a paid API to be useful.
 
