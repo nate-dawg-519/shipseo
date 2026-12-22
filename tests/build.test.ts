@@ -49,6 +49,16 @@ describe("asset fingerprint and touched elements", () => {
     expect(b.assets).toBe(a.assets);
   });
 
+  it("does not count a template reformat as a change", () => {
+    const a = elementHashes(cheerio.load(page('<meta name="description" content="Hello  there"><meta property="og:title" content="A"><meta property="og:image" content="/x.png"><script type="application/ld+json">{"@type":"Plumber","name":"Bob"}</script>')));
+    const b = elementHashes(cheerio.load(page("<META CONTENT='Hello there' NAME=description>\n<meta content=\"/x.png\" property=\"og:image\"/>\n<meta property=og:title content=A>\n<script type=\"application/ld+json\">{\n  \"name\": \"Bob\",\n  \"@type\": \"Plumber\"\n}</script>")));
+    expect(b.description).toBe(a.description);
+    expect(b.og).toBe(a.og);
+    expect(b.jsonld).toBe(a.jsonld);
+    const edited = elementHashes(cheerio.load(page('<meta name="description" content="Hello there, now edited">')));
+    expect(edited.description).not.toBe(a.description);
+  });
+
   it("hashes each element a fix touches, and only that element moves", () => {
     const before = elementHashes(cheerio.load(page('<meta name="description" content="Old">  <script src="/x.js"></script>')));
     const after = elementHashes(cheerio.load(page('<meta   name="description" content="New"><script src="/y.js"></script>')));
@@ -56,7 +66,8 @@ describe("asset fingerprint and touched elements", () => {
     expect(before.description).not.toBe(after.description);
     expect(before.title).toBe(after.title);
     expect(spaced.description).toBe(before.description);
-    expect(before.canonical).toBe("absent");
+    expect(before.canonical).toBe("e1:absent");
+    expect(before.description).toMatch(/^e1:[0-9a-f]{10}$/);
     expect(elementFor("meta.description.missing")).toBe("description");
     expect(elementFor("schema.product-incomplete")).toBe("jsonld");
     expect(elementFor("sitemap.missing")).toBeUndefined();
@@ -135,6 +146,11 @@ describe("build and time in the live check", () => {
       expect(liveCheckRow(after, d)).toContain("`def5678`");
       const md = renderDiff(before, after, d);
       expect(md).toContain("| Check | URL | Element | Since the baseline |");
+      expect(after.context.elementHashing).toMatchObject({ version: "e1", selectors: { description: 'meta[name="description" i]' } });
+      // A baseline hashed by another method is never compared as if it were the same.
+      const home = before.context.pages.find((p) => p.url === s.origin + "/")!;
+      home.elements = { ...home.elements, description: "e0:0000000000" };
+      expect(renderDiff(before, after, diff(before, after))).toContain("not comparable: hashed by different ShipSEO methods (e0, e1)");
       expect(md).toMatch(/meta\.description\.missing` \| `\/` \| description \| unchanged since the baseline/);
     } finally {
       await s.close();

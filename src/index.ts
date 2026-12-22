@@ -9,7 +9,7 @@ export { crawl, swapOrigin, OriginUnreachableError, RobotsOptOutError, AI_PROBE_
 export { allChecks, runChecks } from "./checks/index.js";
 export { renderReport, summarise, scopeOf } from "./report.js";
 export { diff, renderDiff, liveCheckRow, appendLiveLog, LIVE_LOG_HEADER, findingKey, normaliseKey } from "./diff.js";
-export { readBuild, describeBuild, sameBuild, elementHashes, elementFor, newRunId, ELEMENT_SELECTORS, BUILD_HEADERS, BUILD_META } from "./build.js";
+export { readBuild, describeBuild, sameBuild, elementHashes, elementFor, newRunId, ELEMENT_SELECTORS, ELEMENT_HASH_VERSION, ELEMENT_HASH_RULES, BUILD_HEADERS, BUILD_META } from "./build.js";
 export type { BuildInfo } from "./build.js";
 export { parsePage } from "./page.js";
 export { parseRobots, isAllowed, isFullyBlocked } from "./robots.js";

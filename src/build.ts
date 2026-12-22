@@ -155,19 +155,49 @@ export const ELEMENT_SELECTORS: Record<string, string> = {
   tel: 'a[href^="tel:" i]',
 };
 
-const normaliseHtml = (html: string) => html.replace(/\s+/g, " ").replace(/>\s+</g, "><").trim();
+/**
+ * Version of the element-hash method. Every hash is written as `<version>:<hash>`, and the run records the version,
+ * the selectors and the rules below, so anyone reading an old table can recompute a hash and tell a real edit from
+ * a change in ShipSEO. Bump it whenever a selector or a rule changes.
+ */
+export const ELEMENT_HASH_VERSION = "e1";
+export const ELEMENT_HASH_RULES =
+  "Each matched element is rebuilt as: lower-case tag name, then its attributes with lower-case names sorted by name, each value with whitespace runs collapsed to one space and trimmed, then its text with whitespace collapsed (JSON-LD is parsed and re-serialised with sorted keys; html keeps only lang, lower-cased). The rebuilt elements are sorted, joined with newlines, hashed with SHA-256 and cut to 10 hex characters. No match gives `absent`.";
+
+const collapse = (t: string) => t.replace(/\s+/g, " ").trim();
+
+const sortKeys = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(sortKeys) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)).map(([k, x]) => [k, sortKeys(x)])) : v;
+
+function canonicalElement($: CheerioAPI, el: Parameters<CheerioAPI>[0], key: string): string {
+  const node = $(el);
+  const tag = ((node.prop("tagName") as string | undefined) ?? "").toLowerCase();
+  if (key === "lang") return `html lang="${collapse(node.attr("lang") ?? "").toLowerCase()}"`;
+  if (key === "jsonld") {
+    const raw = node.text();
+    try {
+      return JSON.stringify(sortKeys(JSON.parse(raw)));
+    } catch {
+      return collapse(raw);
+    }
+  }
+  const attrs = Object.entries((node.attr() ?? {}) as Record<string, string>)
+    .map(([k, v]) => [k.toLowerCase(), collapse(v)] as const)
+    .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+    .map(([k, v]) => `${k}="${v}"`);
+  const text = collapse(node.text());
+  return [tag, ...attrs].join(" ") + (text ? ` | ${text}` : "");
+}
 
 export function elementHashes($: CheerioAPI): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, sel] of Object.entries(ELEMENT_SELECTORS)) {
     const parts: string[] = [];
     $(sel).each((_, el) => {
-      if (key === "lang") parts.push(`lang=${($(el).attr("lang") ?? "").trim().toLowerCase()}`);
-      else if (key === "jsonld") parts.push(normaliseHtml($(el).text()));
-      else if (key === "h1") parts.push(normaliseHtml($(el).text()));
-      else parts.push(normaliseHtml($.html(el)));
+      parts.push(canonicalElement($, el, key));
     });
-    out[key] = parts.length && !(key === "lang" && parts[0] === "lang=") ? createHash("sha256").update(parts.join("\n")).digest("hex").slice(0, 10) : "absent";
+    const empty = !parts.length || (key === "lang" && parts[0] === 'html lang=""');
+    out[key] = `${ELEMENT_HASH_VERSION}:${empty ? "absent" : createHash("sha256").update(parts.sort().join("\n")).digest("hex").slice(0, 10)}`;
   }
   return out;
 }

@@ -226,11 +226,18 @@ function touchedElements(before: CrawlResult, after: CrawlResult, open: Finding[
     const b = pageOf(before, f.url)?.elements?.[el];
     const a = pageOf(after, f.url)?.elements?.[el];
     if (!b || !a) continue;
-    rows.push(`| \`${f.id}\` | \`${short(f.url, before.context.origin)}\` | ${el} | ${b === a ? "unchanged since the baseline" : `changed (\`${b}\` to \`${a}\`), still failing`} |`);
+    const method = (h: string) => (h.includes(":") ? h.split(":")[0] : "unversioned");
+    const verdict =
+      method(b) !== method(a)
+        ? `not comparable: hashed by different ShipSEO methods (${method(b)}, ${method(a)}), so re-run the baseline`
+        : b === a
+          ? "unchanged since the baseline"
+          : `changed (\`${b}\` to \`${a}\`), still failing`;
+    rows.push(`| \`${f.id}\` | \`${short(f.url, before.context.origin)}\` | ${el} | ${verdict} |`);
   }
   if (!rows.length) return [];
   return [
-    "> Did the part of the page each fix touches change? Unchanged means the fix never reached this page (not deployed, cached, or reverted); changed means it arrived and is not enough.",
+    `> Did the part of the page each fix touches change? Unchanged means the fix never reached this page (not deployed, cached, or reverted); changed means it arrived and is not enough. Hashes ignore whitespace, attribute order and element order, so a template reformat is not a change; the method (${after.context.elementHashing?.version ?? "unknown"}), selectors and rules are in \`context.elementHashing\` in after.json.`,
     "",
     "| Check | URL | Element | Since the baseline |",
     "|---|---|---|---|",
