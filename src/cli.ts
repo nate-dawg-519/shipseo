@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { audit, OriginUnreachableError, VERSION, connectedDeepProviders, loadDotEnv, FileCache } from "./index.js";
-import { diff, renderDiff } from "./diff.js";
+import { appendLiveLog, diff, renderDiff } from "./diff.js";
 import { renderReport } from "./report.js";
 import { renderPlainFixes } from "./plain.js";
 import { PLATFORMS, isPlatform } from "./platform.js";
@@ -39,6 +39,7 @@ Options:
   --base <url>       Fetch from this origin instead (e.g. http://localhost:3100) but report URLs as the live site
   --from <file>      For recheck: the check to take URLs from (default: <out>/before.json)
   --attempted <file> For diff: JSON array of "id url" keys the agent tried to fix
+  --log <file>       For diff: append this run to a live-check log (Markdown table; earlier rows are never changed)
   --budget <usd>     Deep mode: most that paid providers may spend this run (default 1.00)
   --estimate         Deep mode: show what connected providers would cost, call nothing
   --gsc <path>       Join a Search Console Performance export (.zip, folder or CSV) to the crawl. No API needed
@@ -311,6 +312,18 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
     const d = diff(before, after, attempted);
     if (flags.json) process.stdout.write(JSON.stringify(d, null, 2) + "\n");
     else process.stdout.write(renderDiff(before, after, d) + "\n");
+    if (typeof flags.log === "string") {
+      let prior: string | null = null;
+      try {
+        prior = readFileSync(flags.log, "utf8");
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+      }
+      const { added, append } = appendLiveLog(prior, after, d);
+      // Append only: earlier rows on disk are never rewritten, even if the file changed since it was read.
+      if (added) appendFileSync(flags.log, append);
+      process.stderr.write(added ? `Added run ${after.context.runId ?? ""} to ${flags.log}\n` : `Run ${after.context.runId} is already in ${flags.log}; nothing added\n`);
+    }
     return;
   }
 

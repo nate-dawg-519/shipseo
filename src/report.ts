@@ -8,6 +8,7 @@ import type { GscData } from "./providers/gsc.js";
 import { CAUSE_LABEL, CAUSE_RANK, CAUSE_WHY, CAUSES, causeOf, type Cause } from "./causes.js";
 import { platformLabel, sitePlatform } from "./platform.js";
 import { headlines } from "./plain.js";
+import { describeBuild } from "./build.js";
 
 const SEV: Severity[] = ["critical", "high", "medium", "low"];
 const SEV_RANK: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -321,6 +322,7 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
     `Crawled ${summary.pages} pages (${indexable.length} indexable) in ${(summary.durationMs / 1000).toFixed(1)}s on ${ctx.startedAt.slice(0, 16).replace("T", " ")} UTC.` +
       (summary.partial ? ` **Partial crawl:** ${summary.partial}.` : ""),
   );
+  if (ctx.build) L.push("", `Build checked: ${describeBuild(ctx.build)}.`);
   L.push("");
   L.push(`**${summary.findings} findings.** ${summary.safeFixes} can be fixed safely today, ${summary.findings - summary.safeFixes} need a decision.`);
   L.push("");

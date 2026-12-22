@@ -1,4 +1,5 @@
 import { decidingRule, isAllowed as robotsAllow, parseRobots } from "./robots.js";
+import { ELEMENT_HASH_RULES, ELEMENT_HASH_VERSION, ELEMENT_SELECTORS, newRunId, readBuild } from "./build.js";
 import { guardedFetch, HostNotAllowedError, NetworkPolicy, PrivateAddressError } from "./network.js";
 import { looksLikeAsset, normaliseUrl, parsePage, sameSite } from "./page.js";
 import type { CrawlOptions, CrawlMeta, OriginVariant, PageData, RobotsTxt, SiteContext, SitemapInfo } from "./types.js";
@@ -399,6 +400,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const toFetch = (u: string) => swapOrigin(u, origin, fetchOrigin);
   const toIdentity = (u: string) => swapOrigin(u, fetchOrigin, origin);
   const discoveryMode = !opts.urls;
+  const startedAt = new Date().toISOString();
 
   // The network boundary: the target site, the local build if any, and nothing else.
   const policy = opts.policy ?? new NetworkPolicy();
@@ -423,6 +425,9 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
       `${probe.error ?? "no response"}. If this runs inside a sandbox, Node's fetch may not see the proxy; see the skill's Run section`,
     );
   }
+  // Which build answered, so a later re-check can tell "not deployed yet" from "deployed, then reverted".
+  // Headers now; the start page's HTML (meta tags, asset fingerprint) when the crawl fetches it.
+  let build = readBuild(probe.headers, "", probe.finalUrl);
 
   // llms.txt at the root first, then under the folder the site lives in.
   const prefixes = sitePrefixes(start);
@@ -494,6 +499,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const fetchPage = async (url: string) => {
     const res = await fetchFollowing(f, toFetch(url), ua, timeoutMs);
     const finalUrl = toIdentity(res.finalUrl);
+    if (url === start.toString() && res.status === 200) build = readBuild(res.headers, res.body, res.finalUrl);
     const contentType = res.headers?.get("content-type") ?? "";
     const base: PageData = {
       url: finalUrl,
@@ -655,7 +661,11 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   return {
     origin,
     fetchOrigin,
-    startedAt: new Date().toISOString(),
+    runId: newRunId(startedAt),
+    startedAt,
+    finishedAt: new Date().toISOString(),
+    build,
+    elementHashing: { version: ELEMENT_HASH_VERSION, selectors: ELEMENT_SELECTORS, rules: ELEMENT_HASH_RULES },
     robots,
     sitemap,
     llmsTxt,
