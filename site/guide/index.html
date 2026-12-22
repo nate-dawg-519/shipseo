@@ -108,10 +108,10 @@
   <main id="main" class="doc">
     <p class="crumb"><a href="../">ShipSEO</a> / Guide</p>
     <h1>The ShipSEO guide</h1>
-    <p class="lede">Everything you need to go from a live URL to a merged pull request: how to install ShipSEO, the four ways to run it, what every check looks for, and the files it writes.</p>
+    <p class="lede">Find out what makes your pages hard to find in search. Get a list of fixes in your browser, or run the checks on your computer if you work with the site's code.</p>
 
     <div class="cards">
-      <a href="#quick-start"><b>Quick start</b><span>A report on any site in one command.</span></a>
+      <a href="#quick-start"><b>Quick start</b><span>Check a site in your browser or with one command.</span></a>
       <a href="#fix"><b>Fix with a pull request</b><span>Let your coding agent ship the fixes, proven.</span></a>
       <a href="#watch"><b>Watch in CI</b><span>Catch SEO regressions on every pull request.</span></a>
       <a href="#checks"><b>Check reference</b><span>All 64 checks, their severity and fix.</span></a>
@@ -135,12 +135,18 @@
 
     <section id="quick-start" aria-labelledby="qs-h">
       <h2 id="qs-h">Quick start<a class="anchor" href="#quick-start" aria-label="Link to this section">#</a></h2>
-      <p>Get a report on any public site. Nothing to install beyond Node:</p>
+      <h3>In your browser</h3>
+      <ol class="steps">
+        <li>Open the <a href="../check/">free website checker</a>. Choose how you edit your site, or select <strong>Not sure</strong>.</li>
+        <li>Choose <strong>A simple to-do list I can tick off</strong>, enter your public web address and select <strong>Check site</strong>.</li>
+        <li>Start with the tasks you can do yourself. Use <strong>Copy to-do list</strong> or <strong>Download to-do list (.txt)</strong> to share the remaining tasks with your web designer.</li>
+      </ol>
+      <h3>On the command line</h3>
+      <p>With Node.js 22 or later installed, replace <code>https://your-site.com</code> with your site's address and run this command.</p>
       <div class="code"><pre id="q1"><span class="d">$</span> npx shipseo check https://your-site.com</pre><button class="copy" data-copy="q1">Copy</button></div>
-      <p>In a minute or so you will see a summary, and two files in a new <code>shipseo/</code> folder:</p>
-      <div class="code"><pre>60 pages, 14 findings (critical 1, high 4, medium 6, low 3), 9 safe fixes
-wrote shipseo/before.json and shipseo/report.md</pre></div>
-      <p>Open <code>shipseo/report.md</code>. To have the fixes made for you, install the skills and run <code>/shipseo</code> in your site's repository:</p>
+      <p>Open the <code>shipseo/</code> folder. Start with <code>fixes.md</code> for step-by-step instructions or <code>report.md</code> for technical details. Keep <code>before.json</code> so you can compare results after you make changes.</p>
+      <p>If your version only writes the report and the JSON file, use the <a href="../check/">web checker</a> for the to-do list.</p>
+      <p>To ask a coding agent to propose changes, install the skills and run <code>/shipseo</code> in your site's repository.</p>
       <div class="code"><pre id="q2"><span class="d">$</span> npx skills add nate-dawg-519/shipseo
 <span class="d">&gt;</span> /shipseo https://your-site.com</pre><button class="copy" data-copy="q2">Copy</button></div>
       <p>Run <code>shipseo</code> with no arguments and it asks which of the four modes you want.</p>
@@ -184,7 +190,7 @@ cp -r skills/* ~/.claude/skills/  # optional: the skills, for Claude Code</pre><
         <li>Starts from the sitemap and the home page and follows internal links breadth first, up to <code>--max</code> pages (500 by default).</li>
         <li>Status-checks every internal link target it found, so a dead link is caught even when the page it points at was never crawled.</li>
         <li>Fetches the home page as GPTBot, ClaudeBot and the other AI crawlers and compares, to spot bots blocked at the CDN.</li>
-        <li>Runs the checks and writes <code>before.json</code> and <code>report.md</code> to <code>--out</code> (default <code>shipseo/</code>).</li>
+        <li>Saves the results, report and to-do list in <code>shipseo/</code>. Use <code>--out</code> to choose a different folder.</li>
       </ol>
       <p>A 600-page site takes under 30 seconds at the default concurrency of 8. For sites that rate-limit, add <code>--delay 500</code> to fetch one page at a time with a pause between.</p>
       <div class="note warn"><p><b>Partial crawls are always declared.</b> If the crawl hit <code>--max</code> or sampled a large sitemap, the summary and report say how much was left out. A partial crawl is never passed off as the whole site.</p></div>
@@ -322,8 +328,8 @@ shipseo check https://your-site.com --no-deep      <span class="d"># local check
         <thead><tr><th>Command</th><th>Does</th></tr></thead>
         <tbody>
           <tr><td><code>shipseo</code></td><td>Asks which of the four modes you want</td></tr>
-          <tr><td><code>shipseo check &lt;url&gt;</code></td><td>Crawl, run every check, write <code>before.json</code> and <code>report.md</code>. Alias: <code>crawl</code></td></tr>
-          <tr><td><code>shipseo recheck &lt;url&gt; --base &lt;local&gt;</code></td><td>Fetch every URL from an earlier check from a local build, report them as the live site, write <code>after.json</code></td></tr>
+          <tr><td><code>shipseo check &lt;url&gt;</code></td><td>Check the live site and save the <a href="#files">results, report and to-do list</a>. You can also use <code>crawl</code>.</td></tr>
+          <tr><td><code>shipseo recheck &lt;url&gt; --base &lt;local&gt;</code></td><td>Check the same addresses on your local build. The <a href="#files">new files</a> use the live site's addresses so you can compare the two runs.</td></tr>
           <tr><td><code>shipseo diff &lt;before&gt; &lt;after&gt;</code></td><td>Markdown table: fixed, fixed elsewhere, still open, new, borderline, not re-checked. <code>--json</code> for machines</td></tr>
           <tr><td><code>shipseo checks</code></td><td>List every check id</td></tr>
           <tr><td><code>shipseo init &lt;url&gt;</code></td><td>Write <code>.shipseo.json</code> and the Watch workflow. <code>--no-workflow</code>, <code>--force</code></td></tr>
@@ -493,8 +499,10 @@ shipseo check https://your-site.com --no-deep      <span class="d"># local check
         <tbody>
           <tr><td><code>before.json</code></td><td><code>check</code></td><td>Every page, every finding, the summary and the crawl context. Commit it as the Watch baseline</td></tr>
           <tr><td><code>report.md</code></td><td><code>check</code></td><td>The human report: ship today, needs a decision, low priority, passed</td></tr>
+          <tr><td><code>fixes.md</code></td><td><code>check</code></td><td>Step-by-step instructions grouped by who can make each change</td></tr>
           <tr><td><code>after.json</code></td><td><code>recheck</code></td><td>The same shape as <code>before.json</code>, from the local build</td></tr>
           <tr><td><code>report-after.md</code></td><td><code>recheck</code></td><td>The report for the local build</td></tr>
+          <tr><td><code>fixes-after.md</code></td><td><code>recheck</code></td><td>The to-do list for the local build</td></tr>
           <tr><td><code>attempted.json</code></td><td>the agent, or you</td><td>The finding keys a run tried to fix, so <code>diff</code> can tell fixed from fixed elsewhere</td></tr>
         </tbody>
       </table></div>
