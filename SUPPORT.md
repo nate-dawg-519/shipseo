@@ -1,5 +1,6 @@
 # Getting help
 
+- **I run a small business or a personal site and I don't code.** [Check your site in your browser](https://nate-dawg-519.github.io/shipseo/check/) for a plain-English to-do list, or [ask for a free check](https://github.com/nate-dawg-519/shipseo/issues/new?template=free_check.yml) and someone will look at it with you.
 - **How do I...?** Start with the [guide](https://nate-dawg-519.github.io/shipseo/guide/), especially [Troubleshooting](https://nate-dawg-519.github.io/shipseo/guide/#troubleshooting). If it is not answered there, ask in [Discussions](https://github.com/nate-dawg-519/shipseo/discussions).
 - **Something is broken.** Open a [bug report](https://github.com/nate-dawg-519/shipseo/issues/new?template=bug_report.yml).
 - **A check is wrong about my site.** Open a [false positive report](https://github.com/nate-dawg-519/shipseo/issues/new?template=false_positive.yml).

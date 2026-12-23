@@ -1,5 +1,7 @@
 # ShipSEO specification (v0.1)
 
+> This is the original design, kept for the reasoning behind the loop. Some details have moved on since. For what ShipSEO does today, see the [guide](https://nate-dawg-519.github.io/shipseo/guide/), and for what is guaranteed not to change, [CONTRACT.md](CONTRACT.md).
+
 ## Positioning
 
 Every SEO tool produces a report. ShipSEO produces a pull request.
@@ -80,7 +82,9 @@ If the build fails, the fix is reverted and recorded as deferred. If a finding s
 - `fix.safe` is true when the change cannot alter rankings for the worse (adding a missing tag, fixing a broken link). Unsafe fixes (changing an existing title, adding a redirect) need the user's ship mode to be `merge` or an explicit go-ahead.
 - `verify` is what the agent re-checks after rebuilding.
 
-## Checks in v0.1
+## Checks
+
+The checks up to 1.1. The [guide](https://nate-dawg-519.github.io/shipseo/guide/#checks) lists all of them, including the small business checks added in 1.2.
 
 | id | Severity | Evidence | Safe |
 |---|---|---|---|
@@ -124,7 +128,6 @@ If the build fails, the fix is reverted and recorded as deferred. If a finding s
 | `og.image-unreachable` | medium | og:image URL is not 200 | yes |
 | `ai.bots-blocked-at-edge` | medium | Home page 200 to a browser UA, not to GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot or Claude-SearchBot | no |
 | `ai.llms-txt-thin` | low | llms.txt exists but has no H1 or no links | yes |
-
 | `images.dimensions-missing` | low | Images without width and height or aspect-ratio | yes |
 | `hreflang.invalid-code` | medium | hreflang value is not a valid language or language-region code (en-UK, uk) | yes |
 | `hreflang.no-self` | medium | Page lists alternates but not itself | yes |
@@ -142,7 +145,7 @@ If the build fails, the fix is reverted and recorded as deferred. If a finding s
 | `schema.offer-unmarked` | medium | Indexable page (not the home page) shows a price and a short buy, book or quote action, but has no Product, Offer, Service, LocalBusiness or similar JSON-LD | yes |
 | `schema.page-missing` | low | Indexable page (not the home page) has no JSON-LD at all | yes |
 
-Fifty-seven checks. `--profile news` raises the title length limit to 110. Each one has a fixture test that makes it fire and a fixture test that makes it pass. Checks that look at one kind of markup (articles, products, services, local businesses, the home Organization) are listed under "Nothing to check" in the report when the site has none, rather than as passed.
+`--profile news` raises the title length limit to 110. Each one has a fixture test that makes it fire and a fixture test that makes it pass. Checks that look at one kind of markup (articles, products, services, local businesses, the home Organization) are listed under "Nothing to check" in the report when the site has none, rather than as passed.
 
 ## Framework adapters
 
