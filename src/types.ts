@@ -141,6 +141,7 @@ export interface CrawlMeta {
   /** True when the page budget ran out before the queue or the sitemap did */
   hitMax: boolean;
   queuedNotCrawled: number;
+  /** Sitemap entries that are pages of this site, counted once each however they are spelt. SitemapInfo.urlCount is the raw number. */
   sitemapTotal: number;
   sitemapSampled: number;
   linkTargets: number;

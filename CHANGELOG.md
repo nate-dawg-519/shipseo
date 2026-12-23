@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Each page is read once.** Links and sitemaps often use both `http://` and `https://`, or both www and non-www, for the same page. The crawl now gives each page one place in the page budget, at the home page's own spelling where it can, and status-checks the other spelling with the linked URLs. On a real roofer's site, 4 of 15 places had gone on second copies. `http.not-200` still names every dead spelling in `data.variants`. If the first spelling cannot be reached at all, the other is tried. A re-check still fetches exactly the addresses in the baseline.
+- **Sitemap sampling counts this site's pages only.** Entries on another domain are set aside before the sample is taken, not after. `context.crawl.sitemapTotal` is now the number of this site's pages in the sitemap; `context.sitemap.urlCount` is still the raw count.
+- **The "only part of the site was checked" note gives the real reason.** It says so when the site returned an error or was too slow, no longer blames scripts when the pages have ordinary links, and stays quiet when a site simply has one or two pages.
+- **Web checker: a site that robots.txt hides from Google is told so.** The check still stops before reading a page, but the message now says Google is kept out too and what to change.
+
 ## 1.2.0
 
 Tested on twelve real small business sites (Wix, Squarespace, WordPress, Shopify, Webflow, GoDaddy); see `docs/proof/small-business/`.
