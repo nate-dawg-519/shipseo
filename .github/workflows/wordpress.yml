@@ -1,0 +1,31 @@
+name: WordPress plugin
+
+on:
+  push:
+    branches: [main]
+    paths: ["wordpress/**", ".github/workflows/wordpress.yml"]
+  pull_request:
+    paths: ["wordpress/**", ".github/workflows/wordpress.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # The oldest version the plugin supports, and a current one.
+        php: ["7.4", "8.4"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint and test
+        run: |
+          docker run --rm -v "$PWD:/app:ro" -w /app "php:${{ matrix.php }}-cli" sh -c '
+            set -e
+            for f in $(find wordpress -name "*.php"); do php -l "$f"; done
+            php wordpress/tests/run.php'
+      - name: Build the zip
+        run: wordpress/build.sh "$RUNNER_TEMP"
