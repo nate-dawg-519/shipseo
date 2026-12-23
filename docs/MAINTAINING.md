@@ -18,15 +18,15 @@ Never break [the contract](CONTRACT.md) in a 1.x release. If something in it has
 ## Every quarter
 
 - **AI crawlers and search guidance.** New AI user agents and changes to Google's guidance appear every few months. Update the lists in `src/crawler.ts` and the `ai.*` checks, with fixtures, and say so in the changelog.
-- **Web checker.** Look at Cloud Run usage and the billing report for project `shipseo-check-1215`, the opt-out list, and the Turnstile analytics. The billing kill switch turns billing off at 1p if anything runs away; if it ever fires, the checker is down until billing is turned back on.
+- **Web checker.** Look at Cloud Run usage and the billing report for its Google Cloud project, the opt-out list, and the Turnstile analytics. The billing kill switch turns billing off at 1p if anything runs away; if it ever fires, the checker is down until billing is turned back on.
 - **Node.js.** Check the [release schedule](https://github.com/nodejs/release#release-schedule). When a line reaches end of life, drop it from CI and `engines` in the next minor release (see the Node.js section of the contract). Node 22 ends in April 2027.
-- **Proof.** Re-run the 20-site check once a year, or before a launch post quotes it.
+- **Proof.** Re-run the 20-site check once a year.
 
 ## Accounts and access
 
 - **GitHub:** the repository, Pages, the `release` environment (publishing), branch protection on `main`.
 - **npm:** the `shipseo` package. Use trusted publishing (no token) and two-factor authentication; see [RELEASE.md](RELEASE.md#npm-authentication).
-- **Google Cloud:** project `shipseo-check-1215`, the web checker and its billing kill switch.
+- **Google Cloud:** the project that runs the web checker and its billing kill switch.
 - **Cloudflare:** the Turnstile widget for the web checker.
 
 If you add a co-maintainer, give them GitHub triage or write access first. Publishing rights can wait until they have shipped a release with you.
