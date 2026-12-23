@@ -1,6 +1,6 @@
 import { decidingRule, isAllowed as robotsAllow, parseRobots } from "./robots.js";
 import { guardedFetch, HostNotAllowedError, NetworkPolicy, PrivateAddressError } from "./network.js";
-import { looksLikeAsset, normaliseUrl, parsePage, sameSite } from "./page.js";
+import { looksLikeAsset, normaliseUrl, pageKey, parsePage, sameSite } from "./page.js";
 import type { CrawlOptions, CrawlMeta, OriginVariant, PageData, RobotsTxt, SiteContext, SitemapInfo } from "./types.js";
 
 import { VERSION } from "./version.js";
@@ -21,6 +21,8 @@ export class RobotsOptOutError extends Error {
   constructor(
     public readonly url: string,
     public readonly rule: string,
+    /** The same file keeps Googlebot off this URL too, which the owner of the site needs to know. */
+    public readonly blocksGoogle = false,
   ) {
     super(`${url} asks ShipSEO not to crawl it (robots.txt: Disallow: ${rule}). No pages were fetched.`);
     this.name = "RobotsOptOutError";
@@ -412,7 +414,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const robotsRes = await fetchFollowing(f, toFetch(new URL("/robots.txt", origin).toString()), ua, timeoutMs);
   const robots = parseRobots(robotsRes.status === 200 ? robotsRes.body : "", robotsRes.status);
   if (opts.honourRobotsOptOut && !robotsAllow(robots, start.toString(), "shipseo")) {
-    throw new RobotsOptOutError(start.toString(), decidingRule(robots, start.toString(), "shipseo")?.rule ?? "/");
+    throw new RobotsOptOutError(start.toString(), decidingRule(robots, start.toString(), "shipseo")?.rule ?? "/", !robotsAllow(robots, start.toString(), "googlebot"));
   }
 
   // Reachability next. A dead origin must fail loudly, not produce a clean-looking report.
@@ -459,30 +461,49 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const robotsSkippedSet = new Set<string>();
   const mayFetch = (u: string) => {
     if (opts.ignoreRobots || !discoveryMode || robotsAllow(robots, u, "shipseo")) return true;
-    robotsSkippedSet.add(u.replace(/\/$/, ""));
+    robotsSkippedSet.add(pageKey(u));
     return false;
   };
 
   const queue: string[] = [];
   const queued = new Set<string>();
+  const tried = new Set<string>();
+  /** Other spellings of queued pages, kept in case the one we tried cannot be reached at all. */
+  const spare = new Map<string, string>();
+  // Sites link to the same page at http:// and https://, with and without www. When discovering pages, each one gets
+  // a single place in the page budget, at the home page's own spelling if that turns up before the page is fetched.
+  // The other spelling still has its status checked with the linked URLs. A re-check fetches exactly what it was given.
+  const keyOf = (u: string) => (discoveryMode ? pageKey(u) : u.replace(/\/$/, ""));
+  const landed = toIdentity(probe.finalUrl);
+  const homeOrigin = sameSite(landed, origin) ? new URL(landed).origin : origin;
   const enqueue = (u: string) => {
-    const key = u.replace(/\/$/, "");
-    if (queued.has(key)) return false;
+    const key = keyOf(u);
+    if (queued.has(key)) {
+      if (!discoveryMode || new URL(u).origin !== homeOrigin) return false;
+      const at = queue.findIndex((q) => q !== start.toString() && keyOf(q) === key && new URL(q).origin !== homeOrigin);
+      if (at >= 0) queue[at] = u;
+      else spare.set(key, u);
+      return false;
+    }
+    if (tried.has(u)) return false;
     if (u !== start.toString() && !mayFetch(u)) return false;
     queued.add(key);
     queue.push(u);
     return true;
   };
 
+  // Pages on this site only, one spelling each, before sampling: some builders list a second domain's posts in the
+  // sitemap (183 of 198 entries on one salon's), and sampling those would leave this site's pages unread.
+  const sitemapPages = discoveryMode ? [...new Map(sitemap.urls.filter((u) => sameSite(u, origin)).map((u) => [pageKey(u), u] as const)).values()] : sitemap.urls;
   let sitemapSampled = 0;
   if (opts.urls) {
     for (const u of opts.urls) enqueue(toIdentity(u));
   } else {
     enqueue(start.toString());
     // Leave two places for the contact or visit page found from the home page; links fill them otherwise.
-    const sample = sampleEvenly(sitemap.urls, max > 8 ? max - 3 : max);
+    const sample = sampleEvenly(sitemapPages, max > 8 ? max - 3 : max);
     sitemapSampled = sample.length;
-    for (const u of sample) if (sameSite(u, origin)) enqueue(u);
+    for (const u of sample) enqueue(u);
   }
 
   const pages: PageData[] = [];
@@ -548,7 +569,14 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
       concurrency,
       async (url) => {
         if (outOfTime()) return "stop";
+        tried.add(url);
         const page = await fetchPage(url);
+        if (discoveryMode && page.status === 0) {
+          // Nothing answered at this spelling (a www name with no DNS record, say). Let the other one have a go.
+          queued.delete(keyOf(url));
+          const other = spare.get(keyOf(url));
+          if (other) enqueue(other);
+        }
         const key = page.url.replace(/\/$/, "");
         if (seenPages.has(key) && page.redirectChain.length) {
           // A redirect landed on a page we already have. Keep the redirect record for the chain check.
@@ -564,7 +592,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
           // sample has already filled the page budget.
           let priority = 0;
           for (const l of page.internalLinks) {
-            if (priority >= 2 || !CONTACT_PATH.test(new URL(l).pathname) || queued.has(l.replace(/\/$/, "")) || seenPages.has(l.replace(/\/$/, ""))) continue;
+            if (priority >= 2 || !CONTACT_PATH.test(new URL(l).pathname) || queued.has(keyOf(l)) || seenPages.has(l.replace(/\/$/, ""))) continue;
             if (enqueue(l)) {
               queue.unshift(queue.pop()!);
               if (pages.length + queue.length > max) queue.pop();
@@ -579,7 +607,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
       delayMs,
     );
   }
-  const hitMax = discoveryMode && pages.length >= max && (queue.length > 0 || sitemap.urlCount > sitemapSampled);
+  const hitMax = discoveryMode && pages.length >= max && (queue.length > 0 || sitemapPages.length > sitemapSampled);
   progress(`${pages.length} pages fetched${hitMax ? ` (hit --max ${max}, ${queue.length} queued urls not crawled)` : ""}${robotsSkippedSet.size ? `, ${robotsSkippedSet.size} skipped by robots.txt` : ""}`);
 
   // Status-check every internal link target and og:image we have not already fetched.
@@ -639,7 +667,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     max,
     hitMax,
     queuedNotCrawled: queue.length,
-    sitemapTotal: sitemap.urlCount,
+    sitemapTotal: sitemapPages.length,
     sitemapSampled,
     linkTargets: targetList.length,
     linkTargetsChecked: checked,

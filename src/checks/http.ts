@@ -59,10 +59,13 @@ export const httpChecks: Check[] = [
         groups.set(k, g);
       }
       const linkers = new Map<string, Set<string>>();
+      const deadLinks = new Map<string, Set<string>>();
       for (const p of htmlPages(ctx))
         for (const l of p.internalLinks) {
           const k = key(l);
-          if (!groups.has(k)) continue;
+          const main = groups.get(k)?.[0];
+          if (!main) continue;
+          if (new URL(l).origin !== new URL(main.requestedUrl).origin && ctx.linkStatus[l] >= 400) deadLinks.set(k, (deadLinks.get(k) ?? new Set<string>()).add(l));
           const set = linkers.get(k) ?? new Set<string>();
           set.add(p.url);
           linkers.set(k, set);
@@ -71,7 +74,8 @@ export const httpChecks: Check[] = [
       for (const [k, g] of groups) {
         const main = g.find((p) => p.requestedUrl.startsWith(preferred)) ?? g[0];
         const inSitemap = g.some((p) => p.inSitemap);
-        const variants = g.map((p) => p.requestedUrl);
+        // The crawl reads one spelling of each page; the others were status-checked as linked URLs.
+        const variants = [...new Set([...g.map((p) => p.requestedUrl), ...(deadLinks.get(k) ?? [])])];
         const from = [...(linkers.get(k) ?? [])];
         const where = inSitemap ? "in the sitemap" : "linked internally";
         const also = variants.length > 1 ? ` (also answers at ${variants.filter((v) => v !== main.requestedUrl).join(", ")})` : "";

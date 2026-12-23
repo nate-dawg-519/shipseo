@@ -24,6 +24,19 @@ export function sameSite(url: string, origin: string): boolean {
   }
 }
 
+/**
+ * One key per page however it is spelt: http or https, with or without www, with or without a trailing slash.
+ * http://www.example.com/about and https://example.com/about/ are the same page to a site owner.
+ */
+export function pageKey(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.host.replace(/^www\./, "") + u.pathname.replace(/\/$/, "") + u.search;
+  } catch {
+    return url;
+  }
+}
+
 const ASSET_RE = /\.(png|jpe?g|gif|webp|svg|ico|css|js|mjs|json|xml|pdf|zip|mp4|mp3|woff2?|ttf|eot|txt)(\?.*)?$/i;
 
 export function looksLikeAsset(url: string): boolean {
