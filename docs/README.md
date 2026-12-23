@@ -11,6 +11,5 @@ The [guide on the website](https://nate-dawg-519.github.io/shipseo/guide/) is th
 | [web-checker.md](web-checker.md) | You want to know how the web checker works, its limits, or how to host your own |
 | [MAINTAINING.md](MAINTAINING.md) | You want to know how the project is run week to week |
 | [RELEASE.md](RELEASE.md) | You are cutting a release (maintainers) |
-| [SCORECARD.md](SCORECARD.md) | You want to know where each OpenSSF Scorecard point comes from, and the Best Practices badge answers (maintainers) |
+| [SCORECARD.md](SCORECARD.md) | You want to know what the OpenSSF Scorecard badge measures and where ShipSEO stands |
 | [proof/](proof/README.md) | You want to see real runs: the 20-site write-up, twelve small business sites and the 11ty.dev canonical fix |
-| [launch/](launch/README.md) | Drafts of the launch posts |
