@@ -8,6 +8,7 @@ import type { GscData } from "./providers/gsc.js";
 import { CAUSE_LABEL, CAUSE_RANK, CAUSE_WHY, CAUSES, causeOf, type Cause } from "./causes.js";
 import { platformLabel, sitePlatform } from "./platform.js";
 import { headlines } from "./plain.js";
+import { describeBuild } from "./build.js";
 
 const SEV: Severity[] = ["critical", "high", "medium", "low"];
 const SEV_RANK: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -321,12 +322,15 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
     `Crawled ${summary.pages} pages (${indexable.length} indexable) in ${(summary.durationMs / 1000).toFixed(1)}s on ${ctx.startedAt.slice(0, 16).replace("T", " ")} UTC.` +
       (summary.partial ? ` **Partial crawl:** ${summary.partial}.` : ""),
   );
+  if (ctx.build) L.push("", `Build checked: ${describeBuild(ctx.build)}.`);
   L.push("");
   L.push(`**${summary.findings} findings.** ${summary.safeFixes} can be fixed safely today, ${summary.findings - summary.safeFixes} need a decision.`);
   L.push("");
   const head = headlines(result);
   if (head.blocked) L.push(`> **Fix this first.** ${head.blocked}`, "");
   if (head.fewPages) L.push(`> **Only part of the site was checked.** ${head.fewPages}`, "");
+  const cut = ctx.pages.filter((p) => p.parseLimited);
+  if (cut.length) L.push(`> **Not every page was read in full.** ${cut.length === 1 ? `${cut[0].url} has` : `${cut.length} pages have`} ${cut[0].parseLimited?.replace(/;.*/, "")}, so ShipSEO stopped reading ${cut.length === 1 ? "it" : "them"} there to stay safe. Findings for the rest of ${cut.length === 1 ? "that page" : "those pages"} may be missing.`, "");
 
   // Site profile
   const sections = new Map<string, number>();

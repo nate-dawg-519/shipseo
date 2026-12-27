@@ -11,7 +11,7 @@ Run on 25 October 2026, by the site's owner, on 0.1.1 with the port fix.
 - After: 64 findings, `links.broken-internal` 16 to 0, no `@TrackLink` left, one borderline threshold flip.
 - Re-crawled with 0.2.0 on 25 October after deploy: 0 broken links, 0 redirected internal links.
 
-## 2. 11ty.dev (Eleventy, 229 pages): fix verified locally, PR not yet opened
+## 2. 11ty.dev (Eleventy, 229 pages): fix verified locally, pull request opened
 
 **Current result: [`11ty/2026-12-11/SUMMARY.md`](11ty/2026-12-11/SUMMARY.md).** Fresh live baseline on 11 December 2026; the patch fixes 239 of 243 `canonical.missing` findings across a 250-page crawl, and the 4 left are HTML fragments. The October material below is kept for history.
 

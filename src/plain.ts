@@ -1,4 +1,5 @@
 import type { CrawlResult, Finding, Severity } from "./types.js";
+import { pageKey } from "./page.js";
 import { PLATFORMS, platformLabel, sitePlatform, type Platform } from "./platform.js";
 import { CAUSE_RANK, CAUSE_SHORT, causeOf, causeTable, type Cause } from "./causes.js";
 
@@ -957,12 +958,23 @@ export function headlines(result: Pick<CrawlResult, "findings" | "summary" | "co
     ? `Google cannot show your site at all right now. ${blockedF.evidence.charAt(0).toUpperCase()}${blockedF.evidence.slice(1)}. Fix this first: it is usually one setting, and nothing else on this list matters until it is done.`
     : null;
   const n = result.summary.pages;
+  const seen = `${n} page${n === 1 ? "" : "s"}`;
+  const { pages, crawl } = result.context;
+  const refused = pages.length > 0 && pages.every((p) => p.status !== 200) ? pages[0].status : null;
+  // Ordinary links to other pages mean the menu can be followed: a site with one or two pages is just a small site.
+  const linksReadable = pages.some((p) => p.internalLinks.some((l) => pageKey(l) !== pageKey(p.url)));
   const robotsStopped = !!blockedF || (result.context.crawl.robotsSkipped ?? 0) > 0;
   const fewPages =
     n <= 2 && !result.context.crawl.hitMax
       ? robotsStopped
-        ? `We could only check ${n} page${n === 1 ? "" : "s"} of your site, because your robots.txt asks crawlers like ours to stay out of the rest. Once that is fixed, check again for the full picture.`
-        : `We could only see ${n} page${n === 1 ? "" : "s"} of your site. That often means the menu is built by scripts, which some search engines and AI assistants cannot follow either, or that the site really is that small. Everything below covers only what we could see.`
+        ? `We could only check ${seen} of your site, because your robots.txt asks crawlers like ours to stay out of the rest. Once that is fixed, check again for the full picture.`
+        : crawl.timeLimitHit
+          ? `We could only read ${seen} of your site before our time ran out, because the site was slow to answer. Everything below covers only what we could read.`
+          : refused !== null
+            ? `We could not read your home page: the site answered our checker with error ${refused}. Some hosts and firewalls turn away automatic visitors, so check that the page opens normally for you. Everything below covers only what we could read.`
+            : linksReadable
+              ? null
+              : `We could only see ${seen} of your site. That often means the menu is built by scripts, which some search engines and AI assistants cannot follow either, or that the site really is that small. Everything below covers only what we could see.`
       : null;
   return { blocked, fewPages };
 }

@@ -1,4 +1,6 @@
 import * as cheerio from "cheerio";
+import { elementHashes } from "./build.js";
+import { limitHtml } from "./html-limits.js";
 import { detectPlatform, detectSeoPlugin } from "./platform.js";
 import type { JsonLdBlock, PageData } from "./types.js";
 
@@ -21,6 +23,19 @@ export function sameSite(url: string, origin: string): boolean {
     return strip(a.hostname) === strip(b.hostname) && a.port === b.port;
   } catch {
     return false;
+  }
+}
+
+/**
+ * One key per page however it is spelt: http or https, with or without www, with or without a trailing slash.
+ * http://www.example.com/about and https://example.com/about/ are the same page to a site owner.
+ */
+export function pageKey(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.host.replace(/^www\./, "") + u.pathname.replace(/\/$/, "") + u.search;
+  } catch {
+    return url;
   }
 }
 
@@ -75,7 +90,9 @@ export function parsePage(html: string, finalUrl: string): Omit<
   PageData,
   "url" | "requestedUrl" | "status" | "redirectChain" | "contentType" | "fetchMs" | "xRobotsTag" | "inSitemap" | "htmlBytes"
 > {
-  const $ = cheerio.load(html);
+  // Untrusted HTML: cut off pathological nesting or element counts before the parser sees it.
+  const { html: safeHtml, limited } = limitHtml(html);
+  const $ = cheerio.load(safeHtml);
 
   const text = (sel: string) => {
     const t = $(sel).first().text().trim();
@@ -210,6 +227,8 @@ export function parsePage(html: string, finalUrl: string): Omit<
     imagesMissingAlt: missingAlt,
     imagesMissingDimensions: missingDimensions,
     hreflang,
+    elements: elementHashes($),
+    ...(limited ? { parseLimited: limited } : {}),
     wordCount,
     commerce: { price, buy },
     local,

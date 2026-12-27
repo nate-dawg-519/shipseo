@@ -80,6 +80,21 @@ What the false positives taught us, all now covered by tests:
 
 What the new checks found that was real: a salon hidden from Google by robots.txt (now the first line of its report), two businesses on free builder addresses, three sites whose phone number cannot be tapped, numbered or copied page addresses on three sites, a builder's default site name in four page titles, a placeholder phone link, and a coffee roaster whose business details give a different postcode from its contact page.
 
+## Which pages were missed, and why
+
+Two GoDaddy sites gave short crawls (1 and 4 pages), and scripted menus were the first suspect. The saved runs say otherwise:
+
+| What was seen | Cause |
+|---|---|
+| Salon, 1 page | Its home page has 17 ordinary links. robots.txt disallows everything, so ShipSEO did not follow them |
+| Dog groomer, 4 pages | The site has two pages. Each was counted twice, because the sitemap says `http://` and the links say `https://` |
+| Roofer, 15 pages | Only 11 different pages: four dead ones were fetched at both `http://` and `https://` |
+| Café on Wix, 5 pages | The only site with no links in its HTML. All five pages in its sitemap were read |
+
+No page on the twelve sites was found to be missed because of scripts, so ShipSEO did not gain a browser. Instead, each page now gets one place in the page budget, and sitemap entries on another domain (183 of the salon's 198) are set aside before sampling. Replaying the twelve saved crawls through both versions, the roofer went from 15 fetches to 11 and the groomer from 4 to 2, with the same pages covered; the pages read on the other ten did not change in number. This was a replay of saved links and statuses, not a new live run. Covered by `tests/discovery.test.ts`.
+
+A site with no links in its HTML and no sitemap would still show one page. None of the twelve was like that, and the report says when it happens.
+
 ## By design
 
 ShipSEO always fetches the home page even when robots.txt disallows everything, so it can report the block.

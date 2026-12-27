@@ -112,6 +112,20 @@ describe("web checker API", () => {
     const { events } = await check(api, site.origin + "/");
     const err = events.find((e) => e.event === "error")!;
     expect(err.data.code).toBe("robots-opt-out");
+    // Only ShipSEO is refused here, so nothing is said about Google.
+    expect(err.data.message).not.toContain("Google");
+  });
+
+  it("tells the owner when the robots.txt that stopped the check also keeps Google out", async () => {
+    let homeHits = 0;
+    const site = await fixture({ "/robots.txt": { body: "User-agent: *\nDisallow: /\n" }, "/": { body: page({}) } });
+    site.server.on("request", (req) => req.url === "/" && homeHits++);
+    const { api } = await checker();
+    const { events } = await check(api, site.origin + "/");
+    const err = events.find((e) => e.event === "error")!;
+    expect(err.data.code).toBe("robots-opt-out");
+    expect(err.data.message).toContain("tells Google, and ShipSEO, not to read this page");
+    expect(homeHits).toBe(0);
   });
 
   it("outside local testing, refuses IP addresses and non-standard ports at the form", async () => {

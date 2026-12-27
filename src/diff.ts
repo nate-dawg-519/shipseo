@@ -1,3 +1,4 @@
+import { describeBuild, elementFor, sameBuild } from "./build.js";
 import type { CrawlResult, Finding } from "./types.js";
 
 export interface DiffResult {
@@ -10,6 +11,8 @@ export interface DiffResult {
   /** Findings the after-crawl could not test: pages it did not fetch or that were not 200, and probes it did not run. Never counted as fixed. */
   notRechecked: Finding[];
   attempted: number;
+  /** True when both runs report the same build, false when they differ, absent when either run cannot tell. */
+  sameBuild?: boolean;
 }
 
 const FILE_LEVEL = new Set(["robots.blocked-in-sitemap"]);
@@ -109,7 +112,8 @@ export function diff(before: CrawlResult, after: CrawlResult, attempted: string[
   const added = after.findings.filter((f) => !beforeKeys.has(findingKey(f)));
   const borderline = added.filter(isBorderline);
   const genuinelyNew = added.filter((f) => !isBorderline(f));
-  return { fixed, fixedElsewhere, stillOpen, new: genuinelyNew, borderline, notRechecked, attempted: attemptedSet.size };
+  const same = sameBuild(before.context.build, after.context.build);
+  return { fixed, fixedElsewhere, stillOpen, new: genuinelyNew, borderline, notRechecked, attempted: attemptedSet.size, ...(same === undefined ? {} : { sameBuild: same }) };
 }
 
 function short(url: string, origin: string): string {
@@ -126,6 +130,7 @@ export function renderDiff(before: CrawlResult, after: CrawlResult, d: DiffResul
       (d.notRechecked.length ? ` ${d.notRechecked.length} finding${d.notRechecked.length === 1 ? " was" : "s were"} on pages the re-check did not fetch and ${d.notRechecked.length === 1 ? "is" : "are"} not counted.` : ""),
   );
   lines.push("");
+  lines.push(...runsTable(before, after, d));
 
   const table = (title: string, fs: Finding[], note?: string) => {
     if (!fs.length) return;
@@ -145,8 +150,98 @@ export function renderDiff(before: CrawlResult, after: CrawlResult, d: DiffResul
   table("Fixed in this change", d.fixed);
   table("Fixed, but not by this change", d.fixedElsewhere);
   table("Still open", d.stillOpen);
+  lines.push(...touchedElements(before, after, d.stillOpen));
   table("New since the baseline", d.new, "> New findings after a fix usually mean the fix introduced a regression. Check these before merging.");
   table("Borderline (threshold noise, not regressions)", d.borderline, "> These sit within a few units of a length or word-count threshold and flipped without a content change.");
   table("Not re-checked", d.notRechecked, "> The re-check could not test these: the page was missing or not 200 in the after-crawl, or the probe (origin variants, AI user agents) does not run against a local build. Re-run `recheck` without `--max`, against the full `before.json`, or check them on the live site after deploy.");
+  if (after.context.fetchOrigin === after.context.origin) {
+    lines.push("### Row for the PR's live-check log", "");
+    lines.push("> Add this row to the log; never edit earlier rows. `shipseo diff ... --log <file>` appends it for you.", "");
+    lines.push(LIVE_LOG_HEADER, liveCheckRow(after, d), "");
+  }
   return lines.join("\n");
+}
+
+const when = (iso: string | undefined) => (iso ? iso.slice(0, 19).replace("T", " ") : "unknown");
+
+/** Which build each run saw, and when: the evidence that tells "not shipped yet" from "shipped, then reverted". */
+function runsTable(before: CrawlResult, after: CrawlResult, d: DiffResult): string[] {
+  const b = before.context;
+  const a = after.context;
+  const out = [
+    "| Run | Checked at (UTC) | Site fetched | Build |",
+    "|---|---|---|---|",
+    `| Before | ${when(b.startedAt)} | ${b.fetchOrigin} | ${describeBuild(b.build)} |`,
+    `| After | ${when(a.startedAt)} | ${a.fetchOrigin} | ${describeBuild(a.build)} |`,
+    "",
+  ];
+  const live = a.fetchOrigin === a.origin;
+  if (live && d.sameBuild === true && (d.stillOpen.length || d.fixed.length === 0)) {
+    out.push(
+      "> **Same build as the baseline.** The live site is still serving the build that was checked before the fix, so anything still open here has not been deployed yet. It is not a failed fix. Re-check once the deploy has finished.",
+      "",
+    );
+  } else if (live && d.sameBuild === false && d.stillOpen.length) {
+    out.push(
+      "> **New build since the baseline.** Anything still open here was deployed and did not take, or was undone by a later deploy: compare the fix commit with the build above.",
+      "",
+    );
+  }
+  return out;
+}
+
+export const LIVE_LOG_HEADER = "| Run | Checked at (UTC) | Live build | Result | Still open |\n|---|---|---|---|---|";
+
+/** One row for a fix PR's live-check log: run id, when, which build, the result. Rows are only ever added, never edited. */
+export function liveCheckRow(after: CrawlResult, d: DiffResult): string {
+  const c = after.context;
+  const build = c.build?.id ?? (c.build?.assets ? `assets ${c.build.assets}` : "not reported");
+  const open = [...new Set(d.stillOpen.map((f) => f.id))];
+  const openText = open.length ? open.slice(0, 5).map((id) => `\`${id}\``).join(", ") + (open.length > 5 ? ` and ${open.length - 5} more` : "") : "none";
+  return `| \`${c.runId ?? "unknown"}\` | ${when(c.startedAt)} | \`${build}\` | ${d.fixed.length} fixed, ${d.stillOpen.length} still open, ${d.new.length} new | ${openText} |`;
+}
+
+/**
+ * Add this run to a live-check log, creating it with a header if needed. Never rewrites earlier rows, so a later
+ * failing run cannot erase the passing run that proved a fix shipped. A run already in the log is not added twice.
+ * Returns false when the run was already there.
+ */
+export function appendLiveLog(existing: string | null, after: CrawlResult, d: DiffResult): { text: string; added: boolean; append: string } {
+  const row = liveCheckRow(after, d);
+  const id = after.context.runId;
+  const hasRows = Boolean(existing && existing.trim());
+  if (id && hasRows && existing!.includes(`\`${id}\``)) return { text: existing!, added: false, append: "" };
+  // What goes on the end of the file. The file is only ever appended to, never rewritten.
+  const append = hasRows ? (existing!.endsWith("\n") ? "" : "\n") + row + "\n" : `${LIVE_LOG_HEADER}\n${row}\n`;
+  return { text: (hasRows ? existing! : "") + append, added: true, append };
+}
+
+/** For each still-open finding, whether the element its fix touches changed between the two runs. */
+function touchedElements(before: CrawlResult, after: CrawlResult, open: Finding[]): string[] {
+  const pageOf = (r: CrawlResult, url: string) => r.context.pages.find((p) => trim(p.url) === trim(url) || trim(p.requestedUrl) === trim(url));
+  const rows: string[] = [];
+  for (const f of open) {
+    const el = elementFor(f.id);
+    if (!el) continue;
+    const b = pageOf(before, f.url)?.elements?.[el];
+    const a = pageOf(after, f.url)?.elements?.[el];
+    if (!b || !a) continue;
+    const method = (h: string) => (h.includes(":") ? h.split(":")[0] : "unversioned");
+    const verdict =
+      method(b) !== method(a)
+        ? `not comparable: hashed by different ShipSEO methods (${method(b)}, ${method(a)}), so re-run the baseline`
+        : b === a
+          ? "unchanged since the baseline"
+          : `changed (\`${b}\` to \`${a}\`), still failing`;
+    rows.push(`| \`${f.id}\` | \`${short(f.url, before.context.origin)}\` | ${el} | ${verdict} |`);
+  }
+  if (!rows.length) return [];
+  return [
+    `> Did the part of the page each fix touches change? Unchanged means the fix never reached this page (not deployed, cached, or reverted); changed means it arrived and is not enough. Hashes ignore whitespace, attribute order and element order, so a template reformat is not a change; the method (${after.context.elementHashing?.version ?? "unknown"}), selectors and rules are in \`context.elementHashing\` in after.json.`,
+    "",
+    "| Check | URL | Element | Since the baseline |",
+    "|---|---|---|---|",
+    ...rows.slice(0, 50),
+    "",
+  ];
 }

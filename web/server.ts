@@ -279,7 +279,9 @@ export function createCheckerServer(cfg: CheckerConfig): Server {
         let message = `The check could not finish. ${RUN_IT_YOURSELF}`;
         if (e instanceof RobotsOptOutError) {
           code = "robots-opt-out";
-          message = "This site's robots.txt asks ShipSEO not to crawl it, so the web checker will not. If it is your site, run the check yourself with npx shipseo check.";
+          message = e.blocksGoogle
+            ? "This site's robots.txt tells Google, and ShipSEO, not to read this page, so the web checker has stopped here. If it is your site, fix this first: while it is there, Google cannot read the page and it is unlikely to show properly in search. Look for a setting such as \"hide from search engines\" in your website builder, or remove the Disallow line from robots.txt, then check again."
+            : "This site's robots.txt asks ShipSEO not to crawl it, so the web checker will not. If it is your site, run the check yourself with npx shipseo check.";
         } else if (e instanceof OriginUnreachableError) {
           code = "unreachable";
           message = /internal address|refused/.test(err.message)

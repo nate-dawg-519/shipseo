@@ -31,7 +31,7 @@ The page stays in its "not switched on yet" state until the `shipseo-api` meta t
 ## Safety
 
 - **Public network mode.** No internal, private, link-local (cloud metadata), carrier-grade NAT or multicast address, for the named site as well as for anything it links or redirects to. Only http and https on ports 80 and 443. Each socket connects to the address that was checked at connect time, so DNS rebinding cannot swap in an internal address.
-- **robots.txt.** If robots.txt disallows the start URL for ShipSEO (or `*`), the check is refused before any page is fetched. Pages disallowed for ShipSEO are skipped.
+- **robots.txt.** If robots.txt disallows the start URL for ShipSEO (or `*`), the check is refused before any page is fetched. When the same file keeps Googlebot out, the message says so, because the owner needs to know. Pages disallowed for ShipSEO are skipped.
 - **No paid providers, no keys.** Deep mode is off and the crawl gets an empty environment.
 - **Privacy.** Visitors are counted by a salted SHA-256 of their address; the salt is random and lives only in memory. Reports live in memory for 15 minutes. Logs hold counts, not sites or visitors.
 

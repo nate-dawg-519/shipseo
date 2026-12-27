@@ -55,7 +55,7 @@
   <div class="in">
     <a class="brand" href="../" aria-label="ShipSEO home">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M6 8v8"/><path d="M18 16V11a4 4 0 0 0-4-4h-3.5"/><path d="m12.5 4.5-2.5 2.5 2.5 2.5"/></svg>
-      ShipSEO <span class="tag">v1.2.0</span>
+      ShipSEO <span class="tag">v1.2.1</span>
     </a>
     <nav aria-label="Site">
       <a href="../">Home</a>
@@ -344,6 +344,7 @@ shipseo check https://your-site.com --no-deep      <span class="d"># local check
           <tr><td><code>--allow-private</code></td><td>off</td><td>Let links, redirects and sitemaps reach private addresses, for intranet sites. The site you name and <code>--base</code> are always allowed</td></tr>
           <tr><td><code>--from &lt;file&gt;</code></td><td><code>&lt;out&gt;/before.json</code></td><td>For <code>recheck</code>: the check to take URLs from</td></tr>
           <tr><td><code>--attempted &lt;file&gt;</code></td><td>none</td><td>For <code>diff</code>: JSON array of <code>"id url"</code> keys that were meant to be fixed</td></tr>
+          <tr><td><code>--log &lt;file&gt;</code></td><td>none</td><td>For <code>diff</code>: append this run (run id, time, build, result) to a live-check log. Earlier rows are never changed</td></tr>
           <tr><td><code>--profile &lt;name&gt;</code></td><td><code>default</code></td><td><code>news</code> allows headline-length titles</td></tr>
           <tr><td><code>--budget &lt;usd&gt;</code></td><td><code>1.00</code></td><td>Most that paid providers may spend this run</td></tr>
           <tr><td><code>--estimate</code></td><td>off</td><td>Show what providers would cost, call nothing</td></tr>
@@ -592,7 +593,7 @@ npm run dev -- check https://example.com</pre><button class="copy" data-copy="de
 
 <footer>
   <div class="in">
-    <span>ShipSEO, Apache 2.0 licence, v1.2.0. Made in Leeds.</span>
+    <span>ShipSEO, Apache 2.0 licence, v1.2.1. Made in Leeds.</span>
     <span class="right"><a href="https://github.com/nate-dawg-519/shipseo">Source</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CONTRIBUTING.md">Contributing</a><a href="../security/">Security</a><a href="../requests/">Requests</a><a href="https://ko-fi.com/shipseo" rel="noopener">Buy me a coffee</a></span>
   </div>
 </footer>

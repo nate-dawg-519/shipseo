@@ -6,7 +6,9 @@
 
 ### Every SEO tool produces a report. ShipSEO produces a pull request.
 
-Free, open source technical SEO that fixes your site in its own repository, re-crawls the build to prove every fix, and opens one pull request you can merge. No code? The web checker gives you a plain-English to-do list for Wix, Squarespace, WordPress or Shopify instead.
+Free, open source technical SEO that fixes your site in its own repository, re-crawls the build to prove every fix, and opens one pull request you can merge.
+
+**Not a developer? [Check your site free in your browser](https://nate-dawg-519.github.io/shipseo/check/).** Paste your address and get a plain-English to-do list for Wix, Squarespace, WordPress, Shopify and more. Nothing to install, no account.
 
 [![CI](https://github.com/nate-dawg-519/shipseo/actions/workflows/ci.yml/badge.svg)](https://github.com/nate-dawg-519/shipseo/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/shipseo?color=1c7440&label=npm)](https://www.npmjs.com/package/shipseo)
@@ -17,7 +19,6 @@ Free, open source technical SEO that fixes your site in its own repository, re-c
 [![Security](https://github.com/nate-dawg-519/shipseo/actions/workflows/security.yml/badge.svg)](https://nate-dawg-519.github.io/shipseo/security/)
 [![Checks](https://img.shields.io/badge/checks-64%20tested-1c7440)](https://nate-dawg-519.github.io/shipseo/guide/#checks)
 [![Buy me a coffee](https://img.shields.io/badge/buy%20me%20a-coffee-1c7440)](https://ko-fi.com/shipseo)
-[![Stars](https://img.shields.io/github/stars/nate-dawg-519/shipseo?style=flat&color=1c7440)](https://github.com/nate-dawg-519/shipseo/stargazers)
 
 **[Website](https://nate-dawg-519.github.io/shipseo/)** · **[Check a site in your browser](https://nate-dawg-519.github.io/shipseo/check/)** · **[Guide](https://nate-dawg-519.github.io/shipseo/guide/)** · [Quick start](#quick-start) · [Install](#install) · [Checks](#what-it-checks) · [Proof](#proof-not-promises) · [FAQ](#faq)
 
@@ -347,7 +348,7 @@ The report adds totals, top pages and *striking distance* queries (positions 8 t
 |---|---|
 | **futuretechnologyhq.com**, 600 pages | First real run. Found 61 dead links, 17 wrong path prefixes and 333 leaked tracking tags, all from one build script. The fix was four lines. Broken-link pages went from 16 to 0. [Details](docs/proof/README.md) |
 | **20 well-known sites**, 3,000 pages | GOV.UK, the NHS, MDN, Stripe, Shopify, Next.js, Astro, Hugo, WordPress and more. No crashes and no off-site requests. [The write-up](docs/proof/20-sites.md), including what ShipSEO got wrong first and how that was fixed |
-| **11ty.dev**, Eleventy | No canonical on 119 of 120 pages. A two-line template fix cleared 117 of them on a local rebuild. [The proof log](docs/proof/README.md) |
+| **11ty.dev**, Eleventy | No canonical on 119 of 120 pages. A fresh crawl in December found the same on 243 of 247 pages, and a two-line template fix cleared 239 of them on a local rebuild. [The proof log](docs/proof/README.md) |
 | **12 UK small business sites**, Wix, Squarespace, WordPress, Shopify, Webflow and GoDaddy | Builder detected on all twelve. Found a salon whose robots.txt blocks all of Google, a roofer linking to six dead pages and a shop with broken product markup. Two re-runs found 8, then 3, false positives in the new local checks; all fixed and tested. Businesses not named. [The write-up](docs/proof/small-business/README.md) |
 | **Community requests**, December 2026 | Every change people asked for after launch, each with a test and a before and after run. [You asked, we built](https://nate-dawg-519.github.io/shipseo/requests/) and [the proof](docs/proof/feedback/README.md) |
 
@@ -392,7 +393,7 @@ One honest caveat: when you run the skills inside an AI coding agent, the agent 
 <details>
 <summary><b>Which frameworks does it understand?</b></summary>
 
-<br>Next.js (app and pages router), Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom build scripts. WordPress sites get a report with exact recipes, since their metadata lives in the database. See <a href="skills/shipseo/references/frameworks.md">frameworks.md</a>.
+<br>Next.js (app and pages router), Nuxt, Astro, SvelteKit, Hugo, Jekyll, Eleventy, plain HTML and custom build scripts. WordPress sites get a report with exact recipes, since their metadata lives in the database. See <a href="skills/shipseo/references/frameworks.md">frameworks.md</a>.
 
 </details>
 
@@ -437,20 +438,13 @@ Bug reports, false positives, framework notes and new checks are all welcome, an
 ```bash
 git clone https://github.com/nate-dawg-519/shipseo.git && cd shipseo
 npm install
-npm test          # 164 tests against fixture sites served on localhost
+npm test          # over 200 tests against fixture sites served on localhost
 npm run dev -- check https://example.com
 ```
 
 Please read the [code of conduct](CODE_OF_CONDUCT.md). For help, see [SUPPORT.md](SUPPORT.md). Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
 
 If ShipSEO saved you an afternoon, a star helps other people find it.
-
-<a href="https://star-history.com/#nate-dawg-519/shipseo&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=nate-dawg-519/shipseo&type=Date&theme=dark">
-    <img alt="Star history of ShipSEO" src="https://api.star-history.com/svg?repos=nate-dawg-519/shipseo&type=Date" width="600">
-  </picture>
-</a>
 
 ## Support ShipSEO
 
