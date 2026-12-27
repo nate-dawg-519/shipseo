@@ -94,6 +94,13 @@ same( 'generic title', array( 'title.generic' ), $ids( $site, array( $home, page
 same( 'lengths count characters', array(), $ids( $site, array( array( 'title' => str_repeat( 'é', 70 ) ) + $home ) ) );
 same( 'one phone, no link', array( 'local.phone-not-tappable' ), $ids( $site, array( array( 'phones' => array( '0113 496 0000' ) ) + $home ) ) );
 same( 'phone linked on another page', array(), $ids( $site, array( array( 'phones' => array( '0113 496 0000' ) ) + $home, array( 'tel' => true ) + $two ) ) );
+$quote = array( 'phones' => array( '0113 496 0001' ), 'postcodes' => array( 'LS1 4AP' ) );
+$guide = array( 'url' => 'https://a.b/guides/choosing-a-roofer/' ) + $quote + $two;
+$third = page( array( 'title' => 'A third good title here', 'description' => 'A third perfectly good description that is long enough to be useful.' ) );
+same( 'a number quoted in an article is not the business\'s own', array(), $ids( $site, array( $home, $guide, $third ) ) );
+same( 'nor is it offered in the business form', null, ShipSEO_Checks::own_detail( array( $home, $guide, $third ), 'phones' ) );
+same( 'a number on the contact page is', array( 1, '0113 496 0001' ), ShipSEO_Checks::own_detail( array( $home, array( 'url' => 'https://a.b/contact-us/' ) + $guide, $third ), 'phones' ) );
+same( 'so is one in the footer of most pages', array( 1, 'LS1 4AP' ), ShipSEO_Checks::own_detail( array( $home, $guide, $quote + $third ), 'postcodes' ) );
 same( 'WebSite alone says nothing about the business', array( 'schema.home-missing-org' ), $ids( $site, array( array( 'schema' => array( 'WebSite', 'WebPage' ) ) + $home ) ) );
 $image = array( 'src' => 'https://a.b/a.jpg', 'id' => 5, 'missing' => false );
 $both  = ShipSEO_Checks::run( $site, array( array( 'images' => array( $image ) ) + $home, array( 'images' => array( $image ) ) + $two ) );

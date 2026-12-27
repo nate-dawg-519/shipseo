@@ -169,8 +169,8 @@ class ShipSEO_Guides {
 			),
 			'html.thin-server-html'      => array(
 				'title' => __( 'Some pages have very little text', 'shipseo' ),
-				'why'   => __( 'Google needs words to know what a page is about. This is fine for a contact or gallery page.', 'shipseo' ),
-				'steps' => array( __( 'If you want the page found in Google, add a few sentences that answer what a customer would ask.', 'shipseo' ) ),
+				'why'   => __( 'That is fine for a contact page, a menu or a list of links. If you want people to find the page on Google, a few more useful sentences help.', 'shipseo' ),
+				'steps' => array( __( 'Leave a page alone if it does its job as it is. Otherwise add a few useful sentences: what it is, who it is for, and answers to what people ask about it. Do not hide a page from Google just because it is short.', 'shipseo' ) ),
 				'pass'  => __( 'Pages have enough text for Google to understand', 'shipseo' ),
 			),
 			'robots.page-hidden'         => array(

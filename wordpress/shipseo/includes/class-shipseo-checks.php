@@ -14,6 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Facts to problems. */
 class ShipSEO_Checks {
 
+	/** Pages where a business puts its own details: /contact/, /about-us/, /find-us/, /book-online/ and so on. */
+	const OWN_DETAILS_PAGE = '~/(?:contact|about|find|visit|location|branch|book|quote|get-in-touch|opening|hours)[a-z-]*(?:\.[a-z]+)?/?$~i';
+
 	const TITLE_MIN = 10;
 	const TITLE_MAX = 70;
 	const DESC_MIN  = 50;
@@ -204,20 +207,46 @@ class ShipSEO_Checks {
 			$add( 'schema.home-missing-org', 'medium' );
 		}
 
-		$phone = null;
+		$phone = self::own_detail( $pages, 'phones' );
 		$tel   = false;
-		foreach ( $pages as $i => $p ) {
-			if ( 200 !== $p['status'] ) {
-				continue;
-			}
-			$tel = $tel || $p['tel'];
-			if ( null === $phone && $p['phones'] ) {
-				$phone = array( $i, $p['phones'][0] );
-			}
+		foreach ( $pages as $p ) {
+			$tel = $tel || ( 200 === $p['status'] && $p['tel'] );
 		}
 		if ( $phone && ! $tel ) {
 			$add( 'local.phone-not-tappable', 'medium', $phone[0], array( 'phone' => $phone[1] ) );
 		}
+	}
+
+	/**
+	 * The first phone number or postcode that is the site's own: on the home page, on a contact-type page, or on at
+	 * least half the pages (a footer). A guide that quotes another company's number is not giving its own.
+	 *
+	 * @param array[] $pages Page facts.
+	 * @param string  $field phones or postcodes.
+	 * @return array|null Position of a page that shows it, and the text.
+	 */
+	public static function own_detail( $pages, $field ) {
+		$pages = array_filter(
+			$pages,
+			function ( $p ) {
+				return 200 === $p['status'];
+			}
+		);
+		$seen  = array();
+		foreach ( $pages as $p ) {
+			foreach ( $p[ $field ] as $text ) {
+				$seen[ $text ] = isset( $seen[ $text ] ) ? $seen[ $text ] + 1 : 1;
+			}
+		}
+		foreach ( $pages as $i => $p ) {
+			$own = $p['home'] || preg_match( self::OWN_DETAILS_PAGE, (string) parse_url( $p['url'], PHP_URL_PATH ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- This file runs without WordPress.
+			foreach ( $p[ $field ] as $text ) {
+				if ( $own || ( $seen[ $text ] >= 2 && $seen[ $text ] * 2 >= count( $pages ) ) ) {
+					return array( $i, $text );
+				}
+			}
+		}
+		return null;
 	}
 
 	/**

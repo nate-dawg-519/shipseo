@@ -166,12 +166,10 @@ class ShipSEO_Business {
 		if ( is_array( $saved ) ) {
 			return $saved;
 		}
-		$phone    = '';
-		$postcode = '';
-		foreach ( $pages as $p ) {
-			$phone    = $phone || empty( $p['phones'] ) ? $phone : $p['phones'][0];
-			$postcode = $postcode || empty( $p['postcodes'] ) ? $postcode : $p['postcodes'][0];
-		}
+		$phone    = ShipSEO_Checks::own_detail( $pages, 'phones' );
+		$phone    = $phone ? $phone[1] : '';
+		$postcode = ShipSEO_Checks::own_detail( $pages, 'postcodes' );
+		$postcode = $postcode ? $postcode[1] : '';
 		return array(
 			'name'     => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 			'type'     => 'LocalBusiness',
