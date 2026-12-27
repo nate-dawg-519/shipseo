@@ -101,5 +101,10 @@ same( 'one picture on two pages is one job', 1, count( $both['images.alt-empty']
 same( 'starter page is one job, not five', array( 'content.leftover-template' ), $ids( $site, array( $home, page( array( 'starter' => true, 'title' => '', 'description' => '' ) ) ) ) );
 same( 'error page', array( 'http.not-200' ), $ids( $site, array( $home, page( array( 'status' => 500 ) ) ) ) );
 
+same( 'a free host checking for a browser', 'security', ShipSEO_Reader::stand_in( '<html><body><script type="text/javascript" src="/aes.js" ></script><script>document.cookie="__test="+toHex(c);</script></body></html>' ) );
+same( 'SiteGround checking for a browser', 'security', ShipSEO_Reader::stand_in( '<html><head><meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/?r=%2F"></head></html>' ) );
+same( 'a shop that is not open yet', 'coming-soon', ShipSEO_Reader::stand_in( "<head><meta name='woo-coming-soon-page' content='yes'></head>" ) );
+same( 'a real page', '', ShipSEO_Reader::stand_in( $html ) );
+
 echo "$passed passed, $failed failed\n";
 exit( $failed ? 1 : 0 );

@@ -29,3 +29,33 @@ jobs:
             php wordpress/tests/run.php'
       - name: Build the zip
         run: wordpress/build.sh "$RUNNER_TEMP"
+
+  # Real WordPress on Apache with the real plugins, so this notices when a new version of one of them breaks a fix.
+  with-other-plugins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: WordPress alone, plugins: "", seo: "" }
+          - { name: Oldest WordPress and PHP, plugins: "", seo: "", image: 6.3-php7.4-apache }
+          - { name: WooCommerce, plugins: woocommerce, seo: "" }
+          - { name: Yoast SEO, plugins: wordpress-seo, seo: Yoast SEO }
+          - { name: Yoast SEO and WooCommerce, plugins: wordpress-seo woocommerce, seo: Yoast SEO }
+          - { name: Yoast SEO and a page cache, plugins: wordpress-seo cache-enabler, seo: Yoast SEO }
+          - { name: Rank Math, plugins: seo-by-rank-math, seo: Rank Math }
+          - { name: SEOPress, plugins: wp-seopress, seo: SEOPress }
+          - { name: All in One SEO, plugins: all-in-one-seo-pack, seo: All in One SEO }
+          - { name: Elementor, plugins: elementor, seo: "" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check, fix and undo on a real site
+        env:
+          PLUGINS: ${{ matrix.plugins }}
+          SEO: ${{ matrix.seo }}
+          IMAGE: ${{ matrix.image || 'latest' }}
+        run: wordpress/tests/integration/run.sh "$PLUGINS" "$SEO" "$IMAGE"

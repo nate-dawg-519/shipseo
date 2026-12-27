@@ -19,8 +19,13 @@ Run `wordpress/build.sh` to make `shipseo.zip`, then in WordPress go to Plugins 
 ## Tests
 
 ```bash
-php wordpress/tests/run.php
+php wordpress/tests/run.php                                                    # the checks, no WordPress needed
+wordpress/tests/integration/run.sh "wordpress-seo woocommerce" "Yoast SEO"     # a real site, needs Docker
 ```
+
+The second one builds a throwaway WordPress on Apache with the real plugins from WordPress.org, runs a check, applies every fix, looks at what a signed out visitor is sent and undoes it all. GitHub runs it for each pairing in [`wordpress.yml`](../.github/workflows/wordpress.yml).
+
+What it cannot show is how a commercial host's firewall, page cache or limits treat a site that opens its own pages, so try a release on live hosting too.
 
 Before a release, also run WordPress's own [Plugin Check](https://wordpress.org/plugins/plugin-check/) on the folder.
 

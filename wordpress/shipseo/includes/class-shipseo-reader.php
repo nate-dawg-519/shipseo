@@ -148,6 +148,20 @@ class ShipSEO_Reader {
 	}
 
 	/**
+	 * Was this sent in place of the real page? These arrive looking like a page that opened properly.
+	 *
+	 * @param string $html Page.
+	 * @return string "security" for a host's browser check, "coming-soon" for WooCommerce's, or empty.
+	 */
+	public static function stand_in( $html ) {
+		// InfinityFree and its sister hosts, then SiteGround.
+		if ( ( false !== strpos( $html, '/aes.js' ) && false !== strpos( $html, '__test=' ) ) || false !== strpos( $html, '/.well-known/sgcaptcha/' ) ) {
+			return 'security';
+		}
+		return preg_match( '/<meta name=["\']woo-coming-soon-page["\']/', $html ) ? 'coming-soon' : '';
+	}
+
+	/**
 	 * Make a link absolute and drop its #fragment. Returns null for anything that is not a web address.
 	 *
 	 * @param string $href Link as written.

@@ -49,7 +49,7 @@ class ShipSEO_Scanner {
 		}
 		list( $queue, $total ) = self::pages();
 		$home                  = self::page( $queue[0] );
-		if ( 200 !== $home['status'] ) {
+		if ( 200 !== $home['status'] || $home['stand_in'] ) {
 			return self::home_error( $home );
 		}
 		$scan = array(
@@ -118,7 +118,7 @@ class ShipSEO_Scanner {
 			}
 			$page = self::page( $scan['queue'][ $i ], true );
 			// A page that failed to open this once is not proof of anything, so keep what we knew.
-			if ( $page['status'] ) {
+			if ( $page['status'] && ! $page['stand_in'] ) {
 				$page['links']       = array();
 				$scan['pages'][ $i ] = $page;
 			}
@@ -150,6 +150,7 @@ class ShipSEO_Scanner {
 		$types = array_values( array_diff( get_post_types( array( 'public' => true ) ), array( 'attachment' ) ) );
 		$types = array_values( array_filter( $types, 'is_post_type_viewable' ) );
 		$total = 1;
+		$skip  = self::shop_steps();
 		foreach ( array( array( 'page' ), array_values( array_diff( $types, array( 'page' ) ) ) ) as $group ) {
 			if ( ! $group ) {
 				continue;
@@ -170,7 +171,7 @@ class ShipSEO_Scanner {
 			);
 			$total += (int) $query->found_posts;
 			foreach ( $query->posts as $id ) {
-				if ( $id === $front ) {
+				if ( $id === $front || in_array( $id, $skip, true ) ) {
 					--$total;
 					continue;
 				}
@@ -185,6 +186,16 @@ class ShipSEO_Scanner {
 			}
 		}
 		return array( $queue, $total );
+	}
+
+	/**
+	 * A shop's basket, checkout and account pages. WooCommerce keeps them out of Google on purpose, so nothing on
+	 * them is a problem to fix.
+	 *
+	 * @return int[]
+	 */
+	private static function shop_steps() {
+		return function_exists( 'wc_get_page_id' ) ? array_map( 'intval', array_map( 'wc_get_page_id', array( 'cart', 'checkout', 'myaccount' ) ) ) : array();
 	}
 
 	/**
@@ -261,6 +272,7 @@ class ShipSEO_Scanner {
 			'status'        => $got['status'],
 			'error'         => $got['error'],
 			'header_robots' => $got['robots'],
+			'stand_in'      => ShipSEO_Reader::stand_in( $got['body'] ),
 			'starter'       => self::is_starter( $item ),
 		);
 		return $page + ShipSEO_Reader::read( 200 === $got['status'] ? $got['body'] : '<html></html>', $item['url'] );
@@ -389,9 +401,11 @@ class ShipSEO_Scanner {
 	 */
 	private static function home_error( $home ) {
 		$status = $home['status'];
-		if ( 401 === $status ) {
+		if ( 'security' === $home['stand_in'] ) {
+			$message = __( 'Your web host is showing your site a "checking your browser" page instead of your home page, so ShipSEO cannot read it. Some free hosts do this to every program, and it can stop search engines too. Ask your host to let your own server open your site, then check again.', 'shipseo' );
+		} elseif ( 401 === $status ) {
 			$message = __( 'Your site is behind a password, so ShipSEO (and Google) cannot see it. Remove the password when you are ready to launch, then check again.', 'shipseo' );
-		} elseif ( 503 === $status ) {
+		} elseif ( 503 === $status || 'coming-soon' === $home['stand_in'] ) {
 			$message = __( 'Your site is in maintenance or "coming soon" mode. Switch that off, then check again.', 'shipseo' );
 		} elseif ( 403 === $status ) {
 			$message = __( 'Something is stopping your site from opening its own pages, usually a security plugin or firewall. Allow your own server\'s address in its settings, then check again.', 'shipseo' );
