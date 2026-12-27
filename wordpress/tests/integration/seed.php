@@ -1,7 +1,7 @@
 <?php
 /**
  * Fills a new WordPress site with a small roofing business, and a shop when WooCommerce is there.
- * Run with: wp eval-file seed.php. Prints what drive.php needs, as JSON.
+ * Run with: wp eval-file seed.php "Yoast SEO", or "" for no SEO plugin. Prints what drive.php needs, as JSON.
  */
 
 /** Publish something. */
@@ -25,6 +25,12 @@ function seed_post( $title, $content, $args = array() ) {
 update_option( 'blogname', 'Hartley Roofing' );
 update_option( 'blogdescription', 'Roofers in Leeds since 1998' );
 update_option( 'blog_public', 0 );
+// Open the shop: WooCommerce hides a new one from visitors.
+update_option( 'woocommerce_coming_soon', 'no' );
+if ( 'Rank Math' === $args[0] ) {
+	// The "skip" button on its welcome screen.
+	update_option( 'rank_math_registration_skip', 1 );
+}
 
 $file  = wp_upload_bits( 'roof.png', null, base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' ) );
 $image = wp_insert_attachment(

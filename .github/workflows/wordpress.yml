@@ -45,6 +45,7 @@ jobs:
           - { name: Yoast SEO and WooCommerce, plugins: wordpress-seo woocommerce, seo: Yoast SEO }
           - { name: Yoast SEO and a page cache, plugins: wordpress-seo cache-enabler, seo: Yoast SEO }
           - { name: Rank Math, plugins: seo-by-rank-math, seo: Rank Math }
+          - { name: Rank Math not set up yet, plugins: seo-by-rank-math, seo: "" }
           - { name: SEOPress, plugins: wp-seopress, seo: SEOPress }
           - { name: All in One SEO, plugins: all-in-one-seo-pack, seo: All in One SEO }
           - { name: Elementor, plugins: elementor, seo: "" }

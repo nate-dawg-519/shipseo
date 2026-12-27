@@ -30,10 +30,19 @@ class ShipSEO_Seo_Fields {
 		);
 		foreach ( $known as $constant => $key ) {
 			if ( defined( $constant ) ) {
-				return $key;
+				return 'rankmath' === $key && self::rank_math_asleep() ? '' : $key;
 			}
 		}
 		return defined( 'AIOSEO_PHP_VERSION_DIR' ) || function_exists( 'aioseo' ) ? 'aioseo' : '';
+	}
+
+	/**
+	 * Is Rank Math waiting for someone to finish or skip its welcome screen? Until then it adds nothing to any page.
+	 *
+	 * @return bool
+	 */
+	private static function rank_math_asleep() {
+		return function_exists( 'rank_math' ) && isset( rank_math()->registration ) && ! empty( rank_math()->registration->invalid );
 	}
 
 	/**

@@ -20,7 +20,7 @@ trap cleanup EXIT
 
 settings=(
   -e WORDPRESS_DB_HOST="$name-db" -e WORDPRESS_DB_USER=wp -e WORDPRESS_DB_PASSWORD="$secret" -e WORDPRESS_DB_NAME=wp
-  -e "WORDPRESS_CONFIG_EXTRA=define( 'WP_ENVIRONMENT_TYPE', 'local' );"
+  -e "WORDPRESS_CONFIG_EXTRA=define( 'WP_ENVIRONMENT_TYPE', 'local' ); define( 'AUTOMATIC_UPDATER_DISABLED', true );"
 )
 docker network create "$name" >/dev/null
 docker run -d --name "$name-db" --network "$name" \
@@ -55,7 +55,7 @@ if [ -n "$plugins" ]; then wp plugin install $plugins --activate; fi
 wp plugin list --status=active
 wp core version
 
-seed=$(wp eval-file /tests/seed.php | tail -n 1)
+seed=$(wp eval-file /tests/seed.php "$seo" | tail -n 1)
 wp rewrite flush
 site sh -c 'printf %s "$1" > /tmp/seed.json && php /tests/drive.php http://localhost /tmp/seed.json "$2"' sh "$seed" "$seo"
 

@@ -118,7 +118,7 @@ class ShipSEO_Scanner {
 			}
 			$page = self::page( $scan['queue'][ $i ], true );
 			// A page that failed to open this once is not proof of anything, so keep what we knew.
-			if ( $page['status'] && ! $page['stand_in'] ) {
+			if ( $page['status'] && 'security' !== $page['stand_in'] ) {
 				$page['links']       = array();
 				$scan['pages'][ $i ] = $page;
 			}
