@@ -55,7 +55,7 @@
   <div class="in">
     <a class="brand" href="../" aria-label="ShipSEO home">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M6 8v8"/><path d="M18 16V11a4 4 0 0 0-4-4h-3.5"/><path d="m12.5 4.5-2.5 2.5 2.5 2.5"/></svg>
-      ShipSEO <span class="tag">v1.3.1</span>
+      ShipSEO <span class="tag">v1.4.0</span>
     </a>
     <nav aria-label="Site">
       <a href="../">Home</a>
@@ -148,7 +148,24 @@ wrote shipseo/before.json and shipseo/report.md</pre></div>
 
     <section id="install" aria-labelledby="install-h">
       <h2 id="install-h">Install<a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
-      <p><strong>Requirements:</strong> Node.js 22 or later. Nothing else: no Python, no Chromium, no API keys. It runs on macOS, Linux, Windows and a Raspberry Pi.</p>
+      <h3 id="install-desktop">Claude desktop app</h3>
+      <p>No code and nothing else to install. Works in the Claude app on a Mac or Windows computer, not on the web or a phone.</p>
+      <ol class="steps">
+        <li>Download <a href="https://github.com/nate-dawg-519/shipseo/releases/latest/download/shipseo.mcpb">shipseo.mcpb</a>.</li>
+        <li>Open the file and press <strong>Install</strong>. If nothing opens, go to the extensions page in the Claude app's settings, then Advanced settings, <strong>Install Extension</strong>, and choose the file.</li>
+        <li>Start a new chat and ask: <em>Check example.co.uk with ShipSEO and tell me what matters most.</em></li>
+      </ol>
+      <p>Ask for the steps for any item on the list. Once your change is live, ask <em>did it work?</em> and ShipSEO reads the same pages again. It only reads public pages and cannot change your website.</p>
+
+      <h3 id="install-mcp">Other AI apps (MCP)</h3>
+      <p>Any app that can start a local MCP server can use the same four tools. It needs Node.js 22 or later. Add this to the app's MCP settings:</p>
+      <div class="code"><pre id="i5">{
+  "mcpServers": {
+    "shipseo": { "command": "npx", "args": ["-y", "shipseo", "mcp"] }
+  }
+}</pre><button class="copy" data-copy="i5">Copy</button></div>
+
+      <p><strong>Requirements for everything below:</strong> Node.js 22 or later. Nothing else: no Python, no Chromium, no API keys. It runs on macOS, Linux, Windows and a Raspberry Pi.</p>
 
       <h3 id="install-skills">Skills for any agent</h3>
       <p>Adds the four skills to Claude Code, Cursor, Codex or any agent that reads <code>SKILL.md</code> files:</p>
@@ -328,6 +345,7 @@ shipseo check https://your-site.com --no-deep      <span class="d"># local check
           <tr><td><code>shipseo checks</code></td><td>List every check id</td></tr>
           <tr><td><code>shipseo init &lt;url&gt;</code></td><td>Write <code>.shipseo.json</code> and the Watch workflow. <code>--no-workflow</code>, <code>--force</code></td></tr>
           <tr><td><code>shipseo watch</code></td><td>Print the Watch workflow without writing anything</td></tr>
+          <tr><td><code>shipseo mcp</code></td><td>Run as a tool for an AI app. <a href="#install-mcp">The app starts this</a>, not you</td></tr>
           <tr><td><code>shipseo connect</code></td><td>List deep-mode providers, their cost and which keys are set</td></tr>
         </tbody>
       </table></div>
@@ -441,7 +459,7 @@ shipseo check https://your-site.com --no-deep      <span class="d"># local check
           <tr id="check-og.image-unreachable"><td><code>og.image-unreachable</code><small class="area">Sharing</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>The og:image URL does not load, so shares show blank.</td></tr>
           <tr id="check-html.lang-missing"><td><code>html.lang-missing</code><small class="area">Page basics</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>No lang attribute on &lt;html&gt;.</td></tr>
           <tr id="check-html.viewport-missing"><td><code>html.viewport-missing</code><small class="area">Page basics</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>No mobile viewport meta tag.</td></tr>
-          <tr id="check-html.thin-server-html"><td><code>html.thin-server-html</code><small class="area">Page basics</small></td><td><span class="pill sev-medium">medium</span> <span class="pill sev-low">low</span></td><td><span class="pill safe-no">decision</span></td><td>Little or no text in the server HTML: content is rendered in the browser only.</td></tr>
+          <tr id="check-html.thin-server-html"><td><code>html.thin-server-html</code><small class="area">Page basics</small></td><td><span class="pill sev-medium">medium</span> <span class="pill sev-low">low</span></td><td><span class="pill safe-no">decision</span></td><td>Under 100 words in the server HTML. Low: the page is short, which is often fine. Medium: a heavy, nearly empty page, so the content is probably rendered in the browser only.</td></tr>
           <tr id="check-images.alt-missing"><td><code>images.alt-missing</code><small class="area">Page basics</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>Images with no alt attribute.</td></tr>
           <tr id="check-images.dimensions-missing"><td><code>images.dimensions-missing</code><small class="area">Page basics</small></td><td><span class="pill sev-low">low</span></td><td><span class="pill safe-yes">safe</span></td><td>Images with no width and height, which causes layout shift.</td></tr>
           <tr id="check-hreflang.invalid-code"><td><code>hreflang.invalid-code</code><small class="area">International</small></td><td><span class="pill sev-medium">medium</span></td><td><span class="pill safe-yes">safe</span></td><td>hreflang values that are not real codes, such as en-UK.</td></tr>
@@ -524,9 +542,10 @@ shipseo check https://your-site.com --no-deep      <span class="d"># local check
         <li><strong>One network boundary.</strong> Every request passes through a host allowlist: your site, your local build if you pass <code>--base</code>, and providers whose keys you set. Anything else is refused before it is sent and counted in the report. Internal addresses (localhost, private ranges, cloud metadata) are refused too, unless you named them yourself.</li>
         <li><strong>Polite by default.</strong> Pages that robots.txt disallows for ShipSEO are skipped and counted in the report. Use <code>--ignore-robots</code> on your own site to include them.</li>
         <li><strong>Keys stay local.</strong> Provider keys go only to that provider over HTTPS and are scrubbed from every report, log line and error.</li>
+        <li><strong>The desktop add-on keeps past checks on your computer</strong>, in a folder called <code>.shipseo</code> in your home folder. Delete it at any time.</li>
         <li><strong>One runtime dependency</strong> (cheerio). No headless browser, no background process.</li>
       </ul>
-      <p>One honest caveat: when you run the skills in an AI coding agent, the agent sends what it reads, crawl results included, to its model provider as part of your session. The CLI on its own sends nothing anywhere.</p>
+      <p>One honest caveat: when you use ShipSEO in an AI app or coding agent, the app sends what it reads, crawl results included, to its model provider as part of your session. The CLI on its own sends nothing anywhere.</p>
       <p>Only crawl sites you are allowed to crawl. To report a vulnerability, use <a href="https://github.com/nate-dawg-519/shipseo/security/advisories/new">private vulnerability reporting</a>; see <a href="https://github.com/nate-dawg-519/shipseo/blob/main/SECURITY.md">SECURITY.md</a>.</p>
     </section>
 
@@ -541,7 +560,7 @@ shipseo check https://your-site.com --no-deep      <span class="d"># local check
       <h3 id="ts-slow">The crawl is slow or the site rate-limits</h3>
       <p>Use <code>--delay 500</code> to fetch one page at a time, or lower <code>--concurrency</code>. Progress lines print even with <code>--quiet</code>; if nothing prints for a minute, stop the run.</p>
       <h3 id="ts-js">Lots of <code>html.thin-server-html</code> findings</h3>
-      <p>The site renders its content in the browser. Search engines see less than your visitors do. Server rendering or static generation fixes it; connecting Firecrawl in deep mode lets ShipSEO see the rendered page too.</p>
+      <p>At low severity the pages are just short: leave the ones that do their job, and add useful text to the ones people should find in search. At medium severity the site renders its content in the browser. Search engines see less than your visitors do. Server rendering or static generation fixes it; connecting Firecrawl in deep mode lets ShipSEO see the rendered page too.</p>
       <h3 id="ts-npx">npx cannot find shipseo</h3>
       <p>Run it straight from GitHub instead: <code>npx -y github:nate-dawg-519/shipseo check https://your-site.com</code>.</p>
       <p>Still stuck? <a href="https://github.com/nate-dawg-519/shipseo/issues/new/choose">Open an issue</a> with the command, the version (<code>shipseo --help</code> prints it) and the output.</p>
@@ -593,7 +612,7 @@ npm run dev -- check https://example.com</pre><button class="copy" data-copy="de
 
 <footer>
   <div class="in">
-    <span>ShipSEO, Apache 2.0 licence, v1.3.1. Made in Leeds.</span>
+    <span>ShipSEO, Apache 2.0 licence, v1.4.0. Made in Leeds.</span>
     <span class="right"><a href="https://github.com/nate-dawg-519/shipseo">Source</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CONTRIBUTING.md">Contributing</a><a href="../security/">Security</a><a href="../requests/">Requests</a><a href="https://ko-fi.com/shipseo" rel="noopener">Buy me a coffee</a></span>
   </div>
 </footer>

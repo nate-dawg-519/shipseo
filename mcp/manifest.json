@@ -1,0 +1,39 @@
+{
+  "manifest_version": "0.3",
+  "name": "shipseo",
+  "display_name": "ShipSEO",
+  "version": "0.0.0",
+  "description": "Check a website, see what stops people finding it, and check again after a fix.",
+  "long_description": "Ask Claude to check a website for problems that keep it out of Google and AI search answers. You get a short to-do list in plain English, steps for your website builder, and a second check that shows whether each fix worked.\n\nShipSEO runs on your computer and only reads public web pages. It cannot change a website, needs no account and sends nothing to its authors. The results go into your chat, so your AI provider sees them. Past checks are kept in a folder called .shipseo in your home folder, which you can delete at any time.",
+  "author": { "name": "Nath (nate-dawg-519)", "url": "https://github.com/nate-dawg-519" },
+  "homepage": "https://nate-dawg-519.github.io/shipseo/",
+  "support": "https://github.com/nate-dawg-519/shipseo/issues",
+  "license": "Apache-2.0",
+  "icon": "icon.png",
+  "keywords": ["seo", "website", "google", "ai search"],
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.mjs"],
+      "env": { "SHIPSEO_MCP_ALLOW_LOCAL": "${user_config.allow_local}" }
+    }
+  },
+  "tools": [
+    { "name": "check_website", "description": "Check a website and get a short to-do list, most important first" },
+    { "name": "get_check", "description": "Carry on waiting for a slow check, or open an earlier one" },
+    { "name": "get_fix_steps", "description": "Plain-English steps for one fix, for your website builder" },
+    { "name": "check_again", "description": "See what is fixed, still there or new" }
+  ],
+  "user_config": {
+    "allow_local": {
+      "type": "boolean",
+      "title": "Allow test sites on this computer or network",
+      "description": "Leave off unless you build websites and want to check one before it goes live.",
+      "default": false,
+      "required": false
+    }
+  },
+  "compatibility": { "platforms": ["darwin", "win32"], "runtimes": { "node": ">=22" } }
+}

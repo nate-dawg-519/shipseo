@@ -72,7 +72,14 @@
   // Why each finding matters, in reading order (src/causes.ts, shipped in fix-guides.json): what stops indexing first.
   var CAUSE_ORDER = { blocks: 0, signals: 1, appearance: 2, polish: 3 };
   var CAUSE_NAMES = { blocks: "Stops indexing", signals: "Mixed signals", appearance: "How you show up", polish: "Housekeeping" };
-  var causeOf = function (id) {
+  // Mirrors isVariant() in src/causes.ts: the same check can be a serious problem or a small one, and its findings say which.
+  var isVariant = function (fs) {
+    var v = guides && guides.causeVariants && guides.causeVariants[fs[0].id];
+    return !!v && fs.some(function (f) { return f.data && f.data[v.when] === true; });
+  };
+  var causeOf = function (fs) {
+    var id = fs[0].id;
+    if (isVariant(fs)) return guides.causeVariants[id].cause;
     if (guides && guides.causes && guides.causes[id]) return guides.causes[id];
     if (/^(canonical|hreflang|sitemap|http|links)\./.test(id)) return "signals";
     if (/^robots\./.test(id)) return "blocks";
@@ -85,7 +92,7 @@
     return Object.keys(byId)
       .map(function (id) { return byId[id]; })
       .sort(function (a, b) {
-        return CAUSE_ORDER[causeOf(a[0].id)] - CAUSE_ORDER[causeOf(b[0].id)] || ORDER[a[0].severity] - ORDER[b[0].severity] || b.length - a.length;
+        return CAUSE_ORDER[causeOf(a)] - CAUSE_ORDER[causeOf(b)] || ORDER[a[0].severity] - ORDER[b[0].severity] || b.length - a.length;
       });
   };
 
@@ -118,8 +125,11 @@
 
   // Mirrors plainFixes() and supportMessage() in src/plain.ts.
   var plainFix = function (fs, platform, report) {
+    var variant = isVariant(fs);
+    if (variant) fs = fs.slice().sort(function (a, b) { return Number(isVariant([b])) - Number(isVariant([a])); });
     var f = fs[0];
     var g = guides && guides.guides[f.id];
+    if (variant && g && g.variant) g = g.variant;
     var p = platform && platform !== "other" ? platform : null;
     var ps = p && g && g.platforms ? g.platforms[p] : null;
     var sev = fs.reduce(function (s, x) { return ORDER[x.severity] < ORDER[s] ? x.severity : s; }, f.severity);
@@ -145,7 +155,7 @@
     ((guides && guides.platforms) || []).forEach(function (x) { if (x.id === p && x.hosted) hosted = true; });
     var later = sev !== "critical" && sev !== "high" && (!!(g && g.later) || (hosted && sev === "low" && who !== "you"));
     return {
-      later: later,
+      later: later, cause: causeOf(fs),
       id: f.id, severity: sev, title: title, why: g ? g.why : "", who: who,
       steps: steps, help: (ps && ps.help) || helpUrl(p, g ? g.search : f.id), pages: pages, evidence: f.evidence, recipe: f.fix.recipe, message: message,
     };
@@ -191,7 +201,7 @@
       }
       sum.appendChild(el("span", "pill sev-" + x.severity, PRIORITY[x.severity]));
       sum.appendChild(el("span", "ftitle", x.title));
-      var cz = causeOf(x.id);
+      var cz = x.cause;
       sum.appendChild(el("span", "cause cause-" + cz, (guides && guides.causeLabels && guides.causeLabels[cz]) || CAUSE_NAMES[cz]));
       sum.appendChild(el("span", "where", x.pages.length > 1 ? plural(x.pages.length, "page") : short(x.pages[0], origin)));
       d.appendChild(sum);
@@ -242,7 +252,7 @@
   var todoText = function (report, platform) {
     var host = new URL(report.origin).hostname;
     var fixes = group(report.findings).map(function (fs) { return plainFix(fs, platform, report); })
-      .sort(function (a, b) { return CAUSE_ORDER[causeOf(a.id)] - CAUSE_ORDER[causeOf(b.id)] || ORDER[a.severity] - ORDER[b.severity] || b.pages.length - a.pages.length; });
+      .sort(function (a, b) { return CAUSE_ORDER[a.cause] - CAUSE_ORDER[b.cause] || ORDER[a.severity] - ORDER[b.severity] || b.pages.length - a.pages.length; });
     var L = ["SEO to-do list for " + host, "Checked with ShipSEO " + report.shipseo + " on " + report.checkedAt.slice(0, 10)];
     if (platform && platform !== "other") L.push("Steps for " + platformName(platform));
     L.push("");
@@ -257,7 +267,7 @@
       if (!g.length) return;
       L.push(WHO[who].toUpperCase(), "");
       g.forEach(function (f) {
-        L.push("[ ] " + f.title + " (" + PRIORITY[f.severity] + ", " + CAUSE_NAMES[causeOf(f.id)].toLowerCase() + (f.pages.length > 1 ? ", " + f.pages.length + " pages" : "") + ")");
+        L.push("[ ] " + f.title + " (" + PRIORITY[f.severity] + ", " + CAUSE_NAMES[f.cause].toLowerCase() + (f.pages.length > 1 ? ", " + f.pages.length + " pages" : "") + ")");
         if (f.why) L.push("    Why: " + f.why);
         f.steps.forEach(function (s, i) { L.push("    " + (i + 1) + ". " + s); });
         L.push("    Where: " + f.pages.slice(0, 10).join(", ") + (f.pages.length > 10 ? " and " + (f.pages.length - 10) + " more" : ""));
@@ -390,7 +400,7 @@
     });
     // One line that says what kind of problems these are, in the order to read them.
     var counts = { blocks: 0, signals: 0, appearance: 0, polish: 0 };
-    group(report.findings).forEach(function (fs) { counts[causeOf(fs[0].id)]++; });
+    group(report.findings).forEach(function (fs) { counts[causeOf(fs)]++; });
     var cl = $("rcauses");
     if (cl) {
       cl.textContent = "";

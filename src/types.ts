@@ -223,6 +223,12 @@ export interface CrawlResult {
   };
 }
 
+export interface CrawlProgress {
+  phase: "pages" | "links";
+  done: number;
+  total: number;
+}
+
 export interface CrawlOptions {
   url: string;
   max?: number;
@@ -237,6 +243,12 @@ export interface CrawlOptions {
   log?: (msg: string) => void;
   /** One line per phase. Shown even in quiet mode so a slow run is diagnosable. */
   progress?: (msg: string) => void;
+  /** Counts for a progress display: called as each page or linked URL finishes. The page total grows as links are found. */
+  onProgress?: (p: CrawlProgress) => void;
+  /** Also probe AI user agents and the http/www addresses when re-checking a list of urls, so those findings can be compared */
+  siteProbes?: boolean;
+  /** Stops the crawl. Requests in flight are dropped and crawl() throws CrawlAbortedError; no result is produced. */
+  signal?: AbortSignal;
   /** Network allowlist. Defaults to the target site only. Connectors add their provider hosts. */
   policy?: import("./network.js").NetworkPolicy;
   /** Deep mode: run connected providers after the crawl. Default true when any are connected. */

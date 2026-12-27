@@ -40,6 +40,7 @@ There are two ways in, depending on how you edit your site.
 | You edit your site... | Use | What you get |
 |---|---|---|
 | **In a website builder or dashboard** (Wix, Squarespace, WordPress, Shopify, Webflow, GoDaddy): small businesses, tradespeople, charities, individuals | **[The web checker](https://nate-dawg-519.github.io/shipseo/check/)**. Paste your address; nothing to install | A to-do list in plain English, most important first, with steps for your builder. Where only your platform or web designer can fix something, a message ready to copy and send. Copy it or download it as text. |
+| **Either way, and you use the Claude desktop app** | **[The ShipSEO add-on](#install)**. Ask "check my website" in a chat | The same to-do list and steps in conversation, and a second check that says whether your change worked |
 | **In code, in a Git repository** (Next.js, Astro, Hugo, Eleventy, Jekyll, plain HTML and so on): developers and agencies | **`/shipseo` in Claude Code, Cursor or Codex**, or the `shipseo` CLI | The fixes made in your source, proved by a re-crawl of the build, and opened as one pull request. A GitHub Action keeps them fixed. |
 
 The checks are the same 64 either way. Developers can get the plain list too: `shipseo check` writes `fixes.md` next to the report.
@@ -148,7 +149,20 @@ npx shipseo init https://your-site.com --fail-on high
 
 ## Install
 
-Pick your setup. Every route needs **Node.js 22 or later** and nothing else.
+Pick your setup. Every route except the Claude desktop app needs **Node.js 22 or later** and nothing else.
+
+<details>
+<summary><b>Claude desktop app</b> (no code, no Node)</summary>
+
+<br>
+
+1. Download [`shipseo.mcpb`](https://github.com/nate-dawg-519/shipseo/releases/latest/download/shipseo.mcpb).
+2. Open the file and press **Install**. If nothing opens, go to the extensions page in the Claude app's settings, then Advanced settings, **Install Extension**, and choose the file.
+3. Start a new chat and ask: *Check example.co.uk with ShipSEO and tell me what matters most.*
+
+After you change something, ask *did it work?* and ShipSEO reads the same pages again. It cannot change your website. Needs the desktop app on a Mac or Windows computer; it does not work in Claude on the web or a phone.
+
+</details>
 
 <details open>
 <summary><b>Claude Code</b></summary>
@@ -193,6 +207,21 @@ npx skills add nate-dawg-519/shipseo
 ```
 
 **Run:** in your site's repository, ask Codex to *run shipseo on https://your-site.com*.
+
+</details>
+
+<details>
+<summary><b>Another AI app that runs local MCP servers</b></summary>
+
+<br>
+
+Add this to the app's MCP settings:
+
+```json
+{ "mcpServers": { "shipseo": { "command": "npx", "args": ["-y", "shipseo", "mcp"] } } }
+```
+
+It gives the app four read-only tools: check a website, open a check, get the steps for one fix, and check again.
 
 </details>
 
@@ -372,7 +401,7 @@ ShipSEO deliberately does one job. For keyword research, content strategy or loc
 
 ShipSEO only ever contacts the site you point it at, plus your local build if you pass `--base`. There is no telemetry, no analytics and no account, and nothing is sent to the authors. Every request goes through a host allowlist, so anything off-site is refused before it is sent and counted in the report, and so is any internal address you did not name yourself. Pages robots.txt disallows are skipped unless you pass `--ignore-robots`. Provider keys, if you add any, go to that provider alone and are scrubbed from every report, log and error.
 
-One honest caveat: when you run the skills inside an AI coding agent, the agent sends what it reads, crawl results included, to its model provider as part of your session. The CLI on its own sends nothing anywhere. Details are in [SECURITY.md](SECURITY.md), and the evidence for every security claim is on the [security page](https://nate-dawg-519.github.io/shipseo/security/).
+One honest caveat: when you use ShipSEO inside an AI app or coding agent, the app sends what it reads, crawl results included, to its model provider as part of your session. The CLI on its own sends nothing anywhere. Details are in [SECURITY.md](SECURITY.md), and the evidence for every security claim is on the [security page](https://nate-dawg-519.github.io/shipseo/security/).
 
 ## FAQ
 

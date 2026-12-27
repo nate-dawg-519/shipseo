@@ -107,7 +107,7 @@ The checks up to 1.1. The [guide](https://nate-dawg-519.github.io/shipseo/guide/
 | `robots.noindex-conflict` | high in sitemap, else medium; high for robots.txt Noindex lines | Robots meta, googlebot meta and X-Robots-Tag disagree (one says index, another noindex), or robots.txt carries Noindex lines Google ignores | no |
 | `robots.blocked-in-sitemap` | critical | Sitemap URLs disallowed by robots.txt, one finding per Disallow rule | no |
 | `robots.no-sitemap-directive` | low | robots.txt has no `Sitemap:` line | yes |
-| `sitemap.missing` | high | No sitemap at robots.txt location or /sitemap.xml | yes |
+| `sitemap.missing` | high | No sitemap at robots.txt location, /sitemap.xml, /sitemap_index.xml or /wp-sitemap.xml | yes |
 | `sitemap.invalid` | high | Sitemap is not parseable XML | yes |
 | `sitemap.orphan` | low | Crawled URL not in sitemap | yes |
 | `links.broken-internal` | high | Internal link returns 4xx or 5xx | yes |
@@ -126,7 +126,7 @@ The checks up to 1.1. The [guide](https://nate-dawg-519.github.io/shipseo/guide/
 | `sitemap.no-lastmod` | low | Valid sitemap with no lastmod on any entry | yes |
 | `links.redirected-internal` | low | Internal link goes through a redirect | yes |
 | `og.image-unreachable` | medium | og:image URL is not 200 | yes |
-| `ai.bots-blocked-at-edge` | medium | Home page 200 to a browser UA, not to GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot or Claude-SearchBot | no |
+| `ai.bots-blocked-at-edge` | medium | Home page 200 to a browser UA, not to GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot or Claude-SearchBot (a 429 that also hits ShipSEO itself is a rate limit, not a block) | no |
 | `ai.llms-txt-thin` | low | llms.txt exists but has no H1 or no links | yes |
 | `images.dimensions-missing` | low | Images without width and height or aspect-ratio | yes |
 | `hreflang.invalid-code` | medium | hreflang value is not a valid language or language-region code (en-UK, uk) | yes |

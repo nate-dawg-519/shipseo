@@ -47,7 +47,6 @@ const BY_ID: Record<string, Cause> = {
   "sitemap.invalid": "blocks",
   "sitemap.curly-quotes": "blocks",
   "links.broken-internal": "blocks",
-  "html.thin-server-html": "blocks",
   "ai.bots-blocked": "blocks",
   "ai.bots-blocked-at-edge": "blocks",
   "ai.pages-blocked-for-ai": "blocks",
@@ -78,6 +77,7 @@ const BY_ID: Record<string, Cause> = {
   "ai.snippet-blocked": "appearance",
   "ai.training-bots-blocked": "appearance",
   // Housekeeping
+  "html.thin-server-html": "polish",
   "images.dimensions-missing": "polish",
   "h1.multiple": "polish",
   "title.length": "polish",
@@ -99,15 +99,30 @@ const BY_PREFIX: [string, Cause][] = [
   ["images.", "polish"],
 ];
 
-/** The cause group for a check id. New checks fall back by prefix, then to "appearance". */
-export function causeOf(id: string): Cause {
+/**
+ * One check, two problems: a page that is empty until scripts run stops indexing; a page that is only short does not.
+ * When any finding carries the named flag in its data, the check takes this cause (and its guide's variant in plain.ts).
+ */
+export const CAUSE_VARIANTS: Record<string, { when: string; cause: Cause }> = {
+  "html.thin-server-html": { when: "clientRendered", cause: "blocks" },
+};
+
+/** Whether these findings of one check are the more serious variant of it. */
+export function isVariant(id: string, findings: Pick<Finding, "data">[]): boolean {
+  const v = CAUSE_VARIANTS[id];
+  return !!v && findings.some((f) => f.data?.[v.when] === true);
+}
+
+/** The cause group for a check id, given its findings when there are any. New checks fall back by prefix, then to "appearance". */
+export function causeOf(id: string, findings: Pick<Finding, "data">[] = []): Cause {
+  if (isVariant(id, findings)) return CAUSE_VARIANTS[id].cause;
   return BY_ID[id] ?? BY_PREFIX.find(([p]) => id.startsWith(p))?.[1] ?? "appearance";
 }
 
 /** Count distinct checks per cause. */
 export function causeCounts(findings: Finding[]): Record<Cause, number> {
   const ids: Record<Cause, Set<string>> = { blocks: new Set(), signals: new Set(), appearance: new Set(), polish: new Set() };
-  for (const f of findings) ids[causeOf(f.id)].add(f.id);
+  for (const f of findings) ids[causeOf(f.id, findings.filter((x) => x.id === f.id))].add(f.id);
   return { blocks: ids.blocks.size, signals: ids.signals.size, appearance: ids.appearance.size, polish: ids.polish.size };
 }
 

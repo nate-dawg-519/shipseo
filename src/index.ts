@@ -5,7 +5,7 @@ import { NetworkPolicy } from "./network.js";
 import { connectedDeepProviders, runDeep } from "./providers/index.js";
 import type { CrawlOptions, CrawlResult } from "./types.js";
 
-export { crawl, swapOrigin, OriginUnreachableError, RobotsOptOutError, AI_PROBE_AGENTS } from "./crawler.js";
+export { crawl, swapOrigin, OriginUnreachableError, RobotsOptOutError, CrawlAbortedError, AI_PROBE_AGENTS } from "./crawler.js";
 export { allChecks, runChecks } from "./checks/index.js";
 export { renderReport, summarise, scopeOf } from "./report.js";
 export { diff, renderDiff, liveCheckRow, appendLiveLog, LIVE_LOG_HEADER, findingKey, normaliseKey } from "./diff.js";
@@ -30,6 +30,7 @@ export { plainFixes, plainGuide, plainGuideIds, renderPlainFixes, supportMessage
 export type { PlainFix, PlainGuide, PlatformSteps, Who } from "./plain.js";
 export { PLATFORMS, detectPlatform, detectSeoPlugin, sitePlatform, platformLabel, isPlatform } from "./platform.js";
 export type { Platform } from "./platform.js";
+export { InputError, normaliseTarget } from "./target.js";
 export * from "./types.js";
 
 import { VERSION } from "./version.js";

@@ -104,10 +104,10 @@ export const htmlChecks: Check[] = [
               kind: "content",
               recipe: csr
                 ? "Render the main content on the server (SSR or static export) so crawlers and AI agents see it without running JavaScript."
-                : "Fine for a utility or reference page. If it is meant to rank, add substance; if not, consider noindex.",
+                : "Leave it if the page does its job as it is (contact, menu, list of links, privacy). If people should find it in search, add useful text. If the text is on the page but added by scripts, put it in the server HTML. Being short is not a reason to noindex a page.",
               safe: false,
             },
-            `Re-crawl: at least ${THIN_WORDS} words in server HTML, or page is noindexed`,
+            `Re-crawl: at least ${THIN_WORDS} words in server HTML`,
             { wordCount: p.wordCount, htmlBytes: p.htmlBytes, threshold: THIN_WORDS, clientRendered: csr },
           );
         });

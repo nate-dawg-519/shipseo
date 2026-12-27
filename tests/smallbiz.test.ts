@@ -161,7 +161,7 @@ describe("one dead page, one finding", () => {
       expect(dead.map((f) => new URL(f.url).pathname).sort()).toEqual(["/old-offer/", "/project/loft-conversions/", "/project/roofing/"]);
       const roofing = dead.find((f) => f.url.endsWith("/project/roofing/"));
       expect(roofing?.data?.linkedFromTotal).toBe(3);
-      expect(roofing?.evidence).toContain("3 crawled pages link to it");
+      expect(roofing?.evidence).toContain("3 crawled pages link to it, e.g. http");
 
       // The same dead page also answering at the other scheme (a site serving both http and https) is still one finding.
       const ctx = structuredClone(r.context);
@@ -171,7 +171,7 @@ describe("one dead page, one finding", () => {
       const folded = notFound.filter((f) => f.url.includes("/project/roofing/"));
       expect(folded).toHaveLength(1);
       expect(folded[0].data?.variants).toHaveLength(2);
-      expect(folded[0].evidence).toContain("also answers at https://");
+      expect(folded[0].evidence).toMatch(/\(https:\/\/\S+ fails too\)/);
     } finally {
       await s.close();
     }
@@ -235,6 +235,25 @@ describe("small business checks", () => {
     const r = await run({ footer: "<footer><p>Made with care.</p></footer>" });
     for (const id of ["local.phone-not-tappable", "local.contact-details-missing"]) expect(ids(r)).not.toContain(id);
     expect(r.findings.find((f) => f.id === "schema.home-missing-org")?.severity).toBe("low");
+  });
+
+  it("does not call a guide site a local business for quoting other companies' numbers", async () => {
+    const guide = (path: string, extra: string) => ({ body: page({ title: `How to cancel ${path} | Guide`, links: ["/"] }).replace("</body>", `${extra}</body>`) });
+    const extraPages: Site = {
+      "/cancel/beer/": guide("beer", "<p>Call them on 0131 496 0001, Mon to Fri 9am to 5pm.</p>"),
+      "/cancel/wine/": guide("wine", "<p>Call them on 0131 496 0002 or write to EH1 1AA.</p>"),
+    };
+    const quoting = await run({ footer: "<footer><p>Made with care.</p></footer>", extraPages });
+    for (const id of ["local.phone-not-tappable", "local.contact-details-missing"]) expect(ids(quoting)).not.toContain(id);
+    expect(quoting.findings.find((f) => f.id === "schema.home-missing-org")?.severity).toBe("low");
+    // The same pages on a site with a number of its own: only its own number is used.
+    const own = await run({ extraPages });
+    expect(own.findings.find((f) => f.id === "local.phone-not-tappable")?.data?.phones).toEqual(["0191 496 0000"]);
+  });
+
+  it("finds a business number that is only on the contact page", async () => {
+    const extraPages: Site = { "/contact-us/": { body: page({ title: "Contact us for a quote | Smith Roofing", links: ["/"] }).replace("</body>", "<p>Call 0191 496 0000</p></body>") } };
+    expect(ids(await run({ footer: "", extraPages }))).toContain("local.phone-not-tappable");
   });
 
   it("leads with a site hidden from Google, in the report, the to-do list and the web checker", async () => {

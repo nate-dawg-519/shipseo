@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0
+
+ShipSEO in the Claude desktop app, and fewer wrong answers for small sites.
+
+- **Ask Claude to check your website.** ShipSEO now installs in the Claude desktop app on Mac and Windows: download `shipseo.mcpb` from this release and open it. Then ask "Check example.co.uk with ShipSEO and tell me what matters most". You get a short to-do list, steps for your website builder, and, once you have made a change, a second check that says what is fixed and what is not. It runs on your computer, only reads public pages and cannot change a website. Tested in the Claude app on a Mac; not yet tested on Windows.
+- **Other AI apps.** `shipseo mcp` runs the same four tools (`check_website`, `get_check`, `get_fix_steps`, `check_again`) for any app that can start a local MCP server. The MCP library is bundled, so ShipSEO still installs one dependency.
+- **A site that quotes other companies' phone numbers is no longer called a local business.** A phone number or postcode now counts as the site's own only when it is on the home page, on a contact-type page or on at least half the pages. This affects `local.phone-not-tappable`, `local.contact-details-missing` and the severity of `schema.home-missing-org`.
+- **Short pages are no longer described as empty ones.** `html.thin-server-html` fires both for pages that are blank until scripts run and for pages that are just short, but the plain-English list told everyone the first. Short pages now get their own wording under "Can wait": leave a contact page, menu or list of links alone, add useful text if people should find the page in search, and do not hide a page from Google for being short. Pages that depend on scripts keep the old advice, and only those count as "stops indexing". The check id, severity and threshold are unchanged.
+- **Dead pages: fix the link first.** The steps for `http.not-200` went straight to setting up a redirect. They now start with restoring the page or correcting the link, menu and footer first. The evidence names a page that links to it, and no longer says a dead page "also answers at" its other address when that address is dead too.
+- **A rate limit is no longer reported as blocking AI assistants.** When the server answers an AI crawler with 429, ShipSEO asks again as itself. If that is refused too, the server is limiting everyone, and `ai.bots-blocked-at-edge` stays quiet. A 429 that only AI crawlers get is still reported, as a limit that can come and go, and `shipseo diff` no longer calls it fixed after one clean pass.
+- **WordPress's own sitemap is found.** ShipSEO now also looks for `/wp-sitemap.xml`, so a WordPress site without an SEO plugin is not told it has no sitemap.
+- **Missing contact details are described as just that.** `local.contact-details-missing` said customers could not find your opening hours or how to reach you, even when only a map link was missing.
+
 ## 1.3.1
 
 - The GitHub Action is now named **ShipSEO Check**, so it can be listed on GitHub Marketplace (another GitHub account already uses the name ShipSEO). Nothing else changes: workflows keep using `nate-dawg-519/shipseo@v1` with the same inputs.

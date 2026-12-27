@@ -1,3 +1,4 @@
+import { AI_PROBE_AGENTS } from "./crawler.js";
 import { describeBuild, elementFor, sameBuild } from "./build.js";
 import type { CrawlResult, Finding } from "./types.js";
 
@@ -78,7 +79,8 @@ export function diff(before: CrawlResult, after: CrawlResult, attempted: string[
   // their absence says nothing, so they are never counted as fixed.
   const probeNotRun = (f: Finding) =>
     (f.id === "http.origin-redirect" && !(after.context.originVariants?.length)) ||
-    (f.id === "ai.bots-blocked-at-edge" && after.context.uaProbe?.default === undefined);
+    // A 429 comes and goes, so getting through once does not show that the limit was lifted.
+    (f.id === "ai.bots-blocked-at-edge" && (/\b429 to /.test(f.evidence) || ["default", ...Object.keys(AI_PROBE_AGENTS)].some((n) => after.context.uaProbe?.[n] === undefined)));
   // A page that is not 200 in the after-crawl cannot show its on-page findings, so a missing page is not a fixed page.
   const afterStatus = new Map<string, number>();
   for (const p of after.context.pages) {

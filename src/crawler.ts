@@ -40,6 +40,14 @@ export class OriginUnreachableError extends Error {
   }
 }
 
+/** The caller stopped the crawl through CrawlOptions.signal. */
+export class CrawlAbortedError extends Error {
+  constructor(public readonly url: string) {
+    super(`The check of ${url} was stopped. No report written.`);
+    this.name = "CrawlAbortedError";
+  }
+}
+
 interface FetchResult {
   finalUrl: string;
   status: number;
@@ -158,6 +166,7 @@ async function fetchFollowing(f: FetchImpl, url: string, ua: string, timeoutMs: 
       };
     } catch (e) {
       clearTimeout(timer);
+      if (e instanceof CrawlAbortedError) throw e;
       if (e instanceof PrivateAddressError) {
         return { finalUrl: current, status: 0, chain, headers: null, body: "", ms: Date.now() - started, error: `refused: ${new URL(current).hostname} resolves to an internal address (${e.address})` };
       }
@@ -282,6 +291,8 @@ async function loadSitemap(
   const candidates = [
     ...robots.sitemaps,
     ...["/", ...prefixes].flatMap((dir) => [new URL(`${dir}sitemap.xml`, origin).toString(), new URL(`${dir}sitemap_index.xml`, origin).toString()]),
+    // WordPress makes this one itself when no SEO plugin does.
+    new URL("/wp-sitemap.xml", origin).toString(),
   ];
   const tried: string[] = [];
   const statuses: Record<string, number> = {};
@@ -390,7 +401,11 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const delayMs = opts.delayMs ?? 0;
   const deadline = opts.timeLimitMs ? Date.now() + opts.timeLimitMs : Infinity;
   let timeLimitHit: string | undefined;
+  const stopIfAborted = () => {
+    if (opts.signal?.aborted) throw new CrawlAbortedError(opts.url);
+  };
   const outOfTime = () => {
+    stopIfAborted();
     if (Date.now() < deadline) return false;
     timeLimitHit ??= `stopped at the ${Math.round((opts.timeLimitMs ?? 0) / 1000)}s time limit`;
     return true;
@@ -408,7 +423,15 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const policy = opts.policy ?? new NetworkPolicy();
   policy.trust(origin);
   policy.trust(fetchOrigin);
-  const f = guardedFetch(policy);
+  const guarded = guardedFetch(policy);
+  const { signal } = opts;
+  const f: FetchImpl = !signal
+    ? guarded
+    : (input, init) => {
+        // Thrown before the request, so nothing more is sent once the caller has stopped the crawl.
+        stopIfAborted();
+        return guarded(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal });
+      };
 
   progress(`crawling ${origin}${fetchOrigin !== origin ? ` via ${fetchOrigin}` : ""}`);
 
@@ -421,6 +444,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
 
   // Reachability next. A dead origin must fail loudly, not produce a clean-looking report.
   const probe = await fetchFollowing(f, toFetch(start.toString()), ua, timeoutMs, false);
+  stopIfAborted();
   if (probe.status === 0) {
     throw new OriginUnreachableError(
       toFetch(start.toString()),
@@ -587,10 +611,12 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
         if (seenPages.has(key) && page.redirectChain.length) {
           // A redirect landed on a page we already have. Keep the redirect record for the chain check.
           pages.push({ ...page, internalLinks: [] });
+          opts.onProgress?.({ phase: "pages", done: pages.length, total: Math.min(max, queued.size) });
           return;
         }
         seenPages.add(key);
         pages.push(page);
+        opts.onProgress?.({ phase: "pages", done: pages.length, total: Math.min(max, queued.size) });
         log(`${page.status} ${page.url} (${page.fetchMs}ms)`);
         if (discoveryMode) {
           // The contact or visit page holds what a local customer needs (phone, hours, map), and checks that say
@@ -638,6 +664,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
       if (res.chain.length) linkFinal[url] = toIdentity(res.finalUrl);
       if (res.error?.startsWith("redirects off-site")) offsiteRedirects++;
       checked++;
+      opts.onProgress?.({ phase: "links", done: checked, total: targetList.length });
       if (checked % 100 === 0) progress(`  ${checked}/${targetList.length} linked urls checked`);
       // Circuit breaker: if the target host stops answering, do not spend hours on timeouts.
       if (res.status === 0 && /timeout|ECONNREFUSED|ENOTFOUND|EHOSTUNREACH/.test(res.error ?? "")) {
@@ -654,11 +681,17 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   // Probes that only make sense against the live site, not a local build.
   const uaProbe: Record<string, number> = {};
   const variants: OriginVariant[] = [];
-  if (discoveryMode && fetchOrigin === origin && !outOfTime()) {
+  if ((discoveryMode || opts.siteProbes) && fetchOrigin === origin && !outOfTime()) {
     uaProbe.default = probe.status;
     progress("probing AI user agents and origin variants");
     for (const [name, agent] of Object.entries(AI_PROBE_AGENTS)) {
       const r = await fetchFollowing(f, start.toString(), agent, timeoutMs, false);
+      // 429 can be a bot rule or simply our own requests arriving too fast. Ask again as ourselves: if that is
+      // refused too, the server is rate limiting everyone, so this agent was not tested rather than blocked.
+      if (r.status === 429 && (await fetchFollowing(f, start.toString(), ua, timeoutMs, false)).status === 429) {
+        progress(`the server is rate limiting requests, so ${name} could not be tested`);
+        continue;
+      }
       uaProbe[name] = r.status;
       if (delayMs) await sleep(delayMs);
     }
@@ -668,6 +701,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     }
   }
 
+  stopIfAborted();
   const crawlMeta: CrawlMeta = {
     mode: discoveryMode ? "discover" : "recheck",
     max,

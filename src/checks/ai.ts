@@ -94,7 +94,11 @@ export const aiChecks: Check[] = [
           "ai.bots-blocked-at-edge",
           "medium",
           ctx.origin + "/",
-          `Home page returns 200 to a browser but ${blocked.map((b) => `${b.status || "no response"} to ${b.name}`).join(", ")}. robots.txt is not the whole story: a CDN or WAF rule is blocking AI crawlers.`,
+          `Home page returns 200 to a browser but ${blocked.map((b) => `${b.status || "no response"} to ${b.name}`).join(", ")}. ${
+            blocked.some((b) => b.status === 429)
+              ? "429 means too many requests: the server limits AI crawlers more tightly than browsers, so this can come and go."
+              : "robots.txt is not the whole story: a CDN or WAF rule is blocking AI crawlers."
+          }`,
           {
             kind: "robots",
             recipe:

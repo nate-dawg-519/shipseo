@@ -14,7 +14,9 @@ Nothing leaves your machine except requests to the site you are checking.
 
 **The web checker is different.** The paste-a-URL page at [nate-dawg-519.github.io/shipseo/check/](https://nate-dawg-519.github.io/shipseo/check/) runs on a server: that server sees the URL you paste and crawls it, and Cloudflare Turnstile checks you are a person. Reports are cached for 15 minutes so a repeat check is instant. Logs hold counts and timings only, never the URL or your IP, and visitors are counted for rate limits by a salted hash. Site owners can opt out through robots.txt (see the page).
 
-What is outside ShipSEO's control: when you run it through an AI coding agent (Claude Code, Cursor, Codex), the agent reads the crawl results and sends them to its model provider as part of the session, like any other file it reads. The CLI on its own sends nothing anywhere.
+**The Claude desktop add-on and `shipseo mcp`** run on your computer. They have no tool that writes to a website, and they refuse addresses on your computer or private network unless you turn on "Allow test sites" (`SHIPSEO_MCP_ALLOW_LOCAL=true`). Text taken from a checked site is shortened, cleaned and labelled as untrusted before the AI app sees it, which lowers the risk of a page giving the AI instructions but cannot remove it. Past checks (addresses, page titles and findings, not page content) are kept in `.shipseo/checks` in your home folder. Delete that folder at any time.
+
+What is outside ShipSEO's control: when you run it through an AI app or coding agent (Claude, Claude Code, Cursor, Codex), the agent reads the crawl results and sends them to its model provider as part of the session, like any other file it reads. The CLI on its own sends nothing anywhere.
 
 ## Reporting a vulnerability
 

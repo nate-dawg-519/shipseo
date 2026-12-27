@@ -24,7 +24,14 @@ const typesOn = (p: PageData): string[] => {
   return out;
 };
 
-/** Why the site looks like a local business, or null. A UK phone number or postcode on the page, or LocalBusiness markup. */
+/** Pages where a business puts its own details: /contact, /about-us, /find-us, /pages/visit, /book-online and so on. */
+const OWN_DETAILS_PAGE = /\/(?:contact|about|find|visit|location|branch|book|quote|get-in-touch|opening|hours)[a-z-]*(?:\.[a-z]+)?\/?$/i;
+
+/**
+ * Why the site looks like a local business, or null: a phone number or UK postcode that is its own, or LocalBusiness
+ * markup. "Its own" means shown on the home page, on a contact-type page, or on at least half the pages (a footer).
+ * A guide that quotes another company's number deep in an article is not a local business.
+ */
 export function localSignals(ctx: SiteContext): { phones: string[]; postcodes: string[]; hours: boolean; tel: boolean; mapsLink: boolean; schema: boolean } | null {
   const pages = htmlPages(ctx);
   const phones = new Set<string>();
@@ -33,9 +40,14 @@ export function localSignals(ctx: SiteContext): { phones: string[]; postcodes: s
   let tel = false;
   let mapsLink = false;
   let schema = false;
+  const home = homeOf(ctx);
+  const onPages = new Map<string, number>();
+  for (const p of pages) for (const x of [...(p.local?.phones ?? []), ...(p.local?.postcodes ?? [])]) onPages.set(x, (onPages.get(x) ?? 0) + 1);
   for (const p of pages) {
-    p.local?.phones.forEach((x) => phones.add(x));
-    p.local?.postcodes.forEach((x) => postcodes.add(x));
+    const own = p === home || OWN_DETAILS_PAGE.test(new URL(p.url).pathname);
+    const isOwn = (x: string) => own || (onPages.get(x)! >= 2 && onPages.get(x)! * 2 >= pages.length);
+    p.local?.phones.filter(isOwn).forEach((x) => phones.add(x));
+    p.local?.postcodes.filter(isOwn).forEach((x) => postcodes.add(x));
     hours ||= !!p.local?.hours;
     tel ||= !!p.local?.tel;
     mapsLink ||= !!p.local?.mapsLink;
@@ -191,9 +203,9 @@ export const localChecks: Check[] = [
     run(ctx) {
       const sig = localSignals(ctx);
       if (!sig?.phones.length || sig.tel) return [];
-      const page = htmlPages(ctx).find((p) => p.local?.phones.length) ?? homeOf(ctx);
-      if (!page) return [];
       const n = sig.phones[0];
+      const page = htmlPages(ctx).find((p) => p.local?.phones.includes(n)) ?? homeOf(ctx);
+      if (!page) return [];
       return [
         pageFinding(
           page,

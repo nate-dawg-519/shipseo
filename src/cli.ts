@@ -30,6 +30,7 @@ Behind those:
   shipseo diff <before> <after>      Compare two checks, print a Markdown table for the PR body
   shipseo trend [url]                Every recorded check, oldest first: findings, Core Web Vitals, search clicks
   shipseo checks                     List every check id
+  shipseo mcp                        Run as a tool for an AI app (MCP over stdio). The app starts this, not you
 
 Options:
   --out <dir>        Output directory (default: shipseo)
@@ -210,6 +211,12 @@ The action keeps its baseline in shipseo/before.json in the repo, so the first r
   if (cmd === "connect") {
     const { renderConnect } = await import("./connect.js");
     process.stdout.write(renderConnect());
+    return;
+  }
+
+  if (cmd === "mcp") {
+    // Bundled separately (scripts/build-mcp.mjs), so the MCP library never becomes a dependency of the CLI.
+    await import(new URL("./mcp.js", import.meta.url).href);
     return;
   }
 

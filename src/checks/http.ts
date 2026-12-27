@@ -78,8 +78,8 @@ export const httpChecks: Check[] = [
         const variants = [...new Set([...g.map((p) => p.requestedUrl), ...(deadLinks.get(k) ?? [])])];
         const from = [...(linkers.get(k) ?? [])];
         const where = inSitemap ? "in the sitemap" : "linked internally";
-        const also = variants.length > 1 ? ` (also answers at ${variants.filter((v) => v !== main.requestedUrl).join(", ")})` : "";
-        const linked = from.length ? `; ${from.length} crawled page${from.length > 1 ? "s link" : " links"} to it` : "";
+        const also = variants.length > 1 ? ` (${variants.filter((v) => v !== main.requestedUrl).join(", ")} fails too)` : "";
+        const linked = from.length ? `; ${from.length} crawled page${from.length > 1 ? "s link" : " links"} to it, e.g. ${from[0]}` : "";
         out.push(
           finding(
             "http.not-200",
@@ -90,7 +90,7 @@ export const httpChecks: Check[] = [
               kind: inSitemap ? "sitemap" : "links",
               recipe: inSitemap
                 ? "Either restore the page or remove it from the sitemap. If it moved, add a 301 to the new URL and update the sitemap."
-                : "Fix or remove the internal links pointing here (data.linkedFrom). If the page moved, add a 301.",
+                : "Fix or remove the internal links pointing here, starting with shared menus and footers. If the page moved, also add a 301 from the old address.",
               safe: false,
             },
             "Re-crawl: URL returns 200, or is absent from the sitemap and no internal link points to it",

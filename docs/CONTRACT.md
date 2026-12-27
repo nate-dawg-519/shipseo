@@ -46,7 +46,9 @@ The key that `diff` and `attempted.json` use is `"<id> <url>"` with the trailing
 
 ## CLI
 
-Commands: `check` (alias `crawl`), `recheck`, `diff`, `trend`, `checks`, `connect`, `watch`, `init`, and the no-argument front door.
+Commands: `check` (alias `crawl`), `recheck`, `diff`, `trend`, `checks`, `connect`, `watch`, `init`, `mcp`, and the no-argument front door.
+
+`mcp` speaks the Model Context Protocol on stdin and stdout. Its tool names (`check_website`, `get_check`, `get_fix_steps`, `check_again`) are stable. The text they return is written for an AI to read and may change in any version, so do not parse it.
 
 `.shipseo.json` in the working directory supplies defaults for `url`, `out`, `max`, `concurrency`, `delay`, `profile`, `budget`, `failOn`, `gsc`, `ignoreRobots` and `allowPrivate`. Flags win over the file. Keys may be added in a minor version, never renamed or removed.
 

@@ -1,3 +1,4 @@
+import { AI_PROBE_AGENTS } from "./crawler.js";
 import { allChecks } from "./checks/index.js";
 import { indexablePages } from "./checks/helpers.js";
 import type { BrokenLink } from "./checks/links.js";
@@ -340,7 +341,7 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
   const aiRobots = ctx.robots.found
     ? `search agents ${findings.some((f) => f.id === "ai.bots-blocked") ? "blocked" : findings.some((f) => f.id === "ai.pages-blocked-for-ai") ? "partly blocked" : "allowed"} in robots.txt, training crawlers ${findings.some((f) => f.id === "ai.training-bots-blocked") ? "blocked" : "allowed"}`
     : "no robots.txt";
-  const aiEdge = ctx.uaProbe.default === undefined ? "" : findings.some((f) => f.id === "ai.bots-blocked-at-edge") ? ", blocked at the edge" : ", allowed at the edge";
+  const aiEdge = ctx.uaProbe.default === undefined ? "" : findings.some((f) => f.id === "ai.bots-blocked-at-edge") ? ", blocked at the edge" : Object.keys(AI_PROBE_AGENTS).some((n) => ctx.uaProbe[n] === undefined) ? ", not fully tested at the edge (the server was rate limiting)" : ", allowed at the edge";
   L.push("## Site");
   L.push("");
   // Without a home page answer, the framework most pages agree on, not the first page that matched anything.
@@ -396,7 +397,7 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
     sev: fs[0].severity,
     safe: fs[0].fix.safe,
     scope: scopeOf(fs, ctx.pages),
-    cause: causeOf(id) as Cause,
+    cause: causeOf(id, fs) as Cause,
     impact: impactOf(fs, ctx, gsc),
   }));
   // Cause first (what stops indexing, then mixed signals, then appearance, then housekeeping), then severity, then the
