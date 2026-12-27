@@ -39,7 +39,7 @@ jobs:
       matrix:
         include:
           - { name: WordPress alone, plugins: "", seo: "" }
-          - { name: Oldest WordPress and PHP, plugins: "", seo: "", image: 6.3-php7.4-apache }
+          - { name: Oldest WordPress supported, plugins: "", seo: "", image: 6.3-php8.0-apache }
           - { name: WooCommerce, plugins: woocommerce, seo: "" }
           - { name: Yoast SEO, plugins: wordpress-seo, seo: Yoast SEO }
           - { name: Yoast SEO and WooCommerce, plugins: wordpress-seo woocommerce, seo: Yoast SEO }

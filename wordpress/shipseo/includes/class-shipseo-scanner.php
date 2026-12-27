@@ -147,7 +147,14 @@ class ShipSEO_Scanner {
 		 * @param int $max Default 200.
 		 */
 		$max   = max( 1, (int) apply_filters( 'shipseo_max_pages', self::MAX_PAGES ) );
-		$types = array_values( array_diff( get_post_types( array( 'public' => true ) ), array( 'attachment' ) ) );
+		// Page builders keep their templates as "public" posts that are left out of search. Those are parts, not pages.
+		$types = get_post_types(
+			array(
+				'public'              => true,
+				'exclude_from_search' => false,
+			)
+		);
+		$types = array_values( array_diff( $types, array( 'attachment' ) ) );
 		$types = array_values( array_filter( $types, 'is_post_type_viewable' ) );
 		$total = 1;
 		$skip  = self::shop_steps();

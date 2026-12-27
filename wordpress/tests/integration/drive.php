@@ -143,7 +143,7 @@ $report = check();
 echo "Once visible\n";
 show( $report );
 $found = problems( $report );
-foreach ( array( 'robots.site-hidden', 'robots.site-blocked', 'sitemap.missing', 'http.not-200', 'links.broken-internal', 'title.missing', 'schema.invalid-json' ) as $id ) {
+foreach ( array( 'robots.site-hidden', 'robots.site-blocked', 'title.duplicate', 'sitemap.missing', 'http.not-200', 'links.broken-internal', 'title.missing', 'schema.invalid-json' ) as $id ) {
 	same( "no false alarm: $id", array(), isset( $found[ $id ] ) ? $found[ $id ] : array() );
 }
 

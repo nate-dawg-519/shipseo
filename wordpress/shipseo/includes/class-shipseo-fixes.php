@@ -208,6 +208,8 @@ class ShipSEO_Fixes {
 	 * @param string $to         New description.
 	 */
 	private static function alt_in_pages( $attachment, $from, $to ) {
+		// Elementor reads the media library, but keeps a finished copy of each page for a day. It makes a new one when this is gone.
+		delete_post_meta_by_key( '_elementor_element_cache' );
 		// Without this right WordPress would strip embeds and scripts from the page as it saves.
 		if ( ! current_user_can( 'unfiltered_html' ) ) {
 			return;
