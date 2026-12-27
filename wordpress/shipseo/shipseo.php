@@ -3,7 +3,7 @@
  * Plugin Name:       ShipSEO
  * Plugin URI:        https://nate-dawg-519.github.io/shipseo/
  * Description:       Finds what stops customers finding your site in Google and AI search, explains it in plain English, and fixes the common problems for you. Free, private, no account.
- * Version:           0.1.0
+ * Version:           1.0.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Nath
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SHIPSEO_VERSION', '0.1.0' );
+define( 'SHIPSEO_VERSION', '1.0.0' );
 define( 'SHIPSEO_FILE', __FILE__ );
 define( 'SHIPSEO_DIR', plugin_dir_path( __FILE__ ) );
 

@@ -4,6 +4,8 @@ A free plugin that checks a WordPress site from its own dashboard, explains the 
 
 It is not in the WordPress plugin directory yet.
 
+[`directory/`](directory/) holds the icon, banner and screenshots for its page there. They go in the directory's own `assets` folder, not in the zip. Leave the page's Live Preview off: WordPress Playground does not let a site open its own pages.
+
 ## Try it
 
 Run `wordpress/build.sh` to make `shipseo.zip`, then in WordPress go to Plugins > Add New > Upload Plugin. It needs WordPress 6.3 and PHP 7.4 or later.

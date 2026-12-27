@@ -4,7 +4,7 @@ Tags: seo, small business, site audit, alt text, local seo
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -82,7 +82,13 @@ Up to 200, starting with your home page, then your other pages, then posts and p
 
 Titles and descriptions saved into your SEO plugin stay, and so do picture descriptions. Anything ShipSEO was adding to your pages itself (business details, sharing details, and titles and descriptions when you have no SEO plugin) is removed.
 
+== Screenshots ==
+
+1. The list after a check, with the most important first.
+2. Telling Google your business details.
+3. Every change is listed and can be undone.
+
 == Changelog ==
 
-= 0.1.0 =
+= 1.0.0 =
 * First version.
