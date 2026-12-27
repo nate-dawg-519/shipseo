@@ -1,5 +1,5 @@
-name: ShipSEO
-description: Check a site's technical SEO on every pull request. Comments the before/after table and fails on new findings at or above a severity you choose. Runs on your own minutes; nothing leaves GitHub except requests to your site.
+name: ShipSEO Check
+description: Check a site's technical SEO on every pull request, comment a before/after table and fail on new findings.
 author: nate-dawg-519
 branding:
   icon: git-pull-request

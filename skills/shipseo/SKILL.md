@@ -6,7 +6,7 @@ argument-hint: "<url> [--repo path] [--mode review|merge]"
 license: Apache-2.0
 metadata:
   author: nate-dawg-519
-  version: "1.2.1"
+  version: "1.3.1"
   source: https://github.com/nate-dawg-519/shipseo
 ---
 

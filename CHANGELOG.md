@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.3.1
+
+- The GitHub Action is now named **ShipSEO Check**, so it can be listed on GitHub Marketplace (another GitHub account already uses the name ShipSEO). Nothing else changes: workflows keep using `nate-dawg-519/shipseo@v1` with the same inputs.
+
+## 1.3.0
+
+Proof that a fix shipped, and better checks for small business sites.
 
 - **Which build was checked, and when.** Every check now records the build the site served (`context.build`: a build id or commit from a header such as `x-commit` or `x-build-id`, a `<meta name="build-id">`-style tag, or the Next.js build id, plus a fingerprint of the site's own script and stylesheet paths, query strings removed so cache-busting does not count as a new build), a run id (`context.runId`), and when the crawl started and finished (`context.startedAt` is now the start; `context.finishedAt` is new). The report shows the build. `shipseo diff` opens with a table of both runs (time, site fetched, build), says **Same build as the baseline** when a live re-check is still on the pre-fix build (not deployed yet, not a failed fix) and **New build since the baseline** when a deployed build still shows the problem, and ends with a row for the fix PR's live-check log. Suggested on Reddit: "never shipped" and "shipped then reverted" now look different.
 - **The element a fix touches.** Page records carry `elements`, a short hash of each part of the page a fix changes (title, meta description, canonical, robots meta, h1, Open Graph, JSON-LD, hreflang, viewport, lang, images, tel: links). For each finding still open, `shipseo diff` says whether that element changed since the baseline: unchanged means the fix never reached the page; changed means it arrived and was not enough. Unlike the site-wide fingerprint, this does not move when an unrelated script updates. Hashes ignore whitespace, attribute order, quoting and element order (JSON-LD is compared by content with sorted keys), so a template reformat is not a change. Each hash carries its method version (`e1:...`), and the run records the version, every selector and the normalisation rules in `context.elementHashing`, so a later reader can recompute a hash; a baseline hashed by a different method is reported as not comparable.
@@ -9,6 +15,7 @@
 - **Sitemap sampling counts this site's pages only.** Entries on another domain are set aside before the sample is taken, not after. `context.crawl.sitemapTotal` is now the number of this site's pages in the sitemap; `context.sitemap.urlCount` is still the raw count.
 - **The "only part of the site was checked" note gives the real reason.** It says so when the site returned an error or was too slow, no longer blames scripts when the pages have ordinary links, and stays quiet when a site simply has one or two pages.
 - **Web checker: a site that robots.txt hides from Google is told so.** The check still stops before reading a page, but the message now says Google is kept out too and what to change.
+- The GitHub Action's description is shorter, to fit a GitHub Marketplace listing.
 
 ## 1.2.1
 
