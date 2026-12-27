@@ -1,5 +1,5 @@
 === ShipSEO ===
-Contributors: natedawg519
+Contributors: shipseo
 Tags: seo, small business, site audit, alt text, local seo
 Requires at least: 6.3
 Tested up to: 7.2
