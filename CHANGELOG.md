@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.1
+
+Safer and steadier on slow, unusual and hostile websites.
+
+- **A website can no longer stall a check.** Some sitemaps, robots.txt rules and very wide pages took ShipSEO minutes to read, and on the web checker that held up everyone else's checks. They are now read in one pass, and a very large page lets other checks carry on.
+- **The time limit covers sitemaps.** With a time limit set, as on the web checker and in the Claude add-on, robots.txt, llms.txt and the sitemaps get at most half of it, so a slow sitemap no longer leaves the pages unread. When a sitemap is not finished, the report says how much was read, checks that need all of it stay quiet, and `shipseo diff` does not count them as fixed. `context.crawl.sitemapUnfinished` and `context.llmsTxt.unread` are new.
+- **Every robots.txt group is read.** When a file has several groups for the same crawler, ShipSEO used only the first. They are now combined, as Google does. Cloudflare adds its own `User-agent: *` group above the site's, so rules below it were being missed, including ones that hide the whole site. Some sites will see new `robots.*` findings for blocks that were there all along.
+- **An odd phone link no longer ends the check.** A link such as `tel:0800 50% off` stopped ShipSEO with "URI malformed".
+- **Phone numbers and postcodes are read in page order,** so one split across bold text is found.
+
 ## 1.4.0
 
 ShipSEO in the Claude desktop app, and fewer wrong answers for small sites.

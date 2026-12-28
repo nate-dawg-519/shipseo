@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { pathToFileURL } from "node:url";
+import { notRead } from "../src/checks/helpers.js";
 import { allChecks, audit, headlines, InputError, NetworkPolicy, normaliseTarget, OriginUnreachableError, RobotsOptOutError, sitePlatform, VERSION } from "../src/index.js";
 import type { CrawlResult, Finding, Platform } from "../src/index.js";
 import { Limiter, ReportCache, type LimitConfig } from "./limits.js";
@@ -168,7 +169,7 @@ export function toWebReport(result: CrawlResult, url: string, cfg: Pick<CheckerC
     checkedAt: new Date().toISOString(),
     summary: result.summary,
     findings: result.findings.slice(0, 2000),
-    passed: [...new Set(allChecks.map((ch) => ch.id))].filter((id) => !found.has(id)).sort(),
+    passed: [...new Set(allChecks.map((ch) => ch.id))].filter((id) => !found.has(id) && !notRead(id, result.context)).sort(),
     ...sitePlatform(result.context),
     crawl: {
       pages: result.context.pages.length,

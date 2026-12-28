@@ -61,6 +61,7 @@ function coverage(c: SavedCheck): string[] {
     out.push(
       `Only the first ${plural(c.pageCount, "page")} were checked${c.crawl.sitemapTotal > c.pageCount ? `; the site lists ${c.crawl.sitemapTotal}` : ""}. Ask for a bigger check (up to 500 pages) to cover more.`,
     );
+  if (c.crawl.sitemapUnfinished) out.push("The sitemap was slow, so not all of it was read, and this check says nothing about whether every page is listed in it.");
   if (c.crawl.linkCheckAborted) out.push("The site stopped answering part way through, so not every link was checked.");
   return out;
 }

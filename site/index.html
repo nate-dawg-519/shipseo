@@ -34,7 +34,7 @@
       "description": "Free, open source technical SEO and GEO tool. Crawls a site, fixes problems in its repository, re-crawls to prove each fix, and opens one pull request. Checks AI crawler access, llms.txt and structured data for AI search.",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "macOS, Linux, Windows (Node.js 22 or later)",
-      "softwareVersion": "1.4.0",
+      "softwareVersion": "1.4.1",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
       "url": "https://nate-dawg-519.github.io/shipseo/",
       "downloadUrl": "https://www.npmjs.com/package/shipseo",
@@ -60,7 +60,7 @@
           "name": "Is ShipSEO free?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. ShipSEO is free and open source under the Apache 2.0 licence. The 50 built-in checks need no account, no API key and no paid SEO tool. Optional providers for rankings, Core Web Vitals and AI citations use keys you hold, with a spending cap you set."
+            "text": "Yes. ShipSEO is free and open source under the Apache 2.0 licence. The 64 built-in checks need no account, no API key and no paid SEO tool. Optional providers for rankings, Core Web Vitals and AI citations use keys you hold, with a spending cap you set."
           }
         },
         {
@@ -711,7 +711,7 @@ footer .right { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
         <div class="block"><pre id="i4">git clone https://github.com/nate-dawg-519/shipseo.git
 cd shipseo && npm install && npm link
 cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</button></div>
-        <p>For adding your own checks. <code>npm test</code> runs 112 tests against small sites served on your machine.</p>
+        <p>For adding your own checks. <code>npm test</code> runs over 300 tests against small sites served on your machine.</p>
       </div>
     </div>
   </div>
@@ -741,7 +741,7 @@ cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</
   <div class="wrap split">
     <div><h2 id="faq-h">Questions</h2></div>
     <div class="faq">
-      <details><summary>Is ShipSEO free?</summary><p>Yes. ShipSEO is free and open source under the Apache 2.0 licence. The 50 built-in checks need no account, no API key and no paid SEO tool. Optional providers for rankings, Core Web Vitals and AI citations use keys you hold, with a spending cap you set.</p></details>
+      <details><summary>Is ShipSEO free?</summary><p>Yes. ShipSEO is free and open source under the Apache 2.0 licence. The 64 built-in checks need no account, no API key and no paid SEO tool. Optional providers for rankings, Core Web Vitals and AI citations use keys you hold, with a spending cap you set.</p></details>
       <details><summary>Does ShipSEO check GEO and AI search visibility?</summary><p>Yes. It checks whether AI search and answer engines can reach and quote your site: robots.txt rules for OAI-SearchBot, ChatGPT-User, Claude-SearchBot, PerplexityBot, bingbot, Applebot and the training crawlers, CDN rules that block AI crawlers while robots.txt allows them, nosnippet tags that keep pages out of Google's AI Overviews, llms.txt, structured data that ties your site to its other profiles, and long pages with no sections an answer engine can quote.</p></details>
       <details><summary>Will it rewrite my content?</summary><p>No. It changes titles, descriptions, canonicals, robots rules, sitemaps, redirects, structured data, alt text, share tags and llms.txt. Your articles and page copy stay as they are unless you ask.</p></details>
       <details><summary>What stops it making things worse?</summary><p>Each finding is marked safe or not. Safe means adding something missing or repointing something broken. By default only safe fixes are made; anything that changes an existing value goes in the pull request as a recommendation for you to decide. And nothing is opened until a fresh crawl of your build shows the problem gone and nothing new broken.</p></details>
@@ -770,7 +770,7 @@ cp -r skills/* ~/.claude/skills/</pre><button class="copy" data-copy="i4">Copy</
 
 <footer>
   <div class="wrap">
-    <span>ShipSEO, Apache 2.0 licence, v1.4.0. Made in Leeds.</span>
+    <span>ShipSEO, Apache 2.0 licence, v1.4.1. Made in Leeds.</span>
     <span class="right"><a href="guide/">Guide</a><a href="https://github.com/nate-dawg-519/shipseo">Source</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/nate-dawg-519/shipseo/blob/main/CONTRIBUTING.md">Contributing</a><a href="security/">Security</a><a href="requests/">Requests</a><a href="https://ko-fi.com/shipseo" rel="noopener">Buy me a coffee</a></span>
   </div>
 </footer>

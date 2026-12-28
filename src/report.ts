@@ -1,6 +1,6 @@
 import { AI_PROBE_AGENTS } from "./crawler.js";
 import { allChecks } from "./checks/index.js";
-import { indexablePages } from "./checks/helpers.js";
+import { indexablePages, notRead } from "./checks/helpers.js";
 import type { BrokenLink } from "./checks/links.js";
 import type { CrawlResult, Finding, PageData, Severity, SiteContext } from "./types.js";
 import { renderTrend, type Trend } from "./history.js";
@@ -86,6 +86,7 @@ export function summarise(findings: Finding[], ctx: SiteContext, durationMs: num
   const partial: string[] = [];
   if (ctx.crawl.hitMax) partial.push(`crawl stopped at --max ${ctx.crawl.max} with ${ctx.crawl.queuedNotCrawled} queued URLs left`);
   if (ctx.crawl.sitemapTotal > ctx.crawl.sitemapSampled && ctx.crawl.mode === "discover") partial.push(`sampled ${ctx.crawl.sitemapSampled} of ${ctx.crawl.sitemapTotal} sitemap URLs`);
+  if (ctx.crawl.sitemapUnfinished) partial.push(ctx.crawl.sitemapUnfinished);
   if (ctx.crawl.linkCheckAborted) partial.push(ctx.crawl.linkCheckAborted);
   if (ctx.crawl.timeLimitHit) partial.push(ctx.crawl.timeLimitHit);
   return {
@@ -341,7 +342,7 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
   const aiRobots = ctx.robots.found
     ? `search agents ${findings.some((f) => f.id === "ai.bots-blocked") ? "blocked" : findings.some((f) => f.id === "ai.pages-blocked-for-ai") ? "partly blocked" : "allowed"} in robots.txt, training crawlers ${findings.some((f) => f.id === "ai.training-bots-blocked") ? "blocked" : "allowed"}`
     : "no robots.txt";
-  const aiEdge = ctx.uaProbe.default === undefined ? "" : findings.some((f) => f.id === "ai.bots-blocked-at-edge") ? ", blocked at the edge" : Object.keys(AI_PROBE_AGENTS).some((n) => ctx.uaProbe[n] === undefined) ? ", not fully tested at the edge (the server was rate limiting)" : ", allowed at the edge";
+  const aiEdge = ctx.uaProbe.default === undefined ? "" : findings.some((f) => f.id === "ai.bots-blocked-at-edge") ? ", blocked at the edge" : Object.keys(AI_PROBE_AGENTS).some((n) => ctx.uaProbe[n] === undefined) ? ", not fully tested at the edge (rate limiting, or no time left)" : ", allowed at the edge";
   L.push("## Site");
   L.push("");
   // Without a home page answer, the framework most pages agree on, not the first page that matched anything.
@@ -354,9 +355,9 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
   const platform = builder && builder !== "other" ? platformLabel(builder) : (home?.framework ?? (top && top[1] * 2 > html.length ? top[0] : null));
   L.push(`- Platform: ${platform ?? "not detected"}${home?.generator ? ` (generator: ${home.generator})` : ""}`);
   L.push(`- Sections crawled: ${topSections.map(([s, n]) => `${s} ${n}`).join(", ")}`);
-  L.push(`- Sitemap: ${ctx.sitemap.found ? `${ctx.sitemap.urlCount} URLs${ctx.sitemap.valid ? "" : " (invalid)"}, ${ctx.sitemap.lastmodCount ? "with" : "no"} lastmod; ${inSitemap} of ${indexable.length} crawled indexable pages are listed` : "not found"}`);
+  L.push(`- Sitemap: ${ctx.sitemap.found ? `${ctx.sitemap.urlCount} URLs${ctx.sitemap.valid ? "" : " (invalid)"}, ${ctx.sitemap.lastmodCount ? "with" : "no"} lastmod; ${inSitemap} of ${indexable.length} crawled indexable pages are listed` : ctx.crawl.sitemapUnfinished ? "not known" : "not found"}${ctx.crawl.sitemapUnfinished ? ` (${ctx.crawl.sitemapUnfinished})` : ""}`);
   L.push(`- robots.txt: ${ctx.robots.found ? `${ctx.robots.groups.length} group${ctx.robots.groups.length === 1 ? "" : "s"}, ${ctx.robots.sitemaps.length} Sitemap line${ctx.robots.sitemaps.length === 1 ? "" : "s"}` : "not found"}`);
-  L.push(`- AI crawlers: ${aiRobots}${aiEdge}; llms.txt ${ctx.llmsTxt.found ? `present (${ctx.llmsTxt.linkCount} links)` : "missing"}`);
+  L.push(`- AI crawlers: ${aiRobots}${aiEdge}; llms.txt ${ctx.llmsTxt.found ? `present (${ctx.llmsTxt.linkCount} links)` : ctx.llmsTxt.unread ? "not known (no time left)" : "missing"}`);
   if (ctx.originVariants.length) {
     const bad = ctx.originVariants.filter((v) => v.hops > 1 || v.status !== 200 || v.finalUrl.replace(/\/$/, "") !== origin);
     L.push(`- Origin variants (http, www): ${bad.length ? `${bad.length} of ${ctx.originVariants.length} need a redirect fix` : "all reach the site in one hop"}`);
@@ -471,7 +472,7 @@ export function renderReport(result: CrawlResult, opts: ReportOptions = {}): str
 
   // Passed
   const fired = new Set(byId.keys());
-  const quiet = allChecks.filter((c) => !fired.has(c.id));
+  const quiet = allChecks.filter((c) => !fired.has(c.id) && !notRead(c.id, ctx));
   // A check with nothing to look at (no products, no articles) has not passed; say so instead.
   const idle = quiet.filter((c) => c.applies && !c.applies(ctx)).map((c) => c.id);
   const passed = quiet.map((c) => c.id).filter((id) => !idle.includes(id));

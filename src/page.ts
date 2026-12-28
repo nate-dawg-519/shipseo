@@ -86,6 +86,50 @@ export function readLocal(
   };
 }
 
+/** Percent-decode what can be decoded. "0800 50% off" is not valid encoding, and one odd link must not stop a check. */
+function decodeLoose(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+interface Node {
+  type: string;
+  data?: string;
+  parent?: Node | null;
+  prev?: Node | null;
+  next?: Node | null;
+  children?: Node[];
+}
+
+/** Take elements out of the page. Each parent's list is rebuilt once: removing them one by one is quadratic on wide pages. */
+function drop(elements: unknown[]): void {
+  const gone = new Set(elements as Node[]);
+  for (const parent of new Set([...gone].map((n) => n.parent))) {
+    if (!parent?.children) continue;
+    const kept = parent.children.filter((n) => !gone.has(n));
+    kept.forEach((n, i) => {
+      n.prev = kept[i - 1] ?? null;
+      n.next = kept[i + 1] ?? null;
+    });
+    parent.children = kept;
+  }
+}
+
+/** Every piece of text under an element, in page order. A plain walk: cheerio's own way is quadratic on wide pages. */
+function textNodes(root: unknown): string[] {
+  const out: string[] = [];
+  const stack = [root as Node];
+  while (stack.length) {
+    const n = stack.pop()!;
+    if (n.type === "text") out.push(n.data ?? "");
+    for (let i = (n.children?.length ?? 0) - 1; i >= 0; i--) stack.push(n.children![i]);
+  }
+  return out;
+}
+
 export function parsePage(html: string, finalUrl: string): Omit<
   PageData,
   "url" | "requestedUrl" | "status" | "redirectChain" | "contentType" | "fetchMs" | "xRobotsTag" | "inSitemap" | "htmlBytes"
@@ -169,11 +213,15 @@ export function parsePage(html: string, finalUrl: string): Omit<
   const BUY = /^(add to (cart|basket|bag)|buy( it)? now|buy|order( now)?|book( now| online| a \w+| an \w+| your \w+)?|get a quote|request a quote|get a free quote|checkout|reserve( now)?)$/i;
   const buy = $("a, button, input[type=submit], input[type=button]")
     .toArray()
-    .some((el) => BUY.test(($(el).text() || $(el).attr("value") || $(el).attr("aria-label") || "").replace(/\s+/g, " ").trim().replace(/[.!→›»]+$/, "").trim()));
+    .some((el) => {
+      const label = ($(el).text() || $(el).attr("value") || $(el).attr("aria-label") || "").replace(/\s+/g, " ").trim();
+      // No short action is this long, and trimming punctuation off a huge label is slow.
+      return label.length <= 100 && BUY.test(label.replace(/[.!→›»]+$/, "").trim());
+    });
   // Local business signals, read before scripts go: a tap-to-call link, and a link or embed to the business's Google listing.
   const telHrefs = $('a[href^="tel:" i]')
     .toArray()
-    .map((el) => decodeURIComponent(($(el).attr("href") ?? "").slice(4)).trim());
+    .map((el) => decodeLoose(($(el).attr("href") ?? "").slice(4)).trim());
   // A builder's placeholder (tel:+10000000000) is not a way to call anyone.
   const telPlaceholder = telHrefs.some((t) => /^\+?1?0{9,}$/.test(t.replace(/[\s().-]/g, "")));
   const telNumbers = telHrefs.filter((t) => t.replace(/\D/g, "").length >= 9 && !/^\+?1?0{9,}$/.test(t.replace(/[\s().-]/g, "")));
@@ -183,32 +231,29 @@ export function parsePage(html: string, finalUrl: string): Omit<
     $("a[href], iframe[src]")
       .toArray()
       .some((el) => MAPS_LINK.test($(el).attr("href") ?? $(el).attr("src") ?? "")) ||
-    /maps\.googleapis\.com|maps\.gstatic\.com|wix-google-map|wixapps\.net\/[^"']*map|sqs-block-map|"googleMap"|google-map|map-block|CONTACT_MAP_REND/i.test(html) ||
+    /maps\.googleapis\.com|maps\.gstatic\.com|wix-google-map|wixapps\.net\/[^"']{0,300}map|sqs-block-map|"googleMap"|google-map|map-block|CONTACT_MAP_REND/i.test(html) ||
     $("a, button")
       .toArray()
       .some((el) => /\bget directions\b/i.test($(el).text()));
-  $("script, style, noscript, template, svg").remove();
+  drop($("script, style, noscript, template, svg").toArray());
   // Text only the builder's editor shows (Squarespace's "Double-click to edit" status lines), and anything marked hidden.
-  $('.sqs-blockStatus, [hidden], [aria-hidden="true"], [style*="display:none"], [style*="display: none"]').remove();
+  drop($('.sqs-blockStatus, [hidden], [aria-hidden="true"], [style*="display:none"], [style*="display: none"]').toArray());
   const bodyText = ($("main").length ? $("main") : $("body")).text().replace(/\s+/g, " ").trim();
   // Phone numbers, addresses and opening hours usually sit in the header or footer, outside <main>. Text nodes
   // are joined with spaces: builders put the postcode and the next line in neighbouring elements ("NorfolkNR8 6AF").
-  const parts: string[] = [];
-  $("body").find("*").addBack().contents().each((_, n) => {
-    if (n.type === "text") parts.push((n as unknown as { data: string }).data);
-  });
+  const parts = $("body").toArray().flatMap((el) => textNodes(el));
   const pageText = parts.join(" ").replace(/\s+/g, " ").trim();
   const local = readLocal(pageText, tel, mapsLink, attr('meta[property="og:site_name" i]', "content"), telNumbers, telPlaceholder);
   const wordCount = bodyText ? bodyText.split(" ").length : 0;
-  const price = /(?:[£$€]\s?\d[\d,]*(?:\.\d{2})?|\b\d[\d,]*(?:\.\d{2})?\s?(?:GBP|USD|EUR)\b)/.test(bodyText);
+  const price = /(?:[£$€]\s?\d|\b\d[\d,]{0,14}(?:\.\d{2})?\s?(?:GBP|USD|EUR)\b)/.test(bodyText);
 
   return {
     title: text("head > title") ?? text("title"),
     description: attr('meta[name="description" i]', "content"),
     subheadings: $("h2, h3").length,
     h1s: $("h1")
-      .map((_, el) => $(el).text().replace(/\s+/g, " ").trim())
-      .get(),
+      .toArray()
+      .map((el) => $(el).text().replace(/\s+/g, " ").trim()),
     canonical: attr('link[rel="canonical" i]', "href"),
     canonicalRaw: attr('link[rel="canonical" i]', "href"),
     robotsMeta: attr('meta[name="robots" i]', "content") ?? attr('meta[name="googlebot" i]', "content"),

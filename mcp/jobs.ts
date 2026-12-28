@@ -127,7 +127,7 @@ export class Jobs {
   }
 
   private saved(id: string, site: string, url: string, r: CrawlResult): SavedCheck {
-    const { hitMax, max, sitemapTotal, timeLimitHit, linkCheckAborted, robotsSkipped } = r.context.crawl;
+    const { hitMax, max, sitemapTotal, timeLimitHit, sitemapUnfinished, linkCheckAborted, robotsSkipped } = r.context.crawl;
     return {
       version: 1,
       id,
@@ -139,7 +139,7 @@ export class Jobs {
       pageCount: r.summary.pages,
       ...sitePlatform(r.context),
       headlines: headlines(r),
-      crawl: { hitMax, max, sitemapTotal, timeLimitHit, linkCheckAborted, robotsSkipped },
+      crawl: { hitMax, max, sitemapTotal, timeLimitHit, sitemapUnfinished, linkCheckAborted, robotsSkipped },
       findings: r.findings.map(cleanFinding),
     };
   }

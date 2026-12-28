@@ -1,6 +1,6 @@
 {
   "name": "shipseo",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "mcpName": "io.github.nate-dawg-519/shipseo",
   "description": "Every SEO tool produces a report. ShipSEO produces a pull request. Crawl, check, fix, verify, ship.",
   "type": "module",

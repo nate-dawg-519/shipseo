@@ -19,7 +19,7 @@ export interface SavedCheck {
   platform: Platform | null;
   seoPlugin: string | null;
   headlines: { blocked: string | null; fewPages: string | null };
-  crawl: Pick<CrawlMeta, "hitMax" | "max" | "sitemapTotal" | "timeLimitHit" | "linkCheckAborted" | "robotsSkipped">;
+  crawl: Pick<CrawlMeta, "hitMax" | "max" | "sitemapTotal" | "timeLimitHit" | "sitemapUnfinished" | "linkCheckAborted" | "robotsSkipped">;
   findings: Finding[];
 }
 

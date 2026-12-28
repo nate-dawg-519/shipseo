@@ -220,7 +220,7 @@ export const aiChecks: Check[] = [
   {
     id: "ai.llms-txt-missing",
     run(ctx) {
-      if (ctx.llmsTxt.found) return [];
+      if (ctx.llmsTxt.found || ctx.llmsTxt.unread) return [];
       return [
         finding(
           "ai.llms-txt-missing",

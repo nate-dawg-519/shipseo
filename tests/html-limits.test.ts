@@ -39,6 +39,34 @@ describe("limitHtml", () => {
   });
 });
 
+describe("parsePage on wide pages and odd links", () => {
+  it("reads a page of 90,000 elements side by side without stalling", () => {
+    for (const unit of ["<p>x</p>", "<h1>x</h1>", "<svg></svg>"]) {
+      const started = Date.now();
+      parsePage(shell(unit.repeat(90_000)), "https://x.test/");
+      expect(Date.now() - started, unit).toBeLessThan(6000);
+    }
+  }, 30_000);
+
+  it("does not stall on one huge run of digits or punctuation", () => {
+    const started = Date.now();
+    parsePage(shell("1,".repeat(100_000) + `<button>${"!".repeat(100_000)}x</button>`), "https://x.test/");
+    expect(Date.now() - started).toBeLessThan(3000);
+  });
+
+  it("keeps reading when a phone link is not valid encoding", () => {
+    const p = parsePage(shell('<a href="tel:0800 50% off">Call</a><a href="tel:%2B441603123456">Ring</a>'), "https://x.test/");
+    expect(p.local?.tel).toBe(true);
+  });
+
+  it("joins text in page order and leaves hidden and script text out", () => {
+    const p = parsePage(shell("<p>Norfolk <b>NR8</b> 6AF</p><div hidden>secret <p>words</p></div><script>1</script><p>end</p>"), "https://x.test/");
+    expect(p.local?.postcodes).toEqual(["NR8 6AF"]);
+    // "Norfolk", "NR8", "6AFend": no space between neighbouring paragraphs, as before.
+    expect(p.wordCount).toBe(3);
+  });
+});
+
 describe("parsePage with hostile HTML", () => {
   it("parses a 50,000-deep page quickly and says it was cut", () => {
     const html = shell("<h1>Title</h1>" + "<div>".repeat(50_000) + "x" + "</div>".repeat(50_000));

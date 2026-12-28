@@ -162,6 +162,11 @@ export interface CrawlMeta {
   robotsSkipped?: number;
   /** Set when the wall-clock budget (timeLimitMs) ran out before the crawl finished. */
   timeLimitHit?: string;
+  /**
+   * Set when the time kept for sitemaps (half the time limit) ran out before all of them were read, saying how far it
+   * got. Checks that need the whole sitemap stay quiet, and shipseo diff counts nothing about it as fixed.
+   */
+  sitemapUnfinished?: string;
 }
 
 export interface SiteContext {
@@ -181,7 +186,7 @@ export interface SiteContext {
   build?: import("./build.js").BuildInfo;
   robots: RobotsTxt;
   sitemap: SitemapInfo;
-  llmsTxt: { found: boolean; status: number; url?: string; startsWithH1: boolean; linkCount: number; bytes: number };
+  llmsTxt: { found: boolean; status: number; /** The time limit ended the request, so whether there is one is not known */ unread?: boolean; url?: string; startsWithH1: boolean; linkCount: number; bytes: number };
   pages: PageData[];
   /** Status of every internal link target we touched, including non-page assets */
   linkStatus: Record<string, number>;

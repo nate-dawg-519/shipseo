@@ -1,5 +1,6 @@
 import { AI_PROBE_AGENTS } from "./crawler.js";
 import { describeBuild, elementFor, sameBuild } from "./build.js";
+import { notRead } from "./checks/helpers.js";
 import type { CrawlResult, Finding } from "./types.js";
 
 export interface DiffResult {
@@ -79,6 +80,8 @@ export function diff(before: CrawlResult, after: CrawlResult, attempted: string[
   // their absence says nothing, so they are never counted as fixed.
   const probeNotRun = (f: Finding) =>
     (f.id === "http.origin-redirect" && !(after.context.originVariants?.length)) ||
+    // The time limit ended the read of the sitemaps or llms.txt, so what they hold now is not known.
+    notRead(f.id, after.context) ||
     // A 429 comes and goes, so getting through once does not show that the limit was lifted.
     (f.id === "ai.bots-blocked-at-edge" && (/\b429 to /.test(f.evidence) || ["default", ...Object.keys(AI_PROBE_AGENTS)].some((n) => after.context.uaProbe?.[n] === undefined)));
   // A page that is not 200 in the after-crawl cannot show its on-page findings, so a missing page is not a fixed page.

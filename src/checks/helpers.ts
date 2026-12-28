@@ -104,3 +104,10 @@ export function groupBy<T>(items: T[], key: (t: T) => string | null): Map<string
   }
   return m;
 }
+
+/** The time limit ended the read of the file this check looks at, so finding nothing is neither a pass nor a fix. */
+export function notRead(id: string, ctx: Pick<SiteContext, "crawl" | "llmsTxt">): boolean {
+  if (id.startsWith("ai.llms-txt-")) return !!ctx.llmsTxt?.unread;
+  const needsSitemap = id.startsWith("sitemap.") || id === "robots.blocked-in-sitemap" || id === "robots.noindex-in-sitemap" || id === "robots.sitemap-404";
+  return needsSitemap && !!ctx.crawl?.sitemapUnfinished;
+}

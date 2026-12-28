@@ -2,6 +2,9 @@ import { decidingRule } from "../robots.js";
 import type { Check, Finding } from "../types.js";
 import { finding, hasNoindex, htmlPages, isPagination, pageFinding, saysNoindex, trimUrl } from "./helpers.js";
 
+/** Sitemap URLs times robots.txt rules. Both come from the site, so past this an even sample of the URLs is looked at. */
+const MAX_RULE_COMPARISONS = 5_000_000;
+
 export const indexingChecks: Check[] = [
   {
     id: "robots.noindex-in-sitemap",
@@ -67,7 +70,7 @@ export const indexingChecks: Check[] = [
       }
       // robots.txt cannot noindex: Google stopped reading Noindex lines there in September 2019.
       if (ctx.robots.found) {
-        const lines = ctx.robots.raw.split(/\r?\n/).map((l) => l.replace(/#.*$/, "").trim()).filter((l) => /^noindex\s*:/i.test(l));
+        const lines = ctx.robots.raw.split(/\r?\n/).map((l) => l.split("#", 1)[0].trim()).filter((l) => /^noindex\s*:/i.test(l));
         if (lines.length) {
           out.push(
             finding(
@@ -95,7 +98,11 @@ export const indexingChecks: Check[] = [
       if (!ctx.robots.found) return [];
       // One finding per Disallow rule, not per URL: a single rule can cover thousands of sitemap entries.
       const byRule = new Map<string, string[]>();
-      for (const u of ctx.sitemap.urls) {
+      const rules = ctx.robots.groups.reduce((n, g) => n + g.allow.length + g.disallow.length, 0);
+      const all = ctx.sitemap.urls;
+      const step = Math.max(1, Math.ceil((all.length * rules) / MAX_RULE_COMPARISONS));
+      const looked = step === 1 ? all : all.filter((_, i) => i % step === 0);
+      for (const u of looked) {
         const d = decidingRule(ctx.robots, u, "googlebot");
         if (!d || d.allow) continue;
         const arr = byRule.get(d.rule) ?? [];
@@ -108,7 +115,7 @@ export const indexingChecks: Check[] = [
           "robots.blocked-in-sitemap",
           "critical",
           sorted[0],
-          `${urls.length} sitemap URL${urls.length === 1 ? " is" : "s are"} disallowed for Googlebot by "Disallow: ${rule}", e.g. ${sorted.slice(0, 3).join(", ")}`,
+          `${urls.length} sitemap URL${urls.length === 1 ? " is" : "s are"} disallowed for Googlebot by "Disallow: ${rule}"${step > 1 ? ` (${looked.length} of ${all.length} looked at)` : ""}, e.g. ${sorted.slice(0, 3).join(", ")}`,
           { kind: "robots", recipe: `Either remove or narrow "Disallow: ${rule}" in robots.txt, or stop listing those URLs in the sitemap. Google cannot index pages it may not crawl.`, safe: false },
           "Re-crawl: no sitemap URL is disallowed by robots.txt",
           { rule, count: urls.length, urls: sorted.slice(0, 50) },
@@ -154,7 +161,7 @@ export const indexingChecks: Check[] = [
   {
     id: "sitemap.missing",
     run(ctx) {
-      if (ctx.sitemap.found) return [];
+      if (ctx.sitemap.found || ctx.crawl.sitemapUnfinished) return [];
       return [
         finding(
           "sitemap.missing",
@@ -190,7 +197,7 @@ export const indexingChecks: Check[] = [
   {
     id: "sitemap.no-lastmod",
     run(ctx) {
-      if (!ctx.sitemap.valid || ctx.sitemap.urlCount === 0 || ctx.sitemap.lastmodCount > 0) return [];
+      if (!ctx.sitemap.valid || ctx.crawl.sitemapUnfinished || ctx.sitemap.urlCount === 0 || ctx.sitemap.lastmodCount > 0) return [];
       return [
         finding(
           "sitemap.no-lastmod",
@@ -261,7 +268,7 @@ export const indexingChecks: Check[] = [
   {
     id: "sitemap.orphan",
     run(ctx) {
-      if (!ctx.sitemap.valid) return [];
+      if (!ctx.sitemap.valid || ctx.crawl.sitemapUnfinished) return [];
       const set = new Set(ctx.sitemap.urls.map(trimUrl));
       return htmlPages(ctx)
         .filter(

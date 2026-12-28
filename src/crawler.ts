@@ -56,6 +56,8 @@ interface FetchResult {
   body: string;
   ms: number;
   error?: string;
+  /** The time limit ended it, so it is not an answer from the site */
+  cut?: boolean;
 }
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
@@ -112,16 +114,23 @@ export function fetchErrorText(e: unknown, timeoutMs: number): string {
   return text(cause?.code) ?? inner ?? text(cause?.message) ?? text(err.message) ?? "fetch failed";
 }
 
-async function fetchFollowing(f: FetchImpl, url: string, ua: string, timeoutMs: number, wantBody = true): Promise<FetchResult> {
+/**
+ * Fetch a URL and follow its redirects. Past `deadline` nothing new is sent, a request under way is dropped and no
+ * retry is waited for. The result is then marked `cut`: it says nothing about the site, so callers leave it out.
+ */
+async function fetchFollowing(f: FetchImpl, url: string, ua: string, timeoutMs: number, wantBody = true, deadline = Infinity): Promise<FetchResult> {
   const chain: string[] = [];
   let current = url;
   const started = Date.now();
   let retried = false;
   let lastRedirect = 0;
   for (let hop = 0; hop < 10; hop++) {
+    const left = deadline - Date.now();
+    const cut = (): FetchResult => ({ finalUrl: current, status: 0, chain, headers: null, body: "", ms: Date.now() - started, error: "not finished within the time limit", cut: true });
+    if (left <= 0) return cut();
     const ac = new AbortController();
-    // The deadline covers headers AND body. A server that sends headers then stalls must not hold a worker.
-    const timer = setTimeout(() => ac.abort(), timeoutMs);
+    // The timeout covers headers AND body. A server that sends headers then stalls must not hold a worker.
+    const timer = setTimeout(() => ac.abort(), Math.min(timeoutMs, left));
     try {
       const res = await f(current, {
         redirect: "manual",
@@ -134,6 +143,7 @@ async function fetchFollowing(f: FetchImpl, url: string, ua: string, timeoutMs: 
         retried = true;
         const wait = retryAfterMs(res);
         await res.body?.cancel().catch(() => {});
+        if (Date.now() + wait >= deadline) return cut();
         await sleep(wait);
         hop--;
         continue;
@@ -179,6 +189,7 @@ async function fetchFollowing(f: FetchImpl, url: string, ua: string, timeoutMs: 
         return { finalUrl: current, status: 0, chain, headers: null, body: "", ms: Date.now() - started, error: "refused: host not allowed" };
       }
       const err = e as Error & { cause?: { code?: string } };
+      if (err.name === "AbortError" && left < timeoutMs) return cut();
       if (!retried && err.name !== "AbortError") {
         // Connection reset, DNS blip, TLS hiccup: one retry after a short pause.
         retried = true;
@@ -235,15 +246,18 @@ const CURLY = /[\u201C\u201D\u2018\u2019]/;
 
 /** Looks for problems the sitemap still parses through: lastmod values in the wrong format and curly quotes. */
 function inspectSitemapXml(xml: string, file: string, acc: NonNullable<SitemapInfo["quality"]>): void {
-  const lm = /<lastmod>\s*([^<]*?)\s*<\/lastmod>/gi;
+  // The file comes from whoever runs the site, so each pattern here stops at the next "<" and takes one pass over it.
+  const lm = /<lastmod>([^<]*)<\/lastmod>/gi;
   let m: RegExpExecArray | null;
   while ((m = lm.exec(xml))) {
-    if (W3C_DATETIME.test(m[1])) continue;
+    const value = m[1].trim();
+    if (W3C_DATETIME.test(value)) continue;
     acc.lastmodInvalid++;
-    if (acc.lastmodExamples.length < 5 && !acc.lastmodExamples.includes(m[1])) acc.lastmodExamples.push(m[1]);
+    const example = value.slice(0, 120);
+    if (acc.lastmodExamples.length < 5 && !acc.lastmodExamples.includes(example)) acc.lastmodExamples.push(example);
   }
   // Curly quotes inside a tag (xmlns=“...”, version=‘...’) make the XML invalid; inside <loc> they make a broken URL.
-  const tag = /<[^>]*>/g;
+  const tag = /<[^<>]*>/g;
   while ((m = tag.exec(xml))) {
     if (!CURLY.test(m[0])) continue;
     acc.curlyInMarkup++;
@@ -273,17 +287,18 @@ async function loadSitemap(
   log: (m: string) => void,
   policy?: NetworkPolicy,
   prefixes: string[] = [],
-): Promise<SitemapInfo> {
+  deadline = Infinity,
+): Promise<{ sitemap: SitemapInfo; unfinished?: string }> {
   // A sitemap is allowed to live on another host (robots.txt "Sitemap:" line, or a redirect to a CDN); Google follows both.
   // We follow it too, for the sitemap only, and the host shows up in "Hosts contacted".
   // The other host is allowed for sitemap files only (policy.scopedTo), never for pages, and the usual
   // private-address guard still applies to it, so a robots.txt line cannot point the crawler at an internal service.
   const fetchSitemap = async (url: string): Promise<FetchResult> => {
-    let res = await fetchFollowing(f, swapOrigin(url, origin, fetchOrigin), ua, timeoutMs);
+    let res = await fetchFollowing(f, swapOrigin(url, origin, fetchOrigin), ua, timeoutMs, true, deadline);
     if (policy && res.error && (res.error.startsWith("redirects off-site") || res.error === "refused: host not allowed")) {
       const host = new URL(res.finalUrl).hostname;
       log(`sitemap is served from ${host}; fetching it from there`);
-      res = await fetchFollowing(guardedFetch(policy.scopedTo(res.finalUrl)), res.finalUrl, ua, timeoutMs);
+      res = await fetchFollowing(guardedFetch(policy.scopedTo(res.finalUrl)), res.finalUrl, ua, timeoutMs, true, deadline);
     }
     return res;
   };
@@ -311,22 +326,28 @@ async function loadSitemap(
   for (const cand of candidates) {
     if (seen.has(cand)) continue;
     seen.add(cand);
-    tried.push(cand);
     const res = await fetchSitemap(cand);
+    if (res.cut) return { sitemap: empty({}), unfinished: "ran out of time looking for a sitemap" };
+    tried.push(cand);
     statuses[cand] = res.status;
     if (res.status !== 200) continue;
     const body = res.body.trim();
-    if (!body.startsWith("<")) return empty({ found: true, source: cand, error: "Not XML" });
-    if (!/<(urlset|sitemapindex)[\s>]/i.test(body)) return empty({ found: true, source: cand, error: "No <urlset> or <sitemapindex> root" });
+    if (!body.startsWith("<")) return { sitemap: empty({ found: true, source: cand, error: "Not XML" }) };
+    if (!/<(urlset|sitemapindex)[\s>]/i.test(body)) return { sitemap: empty({ found: true, source: cand, error: "No <urlset> or <sitemapindex> root" }) };
     const urls = new Set<string>();
     let lastmod = 0;
+    let unfinished: string | undefined;
     const quality: NonNullable<SitemapInfo["quality"]> = { lastmodInvalid: 0, lastmodExamples: [], curlyInMarkup: 0, curlyInLoc: 0, curlyExamples: [], curlyFiles: [] };
     inspectSitemapXml(body, cand, quality);
     if (/<sitemapindex/i.test(body)) {
       const children = extractLocs(body).slice(0, 20);
       log(`sitemap index with ${children.length} child sitemaps`);
-      for (const child of children) {
+      for (const [i, child] of children.entries()) {
         const c = await fetchSitemap(child);
+        if (c.cut) {
+          unfinished = `read ${i} of ${children.length} sitemap files before the time kept for them ran out`;
+          break;
+        }
         statuses[child] = c.status;
         if (c.status === 200) {
           for (const u of extractLocs(c.body)) urls.add(swapOrigin(u, fetchOrigin, origin));
@@ -338,9 +359,9 @@ async function loadSitemap(
       for (const u of extractLocs(body)) urls.add(swapOrigin(u, fetchOrigin, origin));
       lastmod = countTag(body, "lastmod");
     }
-    return empty({ found: true, source: cand, valid: true, urls: [...urls], urlCount: urls.size, lastmodCount: lastmod, quality });
+    return { sitemap: empty({ found: true, source: cand, valid: true, urls: [...urls], urlCount: urls.size, lastmodCount: lastmod, quality }), unfinished };
   }
-  return empty({});
+  return { sitemap: empty({}) };
 }
 
 function sampleEvenly<T>(arr: T[], n: number): T[] {
@@ -400,6 +421,10 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const concurrency = opts.delayMs ? 1 : (opts.concurrency ?? 8);
   const delayMs = opts.delayMs ?? 0;
   const deadline = opts.timeLimitMs ? Date.now() + opts.timeLimitMs : Infinity;
+  // robots.txt, llms.txt and the sitemaps get at most half the time, so slow ones cannot leave the pages unread.
+  const filesDeadline = opts.timeLimitMs ? Date.now() + opts.timeLimitMs / 2 : Infinity;
+  // Requests already under way when the time runs out may finish, within one timeout.
+  const lastCall = deadline + timeoutMs;
   let timeLimitHit: string | undefined;
   const stopIfAborted = () => {
     if (opts.signal?.aborted) throw new CrawlAbortedError(opts.url);
@@ -436,14 +461,14 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   progress(`crawling ${origin}${fetchOrigin !== origin ? ` via ${fetchOrigin}` : ""}`);
 
   // robots.txt first, so a site that opted out is never sent a page request.
-  const robotsRes = await fetchFollowing(f, toFetch(new URL("/robots.txt", origin).toString()), ua, timeoutMs);
+  const robotsRes = await fetchFollowing(f, toFetch(new URL("/robots.txt", origin).toString()), ua, timeoutMs, true, deadline);
   const robots = parseRobots(robotsRes.status === 200 ? robotsRes.body : "", robotsRes.status);
   if (opts.honourRobotsOptOut && !robotsAllow(robots, start.toString(), "shipseo")) {
     throw new RobotsOptOutError(start.toString(), decidingRule(robots, start.toString(), "shipseo")?.rule ?? "/", !robotsAllow(robots, start.toString(), "googlebot"));
   }
 
   // Reachability next. A dead origin must fail loudly, not produce a clean-looking report.
-  const probe = await fetchFollowing(f, toFetch(start.toString()), ua, timeoutMs, false);
+  const probe = await fetchFollowing(f, toFetch(start.toString()), ua, timeoutMs, false, lastCall);
   stopIfAborted();
   if (probe.status === 0) {
     throw new OriginUnreachableError(
@@ -458,13 +483,13 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   // llms.txt at the root first, then under the folder the site lives in.
   const prefixes = sitePrefixes(start);
   let llmsUrl = new URL("/llms.txt", origin).toString();
-  let llmsRes = await fetchFollowing(f, toFetch(llmsUrl), ua, timeoutMs);
+  let llmsRes = await fetchFollowing(f, toFetch(llmsUrl), ua, timeoutMs, true, filesDeadline);
   const llmsOk = (r: FetchResult) => r.status === 200 && !/^\s*</.test(r.body);
   for (const dir of prefixes) {
-    if (llmsOk(llmsRes)) break;
+    if (llmsOk(llmsRes) || llmsRes.cut) break;
     const u = new URL(`${dir}llms.txt`, origin).toString();
-    const r = await fetchFollowing(f, toFetch(u), ua, timeoutMs);
-    if (llmsOk(r)) {
+    const r = await fetchFollowing(f, toFetch(u), ua, timeoutMs, true, filesDeadline);
+    if (llmsOk(r) || r.cut) {
       llmsUrl = u;
       llmsRes = r;
     }
@@ -473,14 +498,16 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const llmsTxt = {
     found: llmsOk(llmsRes),
     status: llmsRes.status,
+    ...(llmsRes.cut ? { unread: true } : {}),
     url: llmsUrl,
     startsWithH1: /^\s*#\s+\S/.test(llmsBody),
     linkCount: (llmsBody.match(/\]\(https?:\/\//g) ?? []).length,
     bytes: llmsBody.length,
   };
 
-  const sitemap = await loadSitemap(f, robots, origin, fetchOrigin, ua, timeoutMs, log, policy, prefixes);
-  progress(sitemap.found ? `sitemap: ${sitemap.urlCount} urls from ${sitemap.source}` : "sitemap: not found");
+  const { sitemap, unfinished: sitemapUnfinished } = await loadSitemap(f, robots, origin, fetchOrigin, ua, timeoutMs, log, policy, prefixes, filesDeadline);
+  if (sitemapUnfinished) progress(`sitemap: ${sitemapUnfinished}`);
+  else progress(sitemap.found ? `sitemap: ${sitemap.urlCount} urls from ${sitemap.source}` : "sitemap: not found");
 
   const sitemapSet = new Set(sitemap.urls.map((u) => u.replace(/\/$/, "")));
   const inSitemap = (u: string) => sitemapSet.has(u.replace(/\/$/, ""));
@@ -488,8 +515,13 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   // Discovery honours robots.txt for ShipSEO's own token (falling back to the * group). The start URL is always
   // fetched because the user asked for it. --ignore-robots lifts this for owners checking their own site.
   const robotsSkippedSet = new Set<string>();
+  // Every page repeats the same menu links, so each URL is matched against robots.txt once.
+  const allowed = new Map<string, boolean>();
   const mayFetch = (u: string) => {
-    if (opts.ignoreRobots || !discoveryMode || robotsAllow(robots, u, "shipseo")) return true;
+    if (opts.ignoreRobots || !discoveryMode) return true;
+    let ok = allowed.get(u);
+    if (ok === undefined) allowed.set(u, (ok = robotsAllow(robots, u, "shipseo")));
+    if (ok) return true;
     robotsSkippedSet.add(pageKey(u));
     return false;
   };
@@ -542,7 +574,8 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
   const seenPages = new Set<string>();
 
   const fetchPage = async (url: string) => {
-    const res = await fetchFollowing(f, toFetch(url), ua, timeoutMs);
+    const res = await fetchFollowing(f, toFetch(url), ua, timeoutMs, true, lastCall);
+    if (res.cut) return null;
     const finalUrl = toIdentity(res.finalUrl);
     if (url === start.toString() && res.status === 200) build = readBuild(res.headers, res.body, res.finalUrl);
     const contentType = res.headers?.get("content-type") ?? "";
@@ -587,6 +620,8 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
       if (parsed.canonical) parsed.canonical = toIdentity(normaliseUrl(parsed.canonical, finalUrl) ?? parsed.canonical);
       if (parsed.og.image) parsed.og.image = toIdentity(normaliseUrl(parsed.og.image, finalUrl) ?? parsed.og.image);
       Object.assign(base, parsed);
+      // Reading a very large page keeps the process busy. Let other work in, such as someone else's check, before the next one.
+      await new Promise((r) => setImmediate(r));
     }
     return base;
   };
@@ -601,6 +636,10 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
         if (outOfTime()) return "stop";
         tried.add(url);
         const page = await fetchPage(url);
+        if (!page) {
+          queue.push(url);
+          return "stop";
+        }
         if (discoveryMode && page.status === 0) {
           // Nothing answered at this spelling (a www name with no DNS record, say). Let the other one have a go.
           queued.delete(keyOf(url));
@@ -659,7 +698,8 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     concurrency,
     async (url) => {
       if (outOfTime()) return "stop";
-      const res = await fetchFollowing(f, toFetch(url), ua, timeoutMs, false);
+      const res = await fetchFollowing(f, toFetch(url), ua, timeoutMs, false, lastCall);
+      if (res.cut) return outOfTime() ? "stop" : undefined;
       linkStatus[url] = res.status;
       if (res.chain.length) linkFinal[url] = toIdentity(res.finalUrl);
       if (res.error?.startsWith("redirects off-site")) offsiteRedirects++;
@@ -685,10 +725,12 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     uaProbe.default = probe.status;
     progress("probing AI user agents and origin variants");
     for (const [name, agent] of Object.entries(AI_PROBE_AGENTS)) {
-      const r = await fetchFollowing(f, start.toString(), agent, timeoutMs, false);
+      if (outOfTime()) break;
+      const r = await fetchFollowing(f, start.toString(), agent, timeoutMs, false, lastCall);
+      if (r.cut) break;
       // 429 can be a bot rule or simply our own requests arriving too fast. Ask again as ourselves: if that is
       // refused too, the server is rate limiting everyone, so this agent was not tested rather than blocked.
-      if (r.status === 429 && (await fetchFollowing(f, start.toString(), ua, timeoutMs, false)).status === 429) {
+      if (r.status === 429 && (await fetchFollowing(f, start.toString(), ua, timeoutMs, false, lastCall)).status === 429) {
         progress(`the server is rate limiting requests, so ${name} could not be tested`);
         continue;
       }
@@ -696,7 +738,9 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
       if (delayMs) await sleep(delayMs);
     }
     for (const v of originVariants(origin)) {
-      const r = await fetchFollowing(f, v, ua, timeoutMs, false);
+      if (outOfTime()) break;
+      const r = await fetchFollowing(f, v, ua, timeoutMs, false, lastCall);
+      if (r.cut) break;
       variants.push({ url: v, status: r.status, hops: r.chain.length, finalUrl: r.finalUrl, error: r.error });
     }
   }
@@ -718,6 +762,7 @@ export async function crawl(opts: CrawlOptions): Promise<SiteContext> {
     requestsByHost: Object.fromEntries(policy.counts),
     robotsSkipped: robotsSkippedSet.size,
     ...(timeLimitHit ? { timeLimitHit } : {}),
+    ...(sitemapUnfinished ? { sitemapUnfinished } : {}),
   };
 
   return {

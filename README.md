@@ -467,7 +467,7 @@ Bug reports, false positives, framework notes and new checks are all welcome, an
 ```bash
 git clone https://github.com/nate-dawg-519/shipseo.git && cd shipseo
 npm install
-npm test          # over 200 tests against fixture sites served on localhost
+npm test          # over 300 tests against fixture sites served on localhost
 npm run dev -- check https://example.com
 ```
 
@@ -477,7 +477,7 @@ If ShipSEO saved you an afternoon, a star helps other people find it.
 
 ## Support ShipSEO
 
-ShipSEO is free and always will be, and the web checker runs at my own cost. If it saved you time, you can [buy me a coffee](https://ko-fi.com/shipseo). Stars, bug reports and pull requests help just as much.
+ShipSEO is free and always will be. If it saved you time, you can [buy me a coffee](https://ko-fi.com/shipseo). Stars, bug reports and pull requests help just as much.
 
 ## Licence
 
