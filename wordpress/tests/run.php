@@ -113,5 +113,16 @@ same( 'SiteGround checking for a browser', 'security', ShipSEO_Reader::stand_in(
 same( 'a shop that is not open yet', 'coming-soon', ShipSEO_Reader::stand_in( "<head><meta name='woo-coming-soon-page' content='yes'></head>" ) );
 same( 'a real page', '', ShipSEO_Reader::stand_in( $html ) );
 
+// The same cases as the command line tool's 1.4.1.
+$two_groups = "User-agent: *\nContent-Signal: search=yes\nAllow: /\n\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nDisallow: /private/\n";
+same( 'every group for a crawler counts, not only the first', false, ShipSEO_Robots::allowed( $two_groups, '/private/x', 'googlebot' ) );
+same( 'and the rest stays open', true, ShipSEO_Robots::allowed( $two_groups, '/x', 'googlebot' ) );
+$odd = ShipSEO_Reader::read( '<body><p>Call <b>0113</b> 496 0000</p><p>Or 0114 496 0000</p><a href="tel:0800 50% off">Offer</a></body>', 'https://a.b/' );
+same( 'numbers are read in page order', array( '0113 496 0000', '0114 496 0000' ), $odd['phones'] );
+same( 'an odd tel: link is not a number', false, $odd['tel'] );
+$slow  = microtime( true );
+ShipSEO_Robots::allowed( "User-agent: *\nDisallow: /" . str_repeat( '*a', 60 ) . 'b', '/' . str_repeat( 'a', 2000 ), 'googlebot' );
+same( 'a hostile robots.txt pattern does not hang the check', true, microtime( true ) - $slow < 1 );
+
 echo "$passed passed, $failed failed\n";
 exit( $failed ? 1 : 0 );
